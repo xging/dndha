@@ -17,6 +17,18 @@ npm run dev
 npm run build
 ```
 
+Для изолированной разработки реализованных features используются именованные
+Vite playground scripts:
+
+```sh
+bun run dice-roller
+```
+
+Dice Roller playground доступен по адресу
+`http://localhost:5173/src/features/dice-roller/playground.html`.
+Текущий `dice-roller` script запускается через `vite --open` и открывает
+эту страницу отдельно от основного приложения.
+
 ## Деплой на Vercel
 
 Импортируйте Git-репозиторий в Vercel. Платформа использует настройки из
