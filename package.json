@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:host": "vite --host 0.0.0.0",
     "dice-roller": "vite --open /src/features/dice-roller/playground.html",
+    "dice-roller:host": "vite --host 0.0.0.0 --mode dice-roller --open /",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
