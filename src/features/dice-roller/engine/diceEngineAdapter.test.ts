@@ -12,6 +12,7 @@ describe('Dice Engine adapter', () => {
     const engine: DiceEngineInstance = {
       init: vi.fn(async () => undefined),
       clear: vi.fn(),
+      updateConfig: vi.fn(),
       roll: vi.fn(async () => [{ sides: 6, value: 4 }, { sides: 20, value: 17 }]),
       resizeWorld: vi.fn(),
       onRollComplete: null,
@@ -29,9 +30,11 @@ describe('Dice Engine adapter', () => {
 
     await adapter.initialize()
     await adapter.initialize()
+    await adapter.setScale(8.5)
     const results = await adapter.roll([{ qty: 1, sides: 6 }, { qty: 1, sides: 20 }])
 
     expect(engine.init).toHaveBeenCalledTimes(1)
+    expect(engine.updateConfig).toHaveBeenCalledWith({ scale: 8.5 })
     expect(engine.clear).toHaveBeenCalledTimes(1)
     expect(results).toEqual([
       { type: 'd6', value: 4 },
@@ -39,11 +42,45 @@ describe('Dice Engine adapter', () => {
     ])
   })
 
+  it('waits for async config updates and skips unchanged scale', async () => {
+    let finishUpdate: (() => void) | undefined
+    const engine: DiceEngineInstance = {
+      init: vi.fn(async () => undefined),
+      clear: vi.fn(),
+      updateConfig: vi.fn(() => new Promise<void>((resolve) => {
+        finishUpdate = resolve
+      })),
+      roll: vi.fn(async () => []),
+      onRollComplete: null,
+      onDieComplete: null,
+    }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext)
+    const container = document.createElement('div')
+    container.id = 'dice-arena'
+    const adapter = createDiceEngineAdapter({ container, engineFactory: async () => engine })
+    await adapter.initialize()
+
+    let applied = false
+    const pending = adapter.setScale(7.5).then(() => {
+      applied = true
+    })
+    await Promise.resolve()
+    expect(applied).toBe(false)
+
+    finishUpdate?.()
+    await pending
+    expect(applied).toBe(true)
+
+    await adapter.setScale(7.5)
+    expect(engine.updateConfig).toHaveBeenCalledTimes(1)
+  })
+
   it('blocks concurrent rolls and cleans up', async () => {
     let resolveRoll: ((value: { sides: number; value: number }[]) => void) | undefined
     const engine: DiceEngineInstance = {
       init: vi.fn(async () => undefined),
       clear: vi.fn(),
+      updateConfig: vi.fn(),
       roll: vi.fn<DiceEngineInstance['roll']>(() => new Promise((resolve) => {
         resolveRoll = resolve
       })),
@@ -78,6 +115,7 @@ describe('Dice Engine adapter', () => {
     const engineFactory = vi.fn(async () => ({
       init: vi.fn(async () => undefined),
       clear: vi.fn(),
+      updateConfig: vi.fn(),
       roll: vi.fn(async () => []),
       onRollComplete: null,
       onDieComplete: null,
@@ -95,6 +133,7 @@ describe('Dice Engine adapter', () => {
     const engine: DiceEngineInstance = {
       init: vi.fn(async () => undefined),
       clear: vi.fn(),
+      updateConfig: vi.fn(),
       roll: vi.fn(async () => []),
       resizeWorld,
       onRollComplete: null,

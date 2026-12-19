@@ -51,6 +51,7 @@ export function createDiceEngineAdapter({
   let initialization: Promise<void> | null = null
   let isRolling = false
   let disposed = false
+  let appliedScale: number | null = null
 
   const initialize = async (): Promise<void> => {
     if (disposed) return
@@ -74,6 +75,18 @@ export function createDiceEngineAdapter({
 
   const clear = (): void => {
     engine?.clear()
+  }
+
+  const setScale = async (scale: number): Promise<void> => {
+    if (!Number.isFinite(scale) || scale < 2 || scale > 9) {
+      throw new RangeError('Dice Engine scale must be between 2 and 9')
+    }
+    if (!engine) throw new Error('Dice Engine is not initialized')
+    if (appliedScale === scale) return
+
+    // DiceBox.updateConfig is async: it waits for theme loading before the new scale reaches the world.
+    await engine.updateConfig({ scale })
+    appliedScale = scale
   }
 
   const roll = async (notation: DiceEngineRollObject[]): Promise<DiceRollResult[]> => {
@@ -118,5 +131,5 @@ export function createDiceEngineAdapter({
     initialization = null
   }
 
-  return { initialize, roll, clear, resize, dispose }
+  return { initialize, setScale, roll, clear, resize, dispose }
 }

@@ -1,10 +1,15 @@
-import { useEffect, useReducer, useRef } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { SUPPORTED_DICE, MAX_DICE_COUNT, getSelectedDiceCount } from '../domain/dice'
 import { calculateTotal, selectionToEngineRollObjects } from '../domain/roll'
 import { createInitialDiceRollerState, diceRollerReducer } from '../model/diceRollerReducer'
 import { createDiceEngineAdapter } from '../engine/diceEngineAdapter'
 import type { DiceEngineAdapter } from '../engine/diceEngineTypes'
+import { formatDiceSelection, getDiceBoxScale } from './diceRollerPresentation'
+import { DiceIcon } from './DiceIcon'
 import './DiceRoller.css'
+
+const RESULT_REVEAL_DELAY = 250
+const RESULT_DISMISS_DELAY = 300
 
 export type DiceRollerProps = {
   adapter?: DiceEngineAdapter
@@ -12,8 +17,13 @@ export type DiceRollerProps = {
 
 export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
   const [state, dispatch] = useReducer(diceRollerReducer, undefined, createInitialDiceRollerState)
+  const [resultReveal, setResultReveal] = useState<'hidden' | 'revealing' | 'visible' | 'hiding'>('hidden')
+  const [isPreparingRoll, setIsPreparingRoll] = useState(false)
   const arenaRef = useRef<HTMLDivElement>(null)
   const adapterRef = useRef<DiceEngineAdapter | null>(injectedAdapter ?? null)
+  const rollPendingRef = useRef(false)
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const rollStartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const selectedCount = getSelectedDiceCount(state.selection)
 
   useEffect(() => {
@@ -37,37 +47,86 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
 
     return () => {
       resizeObserver.disconnect()
+      if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current)
+      if (rollStartTimerRef.current !== null) clearTimeout(rollStartTimerRef.current)
       adapter.dispose()
       adapterRef.current = null
     }
   }, [injectedAdapter])
 
   const canChangeSelection =
-    state.rollState === 'Idle' || state.rollState === 'Completed'
+    (state.rollState === 'Idle' || state.rollState === 'Completed') && !isPreparingRoll
 
-  const handleRoll = async () => {
-    if (!canChangeSelection || selectedCount === 0 || !adapterRef.current) return
-
+  const runRoll = async (adapter: DiceEngineAdapter) => {
+    setIsPreparingRoll(false)
+    setResultReveal('hidden')
     dispatch({ type: 'rolling' })
     try {
-      const results = await adapterRef.current.roll(
-        selectionToEngineRollObjects(state.selection),
-      )
+      const arena = arenaRef.current
+      if (!arena) throw new Error('Dice Arena is unavailable')
+      const { width, height } = arena.getBoundingClientRect()
+      await adapter.setScale(getDiceBoxScale({ width, height }, selectedCount))
+      const results = await adapter.roll(selectionToEngineRollObjects(state.selection))
       dispatch({ type: 'completed', results })
+      setResultReveal('revealing')
+      revealTimerRef.current = setTimeout(() => {
+        revealTimerRef.current = null
+        setResultReveal('visible')
+      }, RESULT_REVEAL_DELAY)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Dice roll failed'
+      setResultReveal('hidden')
       dispatch({ type: 'error', message })
+    } finally {
+      rollPendingRef.current = false
     }
+  }
+
+  const handleRoll = () => {
+    const adapter = adapterRef.current
+    if (!canChangeSelection || selectedCount === 0 || !adapter || rollPendingRef.current) return
+
+    rollPendingRef.current = true
+    if (revealTimerRef.current !== null) {
+      clearTimeout(revealTimerRef.current)
+      revealTimerRef.current = null
+    }
+
+    if (state.results.length > 0 && resultReveal !== 'hidden') {
+      setResultReveal('hiding')
+      setIsPreparingRoll(true)
+      rollStartTimerRef.current = setTimeout(() => {
+        rollStartTimerRef.current = null
+        void runRoll(adapter)
+      }, RESULT_DISMISS_DELAY)
+      return
+    }
+
+    void runRoll(adapter)
   }
 
   const handleClear = () => {
     if (!canChangeSelection) return
+    if (revealTimerRef.current !== null) {
+      clearTimeout(revealTimerRef.current)
+      revealTimerRef.current = null
+    }
+    if (rollStartTimerRef.current !== null) {
+      clearTimeout(rollStartTimerRef.current)
+      rollStartTimerRef.current = null
+    }
+    setResultReveal('hidden')
     adapterRef.current?.clear()
     dispatch({ type: 'clear' })
   }
 
+  const total = state.results.length > 0 ? calculateTotal(state.results) : null
+  const selectionSummary = formatDiceSelection(state.selection)
+  const atLimit = selectedCount >= MAX_DICE_COUNT
+  const isRollingNow = state.rollState === 'Rolling' || isPreparingRoll
+
   return (
-    <main className="dice-roller" aria-labelledby="dice-roller-title">
+    <main className="dice-roller" aria-label="Dice Roller">
       <section className="dice-arena-section" aria-label="Dice arena">
         <div
           id="dice-arena"
@@ -75,39 +134,49 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
           className="dice-arena"
           aria-label="3D dice visualization"
         />
+
+        {total !== null && (
+          <div
+            className={`dice-result-reveal is-${resultReveal}`}
+            aria-hidden={resultReveal !== 'visible'}
+          >
+            <div className="dice-result-content" aria-live="polite">
+              <span className="dice-result-label">Total result</span>
+              <strong className="dice-result-total">{total}</strong>
+            </div>
+          </div>
+        )}
+
         {state.rollState === 'Error' && (
           <p className="dice-error" role="alert">{state.errorMessage}</p>
         )}
       </section>
 
-      <section className="dice-panel" aria-labelledby="dice-roller-title">
-        <div className="dice-panel-heading">
-          <div>
-            <p className="dice-kicker">Dice Roller</p>
-            <h1 id="dice-roller-title">Соберите набор</h1>
-          </div>
-          <span className="dice-count">{selectedCount}/{MAX_DICE_COUNT}</span>
-        </div>
+      <section className="dice-dock" aria-label="Dice dock">
+        <p className={`dice-summary${selectionSummary ? '' : ' is-empty'}`} aria-live="polite">
+          {selectionSummary || 'Выберите кубики'}
+        </p>
 
-        <div className="dice-selector" aria-label="Dice types">
+        <div className="dice-selector" role="group" aria-label="Dice types">
           {SUPPORTED_DICE.map((dice) => {
             const quantity = state.selection[dice]
-            const atLimit = selectedCount >= MAX_DICE_COUNT
+            const isSelected = quantity > 0
             return (
-              <article
-                className={`dice-choice${quantity > 0 ? ' is-selected' : ''}`}
-                key={dice}
-              >
+              <div className={`dice-slot${isSelected ? ' is-selected' : ''}`} key={dice}>
                 <button
                   type="button"
                   className="dice-add"
                   aria-label={`Add ${dice}`}
+                  aria-pressed={isSelected}
                   disabled={!canChangeSelection || atLimit}
                   onClick={() => dispatch({ type: 'add', dice })}
                 >
-                  <span className="dice-glyph" aria-hidden="true">{dice.slice(1)}</span>
-                  <span>{dice.toUpperCase()}</span>
+                  <DiceIcon type={dice} className="dice-icon" />
+                  <span className="dice-label">{dice.toUpperCase()}</span>
                 </button>
+                <output className="dice-quantity" aria-label={`${dice} quantity`}>
+                  {quantity}
+                </output>
                 <button
                   type="button"
                   className="dice-remove"
@@ -117,36 +186,12 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
                 >
                   −
                 </button>
-                <output className="dice-quantity" aria-label={`${dice} quantity`}>
-                  {quantity}
-                </output>
-              </article>
+              </div>
             )
           })}
         </div>
 
-        <div className="dice-results" aria-live="polite">
-          {state.results.length > 0 ? (
-            <>
-              <div className="dice-results-list">
-                {state.results.map((result, index) => (
-                  <span className="dice-result" key={`${result.type}-${index}`}>
-                    <b>{result.type.toUpperCase()}</b>
-                    <strong>{result.value}</strong>
-                  </span>
-                ))}
-              </div>
-              <div className="dice-total">
-                <span>Сумма</span>
-                <strong>{calculateTotal(state.results)}</strong>
-              </div>
-            </>
-          ) : (
-            <span className="dice-state">{state.rollState}</span>
-          )}
-        </div>
-
-        <div className="dice-controls">
+        <div className="dice-actions">
           <button
             type="button"
             className="dice-clear"
@@ -163,10 +208,11 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
               state.rollState === 'Initializing'
               || state.rollState === 'Rolling'
               || state.rollState === 'Error'
+              || isPreparingRoll
               || selectedCount === 0
             }
           >
-            {state.rollState === 'Rolling' ? 'Rolling…' : 'Roll Dice'}
+            {isRollingNow ? 'Rolling…' : 'Roll Dice'}
           </button>
         </div>
       </section>
