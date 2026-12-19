@@ -23,4 +23,16 @@ describe('dice roller state', () => {
     const errored = diceRollerReducer(completed, { type: 'error', message: 'Engine failed' })
     expect(errored.rollState).toBe('Error')
   })
+
+  it('resets results without changing the selection', () => {
+    const completed = diceRollerReducer(
+      { ...createInitialDiceRollerState(), selection: { ...createInitialDiceRollerState().selection, d6: 2 } },
+      { type: 'completed', results: [{ type: 'd6', value: 5 }] },
+    )
+
+    const reset = diceRollerReducer(completed, { type: 'resetResults' })
+    expect(reset.results).toEqual([])
+    expect(reset.rollState).toBe('Idle')
+    expect(reset.selection.d6).toBe(2)
+  })
 })

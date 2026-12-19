@@ -46,6 +46,26 @@
   inset: 0;
 }
 
+/* Table presets: the canvas is transparent, so the field is the arena background. */
+
+.dice-arena-field-plain {
+  background: transparent;
+}
+
+.dice-arena-field-felt {
+  background: radial-gradient(ellipse at center, #1f4a38 0%, #173a2c 60%, #102a20 100%);
+}
+
+.dice-arena-field-wood {
+  background: repeating-linear-gradient(
+    90deg,
+    #3a2615 0 22px,
+    #32200f 22px 26px,
+    #44301b 26px 58px,
+    #2f1f0f 58px 61px
+  );
+}
+
 .dice-arena canvas {
   position: absolute;
   z-index: 1;
@@ -53,6 +73,97 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* Skin picker: sits in the top-right corner of the arena, above the canvas and reveal. */
+
+.dice-skins {
+  position: absolute;
+  z-index: 4;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+}
+
+.dice-skins-toggle {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dice-line);
+  border-radius: 6px;
+  background: rgb(24 24 27 / 86%);
+  color: var(--dice-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dice-skins-toggle[aria-expanded='true'] {
+  border-color: var(--dice-accent);
+}
+
+.dice-skins-panel {
+  display: grid;
+  gap: 6px;
+  width: min(264px, calc(100vw - 40px));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--dice-line);
+  border-radius: 8px;
+  background: var(--dice-surface);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+}
+
+.dice-skins-heading {
+  margin: 4px 0 0;
+  color: var(--dice-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dice-skins-heading:first-child {
+  margin-top: 0;
+}
+
+.dice-skins-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dice-skins-option {
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--dice-line);
+  border-radius: 6px;
+  background: #222226;
+  color: var(--dice-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dice-skins-option[aria-pressed='true'] {
+  border-color: var(--dice-accent);
+  background: var(--dice-accent);
+  color: var(--dice-accent-text);
+}
+
+.dice-skins-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dice-skins-error {
+  margin: 2px 0 0;
+  color: #f0b8b8;
+  font-size: 12px;
 }
 
 .dice-error {

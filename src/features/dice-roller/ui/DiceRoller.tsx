@@ -3,9 +3,11 @@ import { SUPPORTED_DICE, MAX_DICE_COUNT, getSelectedDiceCount } from '../domain/
 import { calculateTotal, selectionToEngineRollObjects } from '../domain/roll'
 import { createInitialDiceRollerState, diceRollerReducer } from '../model/diceRollerReducer'
 import { createDiceEngineAdapter } from '../engine/diceEngineAdapter'
-import type { DiceEngineAdapter } from '../engine/diceEngineTypes'
+import type { DiceEngineAdapter, DiceThemeName } from '../engine/diceEngineTypes'
 import { formatDiceSelection, getDiceBoxScale } from './diceRollerPresentation'
 import { DiceIcon } from './DiceIcon'
+import { DiceSkinPicker } from './DiceSkinPicker'
+import { DEFAULT_DICE_THEME, DEFAULT_TABLE_FIELD, type TableField } from './diceSkins'
 import './DiceRoller.css'
 
 const RESULT_REVEAL_DELAY = 250
@@ -19,6 +21,10 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
   const [state, dispatch] = useReducer(diceRollerReducer, undefined, createInitialDiceRollerState)
   const [resultReveal, setResultReveal] = useState<'hidden' | 'revealing' | 'visible' | 'hiding'>('hidden')
   const [isPreparingRoll, setIsPreparingRoll] = useState(false)
+  const [diceTheme, setDiceTheme] = useState<DiceThemeName>(DEFAULT_DICE_THEME)
+  const [pendingTheme, setPendingTheme] = useState<DiceThemeName | null>(null)
+  const [skinError, setSkinError] = useState<string | null>(null)
+  const [tableField, setTableField] = useState<TableField>(DEFAULT_TABLE_FIELD)
   const arenaRef = useRef<HTMLDivElement>(null)
   const adapterRef = useRef<DiceEngineAdapter | null>(injectedAdapter ?? null)
   const rollPendingRef = useRef(false)
@@ -55,7 +61,9 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
   }, [injectedAdapter])
 
   const canChangeSelection =
-    (state.rollState === 'Idle' || state.rollState === 'Completed') && !isPreparingRoll
+    (state.rollState === 'Idle' || state.rollState === 'Completed')
+    && !isPreparingRoll
+    && pendingTheme === null
 
   const runRoll = async (adapter: DiceEngineAdapter) => {
     setIsPreparingRoll(false)
@@ -120,6 +128,30 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
     dispatch({ type: 'clear' })
   }
 
+  const handleThemeSelect = async (nextTheme: DiceThemeName) => {
+    const adapter = adapterRef.current
+    if (!adapter || !canChangeSelection || nextTheme === diceTheme) return
+
+    if (revealTimerRef.current !== null) {
+      clearTimeout(revealTimerRef.current)
+      revealTimerRef.current = null
+    }
+    setSkinError(null)
+    setPendingTheme(nextTheme)
+    try {
+      await adapter.setTheme(nextTheme)
+      setDiceTheme(nextTheme)
+      if (state.results.length > 0) {
+        setResultReveal('hidden')
+        dispatch({ type: 'resetResults' })
+      }
+    } catch (error) {
+      setSkinError(error instanceof Error ? error.message : 'Dice theme could not be changed')
+    } finally {
+      setPendingTheme(null)
+    }
+  }
+
   const total = state.results.length > 0 ? calculateTotal(state.results) : null
   const selectionSummary = formatDiceSelection(state.selection)
   const atLimit = selectedCount >= MAX_DICE_COUNT
@@ -131,8 +163,18 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
         <div
           id="dice-arena"
           ref={arenaRef}
-          className="dice-arena"
+          className={`dice-arena dice-arena-field-${tableField}`}
           aria-label="3D dice visualization"
+        />
+
+        <DiceSkinPicker
+          theme={diceTheme}
+          pendingTheme={pendingTheme}
+          field={tableField}
+          themeDisabled={!canChangeSelection}
+          error={skinError}
+          onThemeSelect={(nextTheme) => void handleThemeSelect(nextTheme)}
+          onFieldSelect={setTableField}
         />
 
         {total !== null && (
@@ -209,6 +251,7 @@ export function DiceRoller({ adapter: injectedAdapter }: DiceRollerProps) {
               || state.rollState === 'Rolling'
               || state.rollState === 'Error'
               || isPreparingRoll
+              || pendingTheme !== null
               || selectedCount === 0
             }
           >

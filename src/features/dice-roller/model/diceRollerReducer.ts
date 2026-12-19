@@ -18,6 +18,7 @@ export type DiceRollerAction =
   | { type: 'ready' }
   | { type: 'rolling' }
   | { type: 'completed'; results: DiceRollResult[] }
+  | { type: 'resetResults' }
   | { type: 'error'; message: string }
 
 export function createInitialDiceRollerState(): DiceRollerState {
@@ -64,6 +65,12 @@ export function diceRollerReducer(
       return { ...state, rollState: 'Rolling', errorMessage: null }
     case 'completed':
       return { ...state, rollState: 'Completed', results: action.results, errorMessage: null }
+    case 'resetResults':
+      return {
+        ...state,
+        rollState: state.rollState === 'Completed' ? 'Idle' : state.rollState,
+        results: [],
+      }
     case 'error':
       return { ...state, rollState: 'Error', errorMessage: action.message }
   }

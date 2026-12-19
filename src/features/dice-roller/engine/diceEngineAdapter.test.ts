@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDiceEngineAdapter, DiceEngineBusyError } from './diceEngineAdapter'
 import { DiceEngineWebGLError } from './diceEngineAdapter'
 import type { DiceEngineInstance } from './diceEngineTypes'
@@ -126,6 +126,99 @@ describe('Dice Engine adapter', () => {
 
     await expect(adapter.initialize()).rejects.toBeInstanceOf(DiceEngineWebGLError)
     expect(engineFactory).not.toHaveBeenCalled()
+  })
+
+  describe('setTheme', () => {
+    const createThemeEngine = (overrides: Partial<DiceEngineInstance> = {}): DiceEngineInstance => ({
+      init: vi.fn(async () => undefined),
+      clear: vi.fn(),
+      updateConfig: vi.fn(async () => undefined),
+      roll: vi.fn(async () => []),
+      onRollComplete: null,
+      onDieComplete: null,
+      ...overrides,
+    })
+
+    const createContainer = () => {
+      const container = document.createElement('div')
+      container.id = 'dice-arena'
+      document.body.append(container)
+      return container
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true }) as Response))
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext)
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('awaits the theme update once and skips an unchanged theme', async () => {
+      const engine = createThemeEngine()
+      const adapter = createDiceEngineAdapter({ container: createContainer(), engineFactory: async () => engine })
+      await adapter.initialize()
+
+      await adapter.setTheme('rust')
+      await adapter.setTheme('rust')
+      await adapter.setTheme('default')
+
+      expect(engine.updateConfig).toHaveBeenCalledTimes(2)
+      expect(engine.updateConfig).toHaveBeenNthCalledWith(1, { theme: 'rust' })
+      expect(engine.updateConfig).toHaveBeenNthCalledWith(2, { theme: 'default' })
+    })
+
+    it('clears existing dice before switching the theme', async () => {
+      const engine = createThemeEngine()
+      const adapter = createDiceEngineAdapter({ container: createContainer(), engineFactory: async () => engine })
+      await adapter.initialize()
+
+      await adapter.setTheme('gemstone')
+
+      expect(engine.clear).toHaveBeenCalledTimes(1)
+      expect(vi.mocked(engine.clear).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(engine.updateConfig).mock.invocationCallOrder[0],
+      )
+    })
+
+    it('rejects a theme change while a roll is in progress', async () => {
+      const engine = createThemeEngine({
+        roll: vi.fn(() => new Promise<never>(() => undefined)),
+      })
+      const adapter = createDiceEngineAdapter({ container: createContainer(), engineFactory: async () => engine })
+      await adapter.initialize()
+      void adapter.roll([{ qty: 1, sides: 6 }])
+
+      await expect(adapter.setTheme('rust')).rejects.toBeInstanceOf(DiceEngineBusyError)
+      expect(engine.updateConfig).not.toHaveBeenCalled()
+    })
+
+    it('does not touch the engine when theme assets are unavailable', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false }) as Response))
+      const engine = createThemeEngine()
+      const adapter = createDiceEngineAdapter({ container: createContainer(), engineFactory: async () => engine })
+      await adapter.initialize()
+
+      await expect(adapter.setTheme('rust')).rejects.toThrow('Dice theme "rust" is unavailable')
+      expect(engine.updateConfig).not.toHaveBeenCalled()
+    })
+
+    it('restores the previous theme when the engine rejects the new one', async () => {
+      const updateConfig = vi.fn(async (updates: { theme?: string }) => {
+        if (updates.theme === 'rust') throw new Error('mesh failed')
+      })
+      const engine = createThemeEngine({ updateConfig })
+      const adapter = createDiceEngineAdapter({ container: createContainer(), engineFactory: async () => engine })
+      await adapter.initialize()
+
+      await expect(adapter.setTheme('rust')).rejects.toThrow('mesh failed')
+      expect(updateConfig).toHaveBeenLastCalledWith({ theme: 'default' })
+
+      await adapter.setTheme('gemstone')
+      expect(updateConfig).toHaveBeenCalledTimes(3)
+      expect(updateConfig).toHaveBeenLastCalledWith({ theme: 'gemstone' })
+    })
   })
 
   it('delegates resize to the initialized engine', async () => {

@@ -7,6 +7,7 @@ function createAdapter(): DiceEngineAdapter {
   return {
     initialize: vi.fn(async () => undefined),
     setScale: vi.fn(async () => undefined),
+    setTheme: vi.fn(async () => undefined),
     roll: vi.fn<DiceEngineAdapter['roll']>(async () => [
       { type: 'd6', value: 4 },
       { type: 'd6', value: 2 },
@@ -269,5 +270,88 @@ describe('DiceRoller UI', () => {
     expect(addDie).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByLabelText('d6 quantity')).toHaveTextContent('0')
     expect(removeDie).toBeDisabled()
+  })
+
+  describe('skins', () => {
+    async function openSkins() {
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Add d6' })).toBeEnabled()
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Skins' }))
+      return screen.getByRole('group', { name: 'Dice and table skins' })
+    }
+
+    it('switches the dice theme through the adapter and marks it pressed', async () => {
+      const adapter = createAdapter()
+      render(<DiceRoller adapter={adapter} />)
+      await openSkins()
+
+      expect(screen.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'Rust' }))
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Rust' })).toHaveAttribute('aria-pressed', 'true')
+      })
+      expect(adapter.setTheme).toHaveBeenCalledWith('rust')
+      expect(screen.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('blocks Roll Dice while the new theme loads and re-enables it afterwards', async () => {
+      let finishTheme: (() => void) | undefined
+      const adapter = createAdapter()
+      vi.mocked(adapter.setTheme).mockImplementation(() => new Promise<void>((resolve) => {
+        finishTheme = resolve
+      }))
+      render(<DiceRoller adapter={adapter} />)
+      await openSkins()
+      fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Gemstone' }))
+      expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeDisabled()
+
+      finishTheme?.()
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeEnabled())
+    })
+
+    it('keeps the previous theme and shows an error when the theme fails to load', async () => {
+      const adapter = createAdapter()
+      vi.mocked(adapter.setTheme).mockRejectedValueOnce(new Error('Dice theme "rust" is unavailable'))
+      render(<DiceRoller adapter={adapter} />)
+      await openSkins()
+      fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Rust' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Dice theme "rust" is unavailable')
+      expect(screen.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: 'Rust' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeEnabled()
+    })
+
+    it('applies the selected table field as a class on the arena', async () => {
+      const adapter = createAdapter()
+      render(<DiceRoller adapter={adapter} />)
+      await openSkins()
+
+      const arena = document.getElementById('dice-arena')
+      expect(arena).toHaveClass('dice-arena-field-plain')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Felt' }))
+      expect(arena).toHaveClass('dice-arena-field-felt')
+      expect(arena).not.toHaveClass('dice-arena-field-plain')
+      expect(screen.getByRole('button', { name: 'Felt' })).toHaveAttribute('aria-pressed', 'true')
+      expect(adapter.setTheme).not.toHaveBeenCalled()
+    })
+
+    it('closes the panel on Escape', async () => {
+      const adapter = createAdapter()
+      render(<DiceRoller adapter={adapter} />)
+      await openSkins()
+
+      fireEvent.keyDown(screen.getByRole('group', { name: 'Dice and table skins' }), { key: 'Escape' })
+      expect(screen.queryByRole('group', { name: 'Dice and table skins' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Skins' })).toHaveAttribute('aria-expanded', 'false')
+    })
   })
 })

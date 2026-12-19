@@ -1,5 +1,7 @@
 import type { DiceEngineRollObject, DiceRollResult } from '../domain/roll'
-import type { DiceEngineAdapter, DiceEngineInstance } from './diceEngineTypes'
+import type { DiceEngineAdapter, DiceEngineInstance, DiceThemeName } from './diceEngineTypes'
+
+export const DICE_ASSET_PATH = '/assets/dice-box/'
 
 export type DiceEngineFactory = (container: HTMLElement) => Promise<DiceEngineInstance>
 
@@ -27,7 +29,7 @@ const defaultEngineFactory: DiceEngineFactory = async (container) => {
   const DiceBox = module.default
   return new DiceBox({
     container: `#${container.id}`,
-    assetPath: '/assets/dice-box/',
+    assetPath: DICE_ASSET_PATH,
     theme: 'default',
     offscreen: false,
     scale: 5,
@@ -52,6 +54,7 @@ export function createDiceEngineAdapter({
   let isRolling = false
   let disposed = false
   let appliedScale: number | null = null
+  let appliedTheme: DiceThemeName = 'default'
 
   const initialize = async (): Promise<void> => {
     if (disposed) return
@@ -87,6 +90,31 @@ export function createDiceEngineAdapter({
     // DiceBox.updateConfig is async: it waits for theme loading before the new scale reaches the world.
     await engine.updateConfig({ scale })
     appliedScale = scale
+  }
+
+  const setTheme = async (theme: DiceThemeName): Promise<void> => {
+    if (!engine) throw new Error('Dice Engine is not initialized')
+    if (isRolling) throw new DiceEngineBusyError()
+    if (appliedTheme === theme) return
+
+    // DiceBox swallows theme load errors internally, so verify the theme assets are reachable first.
+    const response = await fetch(`${DICE_ASSET_PATH}themes/${theme}/theme.config.json`)
+    if (!response.ok) throw new Error(`Dice theme "${theme}" is unavailable`)
+
+    const previousTheme = appliedTheme
+    clear()
+    try {
+      await engine.updateConfig({ theme })
+      appliedTheme = theme
+    } catch (error) {
+      // Restore the previous theme so later rolls keep using known-good assets.
+      try {
+        await engine.updateConfig({ theme: previousTheme })
+      } catch {
+        // Keep the original error: the revert is best-effort.
+      }
+      throw error
+    }
   }
 
   const roll = async (notation: DiceEngineRollObject[]): Promise<DiceRollResult[]> => {
@@ -131,5 +159,5 @@ export function createDiceEngineAdapter({
     initialization = null
   }
 
-  return { initialize, setScale, roll, clear, resize, dispose }
+  return { initialize, setScale, setTheme, roll, clear, resize, dispose }
 }

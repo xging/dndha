@@ -9,10 +9,14 @@ export type DiceEngineRollGroup = {
   rolls: DiceEngineDieResult[]
 }
 
+export const DICE_THEME_NAMES = ['default', 'rust', 'gemstone', 'diceOfRolling'] as const
+
+export type DiceThemeName = (typeof DICE_THEME_NAMES)[number]
+
 export type DiceEngineInstance = {
   init: () => Promise<unknown>
   clear: () => unknown
-  updateConfig: (updates: { scale: number }) => unknown
+  updateConfig: (updates: { scale?: number; theme?: string }) => unknown
   roll: (notation: DiceEngineRollObject[]) => Promise<DiceEngineDieResult[]>
   resizeWorld?: () => unknown
   onRollComplete: ((results: DiceEngineRollGroup[]) => void) | null
@@ -23,6 +27,7 @@ export type DiceEngineInstance = {
 export type DiceEngineAdapter = {
   initialize: () => Promise<void>
   setScale: (scale: number) => Promise<void>
+  setTheme: (theme: DiceThemeName) => Promise<void>
   roll: (notation: DiceEngineRollObject[]) => Promise<DiceRollResult[]>
   clear: () => void
   resize: () => void
