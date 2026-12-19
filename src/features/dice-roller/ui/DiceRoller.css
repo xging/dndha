@@ -1,0 +1,260 @@
+.dice-roller {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: minmax(280px, 1fr) auto;
+  background: #171717;
+  color: #f5f5f5;
+  font-family: system-ui, sans-serif;
+}
+
+.dice-arena-section {
+  position: relative;
+  min-height: 280px;
+  overflow: hidden;
+}
+
+.dice-arena {
+  position: absolute;
+  inset: 0;
+}
+
+.dice-arena canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
+.dice-error {
+  position: absolute;
+  inset: auto 16px 16px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #a55;
+  border-radius: 10px;
+  background: rgba(31, 17, 17, 0.92);
+  color: #fff;
+  text-align: center;
+}
+
+.dice-panel {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px;
+  background: #202020;
+  border-top: 1px solid #383838;
+}
+
+.dice-panel-heading,
+.dice-controls,
+.dice-results,
+.dice-results-list,
+.dice-total {
+  display: flex;
+  align-items: center;
+}
+
+.dice-panel-heading {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.dice-panel-heading h1,
+.dice-kicker {
+  margin: 0;
+}
+
+.dice-kicker {
+  color: #aaa;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.dice-panel-heading h1 {
+  margin-top: 2px;
+  font-size: 20px;
+}
+
+.dice-count {
+  color: #bbb;
+  font-variant-numeric: tabular-nums;
+}
+
+.dice-selector {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(48px, 1fr));
+  gap: 8px;
+}
+
+.dice-choice {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #3d3d3d;
+  border-radius: 10px;
+  background: #292929;
+}
+
+.dice-choice.is-selected {
+  border-color: #a98bff;
+  background: #322d43;
+}
+
+.dice-add {
+  width: 100%;
+  min-height: 82px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.dice-add:disabled,
+.dice-remove:disabled,
+.dice-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.dice-glyph {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  font-size: 18px;
+}
+
+.dice-remove {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #555;
+  border-radius: 50%;
+  background: #242424;
+  color: #fff;
+  cursor: pointer;
+}
+
+.dice-quantity {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  min-width: 20px;
+  color: #ddd;
+  font-size: 12px;
+  text-align: center;
+}
+
+.dice-results {
+  min-height: 44px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.dice-results-list {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dice-result,
+.dice-total {
+  gap: 6px;
+  border-radius: 8px;
+  background: #292929;
+  padding: 7px 9px;
+}
+
+.dice-result b,
+.dice-state,
+.dice-total span {
+  color: #aaa;
+  font-size: 12px;
+}
+
+.dice-total {
+  margin-left: auto;
+  background: #383052;
+}
+
+.dice-total strong {
+  font-size: 20px;
+}
+
+.dice-controls {
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.dice-controls button {
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 0 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.dice-clear {
+  border: 1px solid #555;
+  background: transparent;
+  color: #fff;
+}
+
+.dice-roll {
+  border: 1px solid #a98bff;
+  background: #a98bff;
+  color: #191919;
+}
+
+.dice-add:focus-visible,
+.dice-remove:focus-visible,
+.dice-controls button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 900px) {
+  .dice-roller {
+    grid-template-rows: 1fr 220px;
+  }
+
+  .dice-panel {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    grid-template-rows: auto auto;
+    gap: 12px 20px;
+  }
+
+  .dice-panel-heading {
+    grid-row: 1 / 3;
+    align-items: flex-start;
+  }
+
+  .dice-selector {
+    grid-column: 2;
+  }
+
+  .dice-results {
+    grid-column: 2;
+  }
+
+  .dice-controls {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .dice-selector {
+    grid-template-columns: repeat(4, minmax(64px, 1fr));
+  }
+
+  .dice-choice:last-child {
+    grid-column: span 2;
+  }
+}
