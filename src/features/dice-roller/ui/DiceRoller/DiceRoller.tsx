@@ -1,0 +1,300 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { MAX_DICE_COUNT, getSelectedDiceCount, type DiceType } from '../../domain/dice'
+import { calculateTotal, selectionToEngineRollObjects } from '../../domain/roll'
+import { createInitialDiceRollerState, diceRollerReducer } from '../../model/diceRollerReducer'
+import type { DiceEngineAdapter, DiceThemeName } from '../../engine/diceEngineTypes'
+import { useDiceEngine } from '../../hooks/useDiceEngine'
+import { createWebAudioDiceSound, type DiceSoundPlayer } from '../../services/diceSoundPlayer'
+import {
+  createLocalRollHistoryStorage,
+  type RollHistoryEntry,
+  type RollHistoryStorage,
+} from '../../services/rollHistoryStorage'
+import {
+  createCookieSkinStorage,
+  type SkinPreferences,
+  type SkinPreferencesStorage,
+} from '../../services/skinPreferencesStorage'
+import { formatDiceSelection, getDiceBoxScale } from '../diceRollerPresentation'
+import { DEFAULT_DICE_THEME, DICE_ROLLER_LABELS, type TableField, type UiSkin } from '../diceSkins'
+import { DiceArena } from '../DiceArena'
+import { DiceDock } from '../DiceDock'
+import { DiceSkinPicker } from '../DiceSkinPicker'
+import { ResultOverlay, type ResultRevealPhase } from '../ResultOverlay'
+import { RollHistoryPanel } from '../RollHistoryPanel'
+import './DiceRoller.css'
+
+const RESULT_REVEAL_DELAY = 250
+const RESULT_DISMISS_DELAY = 300
+
+export type DiceRollerProps = {
+  adapter?: DiceEngineAdapter
+  skinStorage?: SkinPreferencesStorage
+  historyStorage?: RollHistoryStorage
+  soundPlayer?: DiceSoundPlayer
+}
+
+export function DiceRoller({
+  adapter: injectedAdapter,
+  skinStorage: injectedSkinStorage,
+  historyStorage: injectedHistoryStorage,
+  soundPlayer: injectedSoundPlayer,
+}: DiceRollerProps) {
+  const skinStorage = useMemo(
+    () => injectedSkinStorage ?? createCookieSkinStorage(),
+    [injectedSkinStorage],
+  )
+  const historyStorage = useMemo(
+    () => injectedHistoryStorage ?? createLocalRollHistoryStorage(),
+    [injectedHistoryStorage],
+  )
+  const [preferences, setPreferences] = useState<SkinPreferences>(() => skinStorage.load())
+  const soundPlayer = useMemo(
+    () => injectedSoundPlayer ?? createWebAudioDiceSound(preferences.soundEnabled),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [injectedSoundPlayer],
+  )
+
+  const [state, dispatch] = useReducer(diceRollerReducer, undefined, createInitialDiceRollerState)
+  const [resultReveal, setResultReveal] = useState<ResultRevealPhase>('hidden')
+  const [isPreparingRoll, setIsPreparingRoll] = useState(false)
+  const [pendingTheme, setPendingTheme] = useState<DiceThemeName | null>(null)
+  const [skinError, setSkinError] = useState<string | null>(null)
+  const [history, setHistory] = useState<RollHistoryEntry[]>(() => historyStorage.load())
+
+  const arenaRef = useRef<HTMLDivElement>(null)
+  const rollPendingRef = useRef(false)
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const rollStartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const selectedCount = getSelectedDiceCount(state.selection)
+
+  const updatePreferences = useCallback(
+    (patch: Partial<SkinPreferences>) => {
+      setPreferences((current) => {
+        const next = { ...current, ...patch }
+        skinStorage.save(next)
+        return next
+      })
+    },
+    [skinStorage],
+  )
+
+  useEffect(() => {
+    soundPlayer.setEnabled(preferences.soundEnabled)
+  }, [soundPlayer, preferences.soundEnabled])
+
+  useEffect(() => {
+    return () => {
+      if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current)
+      if (rollStartTimerRef.current !== null) clearTimeout(rollStartTimerRef.current)
+    }
+  }, [])
+
+  const adapterRef = useDiceEngine({
+    arenaRef,
+    injectedAdapter,
+    initialTheme: preferences.diceTheme,
+    onInitializing: () => dispatch({ type: 'initializing' }),
+    onReady: () => dispatch({ type: 'ready' }),
+    onError: (message) => dispatch({ type: 'error', message }),
+    onThemeFallback: () => updatePreferences({ diceTheme: DEFAULT_DICE_THEME }),
+  })
+
+  const tableField = preferences.tableField
+
+  // Each die that comes to rest produces a short tap, using the currently selected surface.
+  useEffect(() => {
+    const adapter = adapterRef.current
+    const unsubscribe = adapter?.onDieSettled?.(() => {
+      soundPlayer.playDieSettled({ surface: tableField })
+    })
+    return () => unsubscribe?.()
+  }, [adapterRef, injectedAdapter, soundPlayer, tableField])
+
+  const canChangeSelection =
+    (state.rollState === 'Idle' || state.rollState === 'Completed')
+    && !isPreparingRoll
+    && pendingTheme === null
+
+  const runRoll = async (adapter: DiceEngineAdapter) => {
+    setIsPreparingRoll(false)
+    setResultReveal('hidden')
+    dispatch({ type: 'rolling' })
+    soundPlayer.playRollStart({ diceCount: selectedCount, surface: preferences.tableField })
+    const notation = formatDiceSelection(state.selection)
+    try {
+      const arena = arenaRef.current
+      if (!arena) throw new Error('Dice Arena is unavailable')
+      const { width, height } = arena.getBoundingClientRect()
+      await adapter.setScale(getDiceBoxScale({ width, height }, selectedCount))
+      const results = await adapter.roll(selectionToEngineRollObjects(state.selection))
+      const rollTotal = calculateTotal(results)
+      const nextHistory = historyStorage.append({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: Date.now(),
+        notation,
+        total: rollTotal,
+      })
+      setHistory(nextHistory)
+      dispatch({ type: 'completed', results })
+      setResultReveal('revealing')
+      revealTimerRef.current = setTimeout(() => {
+        revealTimerRef.current = null
+        setResultReveal('visible')
+      }, RESULT_REVEAL_DELAY)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Dice roll failed'
+      setResultReveal('hidden')
+      dispatch({ type: 'error', message })
+    } finally {
+      rollPendingRef.current = false
+    }
+  }
+
+  const handleRoll = () => {
+    const adapter = adapterRef.current
+    if (!canChangeSelection || selectedCount === 0 || !adapter || rollPendingRef.current) return
+
+    // Unlock Web Audio synchronously inside the click gesture before any setTimeout.
+    soundPlayer.unlock?.()
+    rollPendingRef.current = true
+    if (revealTimerRef.current !== null) {
+      clearTimeout(revealTimerRef.current)
+      revealTimerRef.current = null
+    }
+
+    if (state.results.length > 0 && resultReveal !== 'hidden') {
+      setResultReveal('hiding')
+      setIsPreparingRoll(true)
+      rollStartTimerRef.current = setTimeout(() => {
+        rollStartTimerRef.current = null
+        void runRoll(adapter)
+      }, RESULT_DISMISS_DELAY)
+      return
+    }
+
+    void runRoll(adapter)
+  }
+
+  const handleClear = () => {
+    if (!canChangeSelection) return
+    if (revealTimerRef.current !== null) {
+      clearTimeout(revealTimerRef.current)
+      revealTimerRef.current = null
+    }
+    if (rollStartTimerRef.current !== null) {
+      clearTimeout(rollStartTimerRef.current)
+      rollStartTimerRef.current = null
+    }
+    setResultReveal('hidden')
+    adapterRef.current?.clear()
+    dispatch({ type: 'clear' })
+  }
+
+  const handleThemeSelect = async (nextTheme: DiceThemeName) => {
+    const adapter = adapterRef.current
+    if (!adapter || !canChangeSelection || nextTheme === preferences.diceTheme) return
+
+    if (revealTimerRef.current !== null) {
+      clearTimeout(revealTimerRef.current)
+      revealTimerRef.current = null
+    }
+    setSkinError(null)
+    setPendingTheme(nextTheme)
+    try {
+      await adapter.setTheme(nextTheme)
+      updatePreferences({ diceTheme: nextTheme })
+      if (state.results.length > 0) {
+        setResultReveal('hidden')
+        dispatch({ type: 'resetResults' })
+      }
+    } catch (error) {
+      setSkinError(error instanceof Error ? error.message : 'Dice theme could not be changed')
+    } finally {
+      setPendingTheme(null)
+    }
+  }
+
+  const handleFieldSelect = (tableField: TableField) => updatePreferences({ tableField })
+  const handleUiSkinSelect = (uiSkin: UiSkin) => updatePreferences({ uiSkin })
+  const handleSoundToggle = (soundEnabled: boolean) => updatePreferences({ soundEnabled })
+
+  const handleClearHistory = () => {
+    historyStorage.clear()
+    setHistory([])
+  }
+
+  const handleAddDie = (dice: DiceType) => dispatch({ type: 'add', dice })
+  const handleRemoveDie = (dice: DiceType) => dispatch({ type: 'remove', dice })
+
+  const total = state.results.length > 0 ? calculateTotal(state.results) : null
+  const selectionSummary = formatDiceSelection(state.selection)
+  const atLimit = selectedCount >= MAX_DICE_COUNT
+  const isRollingNow = state.rollState === 'Rolling' || isPreparingRoll
+  const labels = DICE_ROLLER_LABELS[preferences.uiSkin]
+  const isFantasy = preferences.uiSkin === 'fantasy'
+  const rollDisabled =
+    state.rollState === 'Initializing'
+    || state.rollState === 'Rolling'
+    || state.rollState === 'Error'
+    || isPreparingRoll
+    || pendingTheme !== null
+    || selectedCount === 0
+
+  return (
+    <main
+      className={`dice-roller${isFantasy ? ' dice-roller--fantasy' : ''}`}
+      aria-label="Dice Roller"
+    >
+      <DiceArena
+        arenaRef={arenaRef}
+        field={preferences.tableField}
+        errorMessage={state.rollState === 'Error' ? state.errorMessage : null}
+      >
+        <div className="dice-arena-toolbar">
+          <RollHistoryPanel
+            entries={history}
+            isFantasy={isFantasy}
+            onClear={handleClearHistory}
+          />
+          <DiceSkinPicker
+            theme={preferences.diceTheme}
+            pendingTheme={pendingTheme}
+            field={preferences.tableField}
+            uiSkin={preferences.uiSkin}
+            soundEnabled={preferences.soundEnabled}
+            themeDisabled={!canChangeSelection}
+            error={skinError}
+            onThemeSelect={(nextTheme) => void handleThemeSelect(nextTheme)}
+            onFieldSelect={handleFieldSelect}
+            onUiSkinSelect={handleUiSkinSelect}
+            onSoundToggle={handleSoundToggle}
+          />
+        </div>
+
+        <ResultOverlay
+          total={total}
+          phase={resultReveal}
+          label={labels.resultLabel}
+          isFantasy={isFantasy}
+        />
+      </DiceArena>
+
+      <DiceDock
+        selection={state.selection}
+        selectionSummary={selectionSummary}
+        selectedCount={selectedCount}
+        atLimit={atLimit}
+        canChangeSelection={canChangeSelection}
+        rollDisabled={rollDisabled}
+        isRollingNow={isRollingNow}
+        isFantasy={isFantasy}
+        labels={labels}
+        onAdd={handleAddDie}
+        onRemove={handleRemoveDie}
+        onClear={handleClear}
+        onRoll={handleRoll}
+      />
+    </main>
+  )
+}

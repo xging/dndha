@@ -245,4 +245,32 @@ describe('Dice Engine adapter', () => {
 
     expect(resizeWorld).toHaveBeenCalledTimes(1)
   })
+  it('notifies onDieSettled subscribers and stops after unsubscribe', async () => {
+    const engine: DiceEngineInstance = {
+      init: vi.fn(async () => undefined),
+      clear: vi.fn(),
+      updateConfig: vi.fn(),
+      roll: vi.fn(async () => []),
+      resizeWorld: vi.fn(),
+      onRollComplete: null,
+      onDieComplete: null,
+    }
+    const container = document.createElement('div')
+    document.body.append(container)
+    const adapter = createDiceEngineAdapter({
+      container,
+      engineFactory: async () => engine,
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext)
+    await adapter.initialize()
+
+    const listener = vi.fn()
+    const unsubscribe = adapter.onDieSettled!(listener)
+    engine.onDieComplete?.({ sides: 6, value: 2 } as never)
+    expect(listener).toHaveBeenCalledWith({ sides: 6, value: 2 })
+
+    unsubscribe()
+    engine.onDieComplete?.({ sides: 6, value: 5 } as never)
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
 })

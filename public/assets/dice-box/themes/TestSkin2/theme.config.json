@@ -1,0 +1,26 @@
+{
+  "name": "TestSkin2",
+  "systemName": "TestSkin2",
+  "author": "Project Olympus (texture adaptation; original mesh: Frank Ali)",
+  "version": 0.2,
+  "meshName": "smoothDice",
+  "meshFile": "smoothDice.json",
+  "material": {
+    "type": "standard",
+    "diffuseTexture": "diffuse.jpg",
+    "bumpTexture": "normal.png",
+    "specularTexture": "specularity.jpg",
+    "diffuseLevel": 1,
+    "bumpLevel": 0.45,
+    "specularPower": 48
+  },
+  "diceAvailable": [
+    "d4",
+    "d6",
+    "d8",
+    "d10",
+    "d12",
+    "d20",
+    "d100"
+  ]
+}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { DiceType } from '../domain/dice'
+import type { DiceType } from '../../domain/dice'
 
 const DICE_SHAPES: Record<DiceType, ReactNode> = {
   d4: (

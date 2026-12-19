@@ -9,7 +9,7 @@ export type DiceEngineRollGroup = {
   rolls: DiceEngineDieResult[]
 }
 
-export const DICE_THEME_NAMES = ['default', 'rust', 'gemstone', 'diceOfRolling'] as const
+export const DICE_THEME_NAMES = ['default', 'rust', 'gemstone', 'diceOfRolling', 'TestSkin', 'TestSkin2'] as const
 
 export type DiceThemeName = (typeof DICE_THEME_NAMES)[number]
 
@@ -32,4 +32,6 @@ export type DiceEngineAdapter = {
   clear: () => void
   resize: () => void
   dispose: () => void
+  // Optional: fires once per die when the engine reports it has come to rest.
+  onDieSettled?: (listener: (die: DiceEngineDieResult) => void) => () => void
 }

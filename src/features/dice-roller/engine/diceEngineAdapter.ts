@@ -1,5 +1,10 @@
 import type { DiceEngineRollObject, DiceRollResult } from '../domain/roll'
-import type { DiceEngineAdapter, DiceEngineInstance, DiceThemeName } from './diceEngineTypes'
+import type {
+  DiceEngineAdapter,
+  DiceEngineDieResult,
+  DiceEngineInstance,
+  DiceThemeName,
+} from './diceEngineTypes'
 
 export const DICE_ASSET_PATH = '/assets/dice-box/'
 
@@ -55,6 +60,14 @@ export function createDiceEngineAdapter({
   let disposed = false
   let appliedScale: number | null = null
   let appliedTheme: DiceThemeName = 'default'
+  const dieSettledListeners = new Set<(die: DiceEngineDieResult) => void>()
+
+  const onDieSettled = (listener: (die: DiceEngineDieResult) => void): (() => void) => {
+    dieSettledListeners.add(listener)
+    return () => {
+      dieSettledListeners.delete(listener)
+    }
+  }
 
   const initialize = async (): Promise<void> => {
     if (disposed) return
@@ -64,7 +77,9 @@ export function createDiceEngineAdapter({
     initialization = (async () => {
       engine = await engineFactory(container)
       engine.onRollComplete = noop
-      engine.onDieComplete = noop
+      engine.onDieComplete = (die) => {
+        dieSettledListeners.forEach((listener) => listener(die))
+      }
       await engine.init()
     })()
 
@@ -150,6 +165,7 @@ export function createDiceEngineAdapter({
     if (disposed) return
     disposed = true
     clear()
+    dieSettledListeners.clear()
     if (engine) {
       engine.onRollComplete = noop
       engine.onDieComplete = noop
@@ -159,5 +175,5 @@ export function createDiceEngineAdapter({
     initialization = null
   }
 
-  return { initialize, setScale, setTheme, roll, clear, resize, dispose }
+  return { initialize, setScale, setTheme, roll, clear, resize, dispose, onDieSettled }
 }
