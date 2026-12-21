@@ -6,6 +6,10 @@ import type { DiceEngineAdapter, DiceThemeName } from '../../engine/diceEngineTy
 import { useDiceEngine } from '../../hooks/useDiceEngine'
 import { createWebAudioDiceSound, type DiceSoundPlayer } from '../../services/diceSoundPlayer'
 import {
+  attachPhoneShakeListener,
+  requestMotionPermission,
+} from '../../services/phoneShakeDetector'
+import {
   createLocalRollHistoryStorage,
   type RollHistoryEntry,
   type RollHistoryStorage,
@@ -27,7 +31,7 @@ import './DiceRoller.css'
 
 const RESULT_REVEAL_DELAY = 250
 const RESULT_DISMISS_DELAY = 300
-const RESULT_AUTO_DISMISS_DELAY = 7000
+const RESULT_AUTO_DISMISS_DELAY = 2000
 
 export type DiceRollerProps = {
   adapter?: DiceEngineAdapter
@@ -64,6 +68,7 @@ export function DiceRoller({
   const [skinError, setSkinError] = useState<string | null>(null)
   const [history, setHistory] = useState<RollHistoryEntry[]>(() => historyStorage.load())
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
+  const [isShaking, setIsShaking] = useState(false)
 
   const arenaRef = useRef<HTMLDivElement>(null)
   const rollPendingRef = useRef(false)
@@ -240,13 +245,30 @@ export function DiceRoller({
   const handleFieldSelect = (tableField: TableField) => updatePreferences({ tableField })
   const handleUiSkinSelect = (uiSkin: UiSkin) => updatePreferences({ uiSkin })
   const handleSoundToggle = (soundEnabled: boolean) => updatePreferences({ soundEnabled })
+  const handleShakeToggle = async (shakeEnabled: boolean) => {
+    setSkinError(null)
+    if (!shakeEnabled) {
+      updatePreferences({ shakeEnabled: false })
+      return
+    }
+    const permission = await requestMotionPermission()
+    if (permission === 'denied') {
+      setSkinError('Motion sensor permission was denied')
+      updatePreferences({ shakeEnabled: false })
+      return
+    }
+    updatePreferences({ shakeEnabled: true })
+  }
 
   const handleClearHistory = () => {
     historyStorage.clear()
     setHistory([])
   }
 
-  const handleAddDie = (dice: DiceType) => dispatch({ type: 'add', dice })
+  const handleAddDie = (dice: DiceType) => {
+    soundPlayer.unlock?.()
+    dispatch({ type: 'add', dice })
+  }
   const handleRemoveDie = (dice: DiceType) => dispatch({ type: 'remove', dice })
 
   const total = state.results.length > 0 ? calculateTotal(state.results) : null
@@ -264,6 +286,86 @@ export function DiceRoller({
     || pendingTheme !== null
     || selectedCount === 0
     || isHistoryOpen
+
+  const handleRollRef = useRef(handleRoll)
+  useEffect(() => {
+    handleRollRef.current = handleRoll
+  })
+
+  const shakeEnabled = Boolean(preferences.shakeEnabled)
+  const isHoldingRef = useRef(false)
+  const didShakeWhileHoldingRef = useRef(false)
+
+  useEffect(() => {
+    if (!shakeEnabled || rollDisabled) {
+      isHoldingRef.current = false
+      didShakeWhileHoldingRef.current = false
+      return
+    }
+
+    const handleHoldStart = (event: Event) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('button, a, input, [role="dialog"]')) return
+      if (isHoldingRef.current) return
+      isHoldingRef.current = true
+      didShakeWhileHoldingRef.current = false
+      soundPlayer.unlock?.()
+    }
+
+    const handleHoldEnd = () => {
+      if (!isHoldingRef.current) return
+      const shouldRoll = didShakeWhileHoldingRef.current
+      isHoldingRef.current = false
+      didShakeWhileHoldingRef.current = false
+      setIsShaking(false)
+      if (shouldRoll) {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(35)
+        }
+        handleRollRef.current()
+      }
+    }
+
+    window.addEventListener('pointerdown', handleHoldStart)
+    window.addEventListener('pointerup', handleHoldEnd)
+    window.addEventListener('pointercancel', handleHoldEnd)
+    window.addEventListener('touchstart', handleHoldStart, { passive: true })
+    window.addEventListener('touchend', handleHoldEnd, { passive: true })
+    window.addEventListener('touchcancel', handleHoldEnd, { passive: true })
+
+    const detachShake = attachPhoneShakeListener({
+      manualReleaseOnly: true,
+      onShakeStart: () => {
+        if (!isHoldingRef.current) return
+        didShakeWhileHoldingRef.current = true
+        setIsShaking(true)
+      },
+      onShakeTick: (intensity) => {
+        if (!isHoldingRef.current) return
+        didShakeWhileHoldingRef.current = true
+        setIsShaking(true)
+        soundPlayer.playCupRattle?.({ diceCount: selectedCount, intensity })
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(18)
+        }
+      },
+      onShakeCancel: () => {
+        if (!isHoldingRef.current) {
+          setIsShaking(false)
+        }
+      },
+    })
+
+    return () => {
+      window.removeEventListener('pointerdown', handleHoldStart)
+      window.removeEventListener('pointerup', handleHoldEnd)
+      window.removeEventListener('pointercancel', handleHoldEnd)
+      window.removeEventListener('touchstart', handleHoldStart)
+      window.removeEventListener('touchend', handleHoldEnd)
+      window.removeEventListener('touchcancel', handleHoldEnd)
+      detachShake()
+    }
+  }, [shakeEnabled, rollDisabled, selectedCount, soundPlayer])
 
   return (
     <main
@@ -289,6 +391,12 @@ export function DiceRoller({
             setResultReveal('hidden')
           }}
         />
+
+        {isShaking && shakeEnabled && !rollDisabled && (
+          <div className="dice-cup-indicator" aria-live="polite">
+            <span className="dice-cup-badge">{selectionSummary}</span>
+          </div>
+        )}
       </DiceArena>
 
       <div className="dice-controls-stack">
@@ -309,12 +417,14 @@ export function DiceRoller({
               uiSkin={skin.id}
               labels={labels}
               soundEnabled={preferences.soundEnabled}
+              shakeEnabled={shakeEnabled}
               themeDisabled={!canChangeSelection}
               error={skinError}
               onThemeSelect={(nextTheme) => void handleThemeSelect(nextTheme)}
               onFieldSelect={handleFieldSelect}
               onUiSkinSelect={handleUiSkinSelect}
               onSoundToggle={handleSoundToggle}
+              onShakeToggle={(next) => void handleShakeToggle(next)}
             />
           )}
           onAdd={handleAddDie}

@@ -11,12 +11,14 @@ export type DiceSkinPickerProps = {
   uiSkin: UiSkin
   labels: DiceRollerLabels
   soundEnabled: boolean
+  shakeEnabled: boolean
   themeDisabled: boolean
   error: string | null
   onThemeSelect: (theme: DiceThemeName) => void
   onFieldSelect: (field: TableField) => void
   onUiSkinSelect: (uiSkin: UiSkin) => void
   onSoundToggle: (enabled: boolean) => void
+  onShakeToggle: (enabled: boolean) => void
 }
 
 export function DiceSkinPicker({
@@ -26,12 +28,14 @@ export function DiceSkinPicker({
   uiSkin,
   labels,
   soundEnabled,
+  shakeEnabled,
   themeDisabled,
   error,
   onThemeSelect,
   onFieldSelect,
   onUiSkinSelect,
   onSoundToggle,
+  onShakeToggle,
 }: DiceSkinPickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [portalTarget, setPortalTarget] = useState<Element | null>(null)
@@ -139,25 +143,45 @@ export function DiceSkinPicker({
           ))}
         </div>
 
-        <p className="dice-skins-heading">Sound</p>
-        <div className="dice-skins-options">
-          <button
-            type="button"
-            className="dice-skins-option"
-            aria-pressed={soundEnabled}
-            onClick={() => onSoundToggle(true)}
-          >
-            On
-          </button>
-          <button
-            type="button"
-            className="dice-skins-option"
-            aria-pressed={!soundEnabled}
-            onClick={() => onSoundToggle(false)}
-          >
-            Off
-          </button>
-        </div>
+            <p className="dice-skins-heading">Sound</p>
+            <div className="dice-skins-options">
+              <button
+                type="button"
+                className="dice-skins-option"
+                aria-pressed={soundEnabled}
+                onClick={() => onSoundToggle(true)}
+              >
+                On
+              </button>
+              <button
+                type="button"
+                className="dice-skins-option"
+                aria-pressed={!soundEnabled}
+                onClick={() => onSoundToggle(false)}
+              >
+                Off
+              </button>
+            </div>
+
+            <p className="dice-skins-heading">Shake to Roll</p>
+            <div className="dice-skins-options">
+              <button
+                type="button"
+                className="dice-skins-option"
+                aria-pressed={shakeEnabled}
+                onClick={() => onShakeToggle(true)}
+              >
+                Shake On
+              </button>
+              <button
+                type="button"
+                className="dice-skins-option"
+                aria-pressed={!shakeEnabled}
+                onClick={() => onShakeToggle(false)}
+              >
+                Shake Off
+              </button>
+            </div>
 
         {error && (
           <p className="dice-skins-error" role="alert">

@@ -27,6 +27,7 @@ describe('cookieSkinStorage', () => {
       tableField: 'felt' as const,
       uiSkin: 'skin-2' as const,
       soundEnabled: false,
+      shakeEnabled: true,
     }
 
     storage.save(prefs)

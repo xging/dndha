@@ -11,6 +11,8 @@ export type DiceSoundPlayer = {
   playRollStart: (profile: RollSoundProfile) => void
   // Short tap when one die comes to rest.
   playDieSettled: (profile: { surface: TableField }) => void
+  // Short rattle cluster while shaking dice in a virtual cup.
+  playCupRattle?: (profile: { diceCount: number; intensity: number }) => void
   isEnabled: () => boolean
   setEnabled: (enabled: boolean) => void
 }
@@ -160,9 +162,16 @@ export function createWebAudioDiceSound(initialEnabled = true): DiceSoundPlayer 
     unlock(): void {
       try {
         const ctx = getOrCreateContext()
-        if (ctx && ctx.state === 'suspended') {
+        if (!ctx) return
+        if (ctx.state === 'suspended') {
           void ctx.resume().catch(() => undefined)
         }
+        // iOS Safari requires starting a silent buffer inside a user gesture to unlock audio output.
+        const silent = ctx.createBuffer(1, 1, ctx.sampleRate)
+        const source = ctx.createBufferSource()
+        source.buffer = silent
+        source.connect(ctx.destination)
+        source.start(0)
       } catch {
         // Ignore audio errors.
       }
@@ -183,6 +192,18 @@ export function createWebAudioDiceSound(initialEnabled = true): DiceSoundPlayer 
       const acoustics = SURFACE_ACOUSTICS[surface]
       withRunningContext((ctx) => {
         scheduleImpact(ctx, ctx.currentTime, 0.2, acoustics)
+      })
+    },
+
+    playCupRattle({ diceCount, intensity }: { diceCount: number; intensity: number }): void {
+      const acoustics = SURFACE_ACOUSTICS.wood
+      const taps = Math.min(3, Math.max(1, diceCount))
+      const baseGain = Math.min(0.45, 0.16 + intensity * 0.01)
+      withRunningContext((ctx) => {
+        const origin = ctx.currentTime
+        for (let i = 0; i < taps; i++) {
+          scheduleImpact(ctx, origin + i * 0.032, baseGain * (1 - i * 0.18), acoustics)
+        }
       })
     },
 

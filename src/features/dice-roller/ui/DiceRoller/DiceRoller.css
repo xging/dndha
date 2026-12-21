@@ -550,6 +550,38 @@
   letter-spacing: 0.04em;
 }
 
+/* Visual feedback while rattling the phone in "dice cup" mode. */
+.dice-cup-indicator {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.dice-cup-badge {
+  padding: 10px 20px;
+  border: 1px solid var(--dice-accent);
+  border-radius: 999px;
+  background: var(--dice-dock-bg);
+  color: var(--dice-text);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 28px var(--dice-accent-soft);
+  animation: dice-cup-rattle 180ms ease-in-out infinite alternate;
+}
+
+@keyframes dice-cup-rattle {
+  from {
+    transform: translate(-3px, -2px) rotate(-2deg);
+  }
+  to {
+    transform: translate(3px, 2px) rotate(2deg);
+  }
+}
+
 /* Centered controls column: dock + collapsible history card. */
 .dice-controls-stack {
   position: relative;
