@@ -1,10 +1,5 @@
-import { AppLayout } from '../widgets/app-layout/AppLayout'
-import { DashboardPage } from '../pages/dashboard/DashboardPage'
+import { DiceRoller } from '../features/dice-roller/ui/DiceRoller'
 
 export function App() {
-  return (
-    <AppLayout>
-      <DashboardPage />
-    </AppLayout>
-  )
+  return <DiceRoller />
 }
