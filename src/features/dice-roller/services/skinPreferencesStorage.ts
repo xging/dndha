@@ -1,13 +1,6 @@
 import { DICE_THEME_NAMES, type DiceThemeName } from '../engine/diceEngineTypes'
-import {
-  DEFAULT_DICE_THEME,
-  DEFAULT_TABLE_FIELD,
-  DEFAULT_UI_SKIN,
-  TABLE_FIELDS,
-  UI_SKINS,
-  type TableField,
-  type UiSkin,
-} from '../ui/diceSkins'
+import { DEFAULT_DICE_THEME, DEFAULT_TABLE_FIELD, TABLE_FIELDS, type TableField } from '../ui/diceSkins'
+import { DEFAULT_UI_SKIN, UI_SKINS, type UiSkin } from '../ui/skins'
 
 export type SkinPreferences = {
   diceTheme: DiceThemeName

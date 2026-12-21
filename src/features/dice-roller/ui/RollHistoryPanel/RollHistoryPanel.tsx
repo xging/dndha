@@ -1,10 +1,11 @@
-import { useCallback, useRef, useState, type KeyboardEvent } from 'react'
-import { useClickOutside } from '../../hooks/useClickOutside'
+import * as Popover from '@radix-ui/react-popover'
 import type { RollHistoryEntry } from '../../services/rollHistoryStorage'
+import type { ArtSkinConfig, DiceRollerLabels } from '../skins'
 
 export type RollHistoryPanelProps = {
   entries: RollHistoryEntry[]
-  isFantasy: boolean
+  labels: DiceRollerLabels
+  art: ArtSkinConfig | null
   onClear: () => void
 }
 
@@ -16,60 +17,49 @@ function formatTime(timestamp: number): string {
   }
 }
 
-export function RollHistoryPanel({ entries, isFantasy, onClear }: RollHistoryPanelProps) {
-  const [isOpen, setIsOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const panelId = 'dice-history-panel'
-
-  const close = useCallback(() => setIsOpen(false), [])
-  useClickOutside(containerRef, isOpen, close)
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      setIsOpen(false)
-    }
-  }
-
-  const toggleLabel = isFantasy ? 'История' : 'History'
-  const emptyLabel = isFantasy ? 'Бросков пока нет' : 'No rolls yet'
-  const clearLabel = isFantasy ? 'Очистить историю' : 'Clear History'
-
+export function RollHistoryPanel({ entries, labels, art, onClear }: RollHistoryPanelProps) {
   return (
-    <div className="dice-history" ref={containerRef}>
-      <button
-        type="button"
-        className="dice-skins-toggle"
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        onClick={() => setIsOpen((open) => !open)}
-      >
-        {toggleLabel}
-      </button>
+    <div className="dice-history">
+      <Popover.Root>
+        <Popover.Trigger asChild>
+          <button
+            type="button"
+            className={`dice-skins-toggle${art ? ' dice-toggle--art dice-toggle--history' : ''}`}
+          >
+            {art ? (
+              // The clock glyph is part of the square button sprite.
+              <span className="dice-visually-hidden">{labels.history}</span>
+            ) : (
+              labels.history
+            )}
+          </button>
+        </Popover.Trigger>
 
-      {isOpen && (
-        <div
-          id={panelId}
-          className="dice-skins-panel dice-history-panel"
+        <Popover.Content
+          id="dice-history-panel"
+          className={`dice-skins-panel dice-history-panel${art ? ' dice-panel--art' : ''}`}
+          side="bottom"
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
           role="group"
           aria-label="Roll history"
-          onKeyDown={handleKeyDown}
         >
           <div className="dice-history-header">
-            <p className="dice-skins-heading">{toggleLabel}</p>
+            <p className="dice-skins-heading">{labels.history}</p>
             {entries.length > 0 && (
               <button
                 type="button"
                 className="dice-history-clear"
                 onClick={onClear}
               >
-                {clearLabel}
+                {labels.historyClear}
               </button>
             )}
           </div>
 
           {entries.length === 0 ? (
-            <p className="dice-history-empty">{emptyLabel}</p>
+            <p className="dice-history-empty">{labels.historyEmpty}</p>
           ) : (
             <ol className="dice-history-list">
               {entries.map((entry) => (
@@ -83,8 +73,8 @@ export function RollHistoryPanel({ entries, isFantasy, onClear }: RollHistoryPan
               ))}
             </ol>
           )}
-        </div>
-      )}
+        </Popover.Content>
+      </Popover.Root>
     </div>
   )
 }

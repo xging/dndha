@@ -1,19 +1,15 @@
-import { useCallback, useRef, useState, type KeyboardEvent } from 'react'
+import * as Popover from '@radix-ui/react-popover'
 import type { DiceThemeName } from '../../engine/diceEngineTypes'
-import { useClickOutside } from '../../hooks/useClickOutside'
-import {
-  DICE_THEME_OPTIONS,
-  TABLE_FIELD_OPTIONS,
-  UI_SKIN_OPTIONS,
-  type TableField,
-  type UiSkin,
-} from '../diceSkins'
+import { DICE_THEME_OPTIONS, TABLE_FIELD_OPTIONS, type TableField } from '../diceSkins'
+import { UI_SKIN_OPTIONS, type ArtSkinConfig, type DiceRollerLabels, type UiSkin } from '../skins'
 
 export type DiceSkinPickerProps = {
   theme: DiceThemeName
   pendingTheme: DiceThemeName | null
   field: TableField
   uiSkin: UiSkin
+  labels: DiceRollerLabels
+  art: ArtSkinConfig | null
   soundEnabled: boolean
   themeDisabled: boolean
   error: string | null
@@ -28,6 +24,8 @@ export function DiceSkinPicker({
   pendingTheme,
   field,
   uiSkin,
+  labels,
+  art,
   soundEnabled,
   themeDisabled,
   error,
@@ -36,40 +34,28 @@ export function DiceSkinPicker({
   onUiSkinSelect,
   onSoundToggle,
 }: DiceSkinPickerProps) {
-  const [isOpen, setIsOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const panelId = 'dice-skins-panel'
-
-  const close = useCallback(() => setIsOpen(false), [])
-  useClickOutside(containerRef, isOpen, close)
-
-  const handlePanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      setIsOpen(false)
-    }
-  }
-
   return (
-    <div className="dice-skins" ref={containerRef}>
-      <button
-        type="button"
-        className="dice-skins-toggle"
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        onClick={() => setIsOpen((open) => !open)}
-      >
-        Skins
-      </button>
+    <div className="dice-skins">
+      <Popover.Root>
+        <Popover.Trigger asChild>
+          <button
+            type="button"
+            className={`dice-skins-toggle${art ? ' dice-toggle--art dice-toggle--gear' : ''}`}
+          >
+            {art ? <span className="dice-visually-hidden">{labels.skins}</span> : labels.skins}
+          </button>
+        </Popover.Trigger>
 
-      {isOpen && (
-        <div
-          id={panelId}
-          className="dice-skins-panel"
+        <Popover.Content
+          id="dice-skins-panel"
+          className={`dice-skins-panel${art ? ' dice-panel--art' : ''}`}
+          side="bottom"
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
           role="group"
           aria-label="Dice and table skins"
           aria-busy={pendingTheme !== null}
-          onKeyDown={handlePanelKeyDown}
         >
           <p className="dice-skins-heading">Dice</p>
           <div className="dice-skins-options">
@@ -145,8 +131,8 @@ export function DiceSkinPicker({
               {error}
             </p>
           )}
-        </div>
-      )}
+        </Popover.Content>
+      </Popover.Root>
     </div>
   )
 }
