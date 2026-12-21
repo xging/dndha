@@ -390,7 +390,7 @@ describe('UI skins', () => {
       { label: 'Skin 3', id: 'skin-3', accent: '#c89b3c' },
       { label: 'Skin 4', id: 'skin-4', accent: '#b8894a' },
       { label: 'Skin 5', id: 'skin-5', accent: '#141413' },
-      { label: 'Skin 1', id: 'skin-1', accent: '#9147ff' },
+      { label: 'Skin 1', id: 'skin-1', accent: '#a55bff' },
     ] as const
 
     const root = screen.getByRole('main', { name: 'Dice Roller' })
@@ -459,12 +459,16 @@ describe('UI skins', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeDisabled()
     const historyPanel = screen.getByRole('group', { name: 'Roll history' })
     expect(historyPanel).toHaveTextContent('2d6')
     expect(historyPanel).toHaveTextContent('6')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear History' }))
     expect(historyPanel).toHaveTextContent('No rolls yet')
+
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeEnabled()
   })
 
   it('plays roll sounds through the injected sound player and toggles sound', async () => {

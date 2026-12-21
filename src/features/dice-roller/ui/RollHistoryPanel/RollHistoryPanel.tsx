@@ -1,10 +1,11 @@
-import * as Popover from '@radix-ui/react-popover'
 import type { RollHistoryEntry } from '../../services/rollHistoryStorage'
 import type { DiceRollerLabels } from '../skins'
 
 export type RollHistoryPanelProps = {
   entries: RollHistoryEntry[]
   labels: DiceRollerLabels
+  isOpen: boolean
+  onToggle: () => void
   onClear: () => void
 }
 
@@ -16,56 +17,86 @@ function formatTime(timestamp: number): string {
   }
 }
 
-export function RollHistoryPanel({ entries, labels, onClear }: RollHistoryPanelProps) {
+export function RollHistoryPanel({
+  entries,
+  labels,
+  isOpen,
+  onToggle,
+  onClear,
+}: RollHistoryPanelProps) {
   return (
-    <div className="dice-history">
-      <Popover.Root>
-        <Popover.Trigger asChild>
-          <button type="button" className="dice-skins-toggle">
-            {labels.history}
-          </button>
-        </Popover.Trigger>
+    <section className={`dice-history-card${isOpen ? ' is-open' : ''}`} aria-label={labels.history}>
+      <button
+        type="button"
+        className="dice-history-toggle"
+        aria-expanded={isOpen}
+        aria-controls="dice-history-panel"
+        onClick={onToggle}
+      >
+        <span className="dice-history-toggle-left">
+          <svg viewBox="0 0 24 24" className="dice-history-icon" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span className="dice-history-title">{labels.history}</span>
+        </span>
+        <svg viewBox="0 0 24 24" className="dice-history-chevron" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
 
-        <Popover.Content
+      {isOpen && (
+        <div
           id="dice-history-panel"
-          className="dice-skins-panel dice-history-panel"
-          side="bottom"
-          align="end"
-          sideOffset={6}
-          collisionPadding={12}
+          className="dice-history-body"
           role="group"
           aria-label="Roll history"
         >
-          <div className="dice-history-header">
-            <p className="dice-skins-heading">{labels.history}</p>
-            {entries.length > 0 && (
-              <button
-                type="button"
-                className="dice-history-clear"
-                onClick={onClear}
-              >
-                {labels.historyClear}
-              </button>
-            )}
-          </div>
-
           {entries.length === 0 ? (
             <p className="dice-history-empty">{labels.historyEmpty}</p>
           ) : (
-            <ol className="dice-history-list">
-              {entries.map((entry) => (
-                <li className="dice-history-item" key={entry.id}>
-                  <span className="dice-history-notation">{entry.notation}</span>
-                  <span className="dice-history-meta">
-                    <strong className="dice-history-total">{entry.total}</strong>
-                    <time className="dice-history-time">{formatTime(entry.timestamp)}</time>
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <>
+              <ol className="dice-history-list">
+                {entries.map((entry) => {
+                  const breakdown =
+                    entry.values && entry.values.length > 1 ? entry.values.join(' + ') : null
+                  const time = formatTime(entry.timestamp)
+                  return (
+                    <li className="dice-history-item" key={entry.id}>
+                      <span className="dice-history-die" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" className="dice-history-die-svg">
+                          <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" />
+                          <path d="m3 7 9 5 9-5" />
+                          <path d="M12 12v10" />
+                        </svg>
+                      </span>
+                      <span className="dice-history-details">
+                        <span className="dice-history-notation">{entry.notation}</span>
+                        <span className="dice-history-sub">
+                          {breakdown ? `${breakdown} · ` : ''}
+                          <time className="dice-history-time">{time}</time>
+                        </span>
+                      </span>
+                      <strong className="dice-history-total">{entry.total}</strong>
+                    </li>
+                  )
+                })}
+              </ol>
+
+              <div className="dice-history-footer">
+                <button
+                  type="button"
+                  className="dice-history-clear"
+                  onClick={onClear}
+                >
+                  {labels.historyClear}
+                </button>
+              </div>
+            </>
           )}
-        </Popover.Content>
-      </Popover.Root>
-    </div>
+        </div>
+      )}
+    </section>
   )
 }

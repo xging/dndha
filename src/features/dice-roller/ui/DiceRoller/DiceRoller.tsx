@@ -27,6 +27,7 @@ import './DiceRoller.css'
 
 const RESULT_REVEAL_DELAY = 250
 const RESULT_DISMISS_DELAY = 300
+const RESULT_AUTO_DISMISS_DELAY = 7000
 
 export type DiceRollerProps = {
   adapter?: DiceEngineAdapter
@@ -62,10 +63,12 @@ export function DiceRoller({
   const [pendingTheme, setPendingTheme] = useState<DiceThemeName | null>(null)
   const [skinError, setSkinError] = useState<string | null>(null)
   const [history, setHistory] = useState<RollHistoryEntry[]>(() => historyStorage.load())
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false)
 
   const arenaRef = useRef<HTMLDivElement>(null)
   const rollPendingRef = useRef(false)
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const autoDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const rollStartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const selectedCount = getSelectedDiceCount(state.selection)
 
@@ -87,6 +90,7 @@ export function DiceRoller({
   useEffect(() => {
     return () => {
       if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current)
+      if (autoDismissTimerRef.current !== null) clearTimeout(autoDismissTimerRef.current)
       if (rollStartTimerRef.current !== null) clearTimeout(rollStartTimerRef.current)
     }
   }, [])
@@ -135,6 +139,7 @@ export function DiceRoller({
         timestamp: Date.now(),
         notation,
         total: rollTotal,
+        values: results.map((item) => item.value),
       })
       setHistory(nextHistory)
       dispatch({ type: 'completed', results })
@@ -142,6 +147,10 @@ export function DiceRoller({
       revealTimerRef.current = setTimeout(() => {
         revealTimerRef.current = null
         setResultReveal('visible')
+        autoDismissTimerRef.current = setTimeout(() => {
+          autoDismissTimerRef.current = null
+          setResultReveal('hidden')
+        }, RESULT_AUTO_DISMISS_DELAY)
       }, RESULT_REVEAL_DELAY)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Dice roll failed'
@@ -154,7 +163,7 @@ export function DiceRoller({
 
   const handleRoll = () => {
     const adapter = adapterRef.current
-    if (!canChangeSelection || selectedCount === 0 || !adapter || rollPendingRef.current) return
+    if (!canChangeSelection || selectedCount === 0 || !adapter || rollPendingRef.current || isHistoryOpen) return
 
     // Unlock Web Audio synchronously inside the click gesture before any setTimeout.
     soundPlayer.unlock?.()
@@ -162,6 +171,10 @@ export function DiceRoller({
     if (revealTimerRef.current !== null) {
       clearTimeout(revealTimerRef.current)
       revealTimerRef.current = null
+    }
+    if (autoDismissTimerRef.current !== null) {
+      clearTimeout(autoDismissTimerRef.current)
+      autoDismissTimerRef.current = null
     }
 
     if (state.results.length > 0 && resultReveal !== 'hidden') {
@@ -183,6 +196,10 @@ export function DiceRoller({
       clearTimeout(revealTimerRef.current)
       revealTimerRef.current = null
     }
+    if (autoDismissTimerRef.current !== null) {
+      clearTimeout(autoDismissTimerRef.current)
+      autoDismissTimerRef.current = null
+    }
     if (rollStartTimerRef.current !== null) {
       clearTimeout(rollStartTimerRef.current)
       rollStartTimerRef.current = null
@@ -199,6 +216,10 @@ export function DiceRoller({
     if (revealTimerRef.current !== null) {
       clearTimeout(revealTimerRef.current)
       revealTimerRef.current = null
+    }
+    if (autoDismissTimerRef.current !== null) {
+      clearTimeout(autoDismissTimerRef.current)
+      autoDismissTimerRef.current = null
     }
     setSkinError(null)
     setPendingTheme(nextTheme)
@@ -229,6 +250,7 @@ export function DiceRoller({
   const handleRemoveDie = (dice: DiceType) => dispatch({ type: 'remove', dice })
 
   const total = state.results.length > 0 ? calculateTotal(state.results) : null
+  const resultValues = useMemo(() => state.results.map((item) => item.value), [state.results])
   const selectionSummary = formatDiceSelection(state.selection)
   const atLimit = selectedCount >= MAX_DICE_COUNT
   const isRollingNow = state.rollState === 'Rolling' || isPreparingRoll
@@ -241,10 +263,11 @@ export function DiceRoller({
     || isPreparingRoll
     || pendingTheme !== null
     || selectedCount === 0
+    || isHistoryOpen
 
   return (
     <main
-      className={`dice-roller dice-roller--${skin.id}`}
+      className={`dice-roller dice-roller--${skin.id} dice-arena-field-${preferences.tableField}`}
       style={skinStyle(skin)}
       aria-label="Dice Roller"
     >
@@ -253,49 +276,61 @@ export function DiceRoller({
         field={preferences.tableField}
         errorMessage={state.rollState === 'Error' ? state.errorMessage : null}
       >
-        <div className="dice-arena-toolbar">
-          <RollHistoryPanel
-            entries={history}
-            labels={labels}
-            onClear={handleClearHistory}
-          />
-          <DiceSkinPicker
-            theme={preferences.diceTheme}
-            pendingTheme={pendingTheme}
-            field={preferences.tableField}
-            uiSkin={skin.id}
-            labels={labels}
-            soundEnabled={preferences.soundEnabled}
-            themeDisabled={!canChangeSelection}
-            error={skinError}
-            onThemeSelect={(nextTheme) => void handleThemeSelect(nextTheme)}
-            onFieldSelect={handleFieldSelect}
-            onUiSkinSelect={handleUiSkinSelect}
-            onSoundToggle={handleSoundToggle}
-          />
-        </div>
-
         <ResultOverlay
           total={total}
+          values={resultValues}
           phase={resultReveal}
           label={labels.resultLabel}
+          onDismiss={() => {
+            if (autoDismissTimerRef.current !== null) {
+              clearTimeout(autoDismissTimerRef.current)
+              autoDismissTimerRef.current = null
+            }
+            setResultReveal('hidden')
+          }}
         />
       </DiceArena>
 
-      <DiceDock
-        selection={state.selection}
-        selectionSummary={selectionSummary}
-        selectedCount={selectedCount}
-        atLimit={atLimit}
-        canChangeSelection={canChangeSelection}
-        rollDisabled={rollDisabled}
-        isRollingNow={isRollingNow}
-        labels={labels}
-        onAdd={handleAddDie}
-        onRemove={handleRemoveDie}
-        onClear={handleClear}
-        onRoll={handleRoll}
-      />
+      <div className="dice-controls-stack">
+        <DiceDock
+          selection={state.selection}
+          selectionSummary={selectionSummary}
+          selectedCount={selectedCount}
+          atLimit={atLimit}
+          canChangeSelection={canChangeSelection}
+          rollDisabled={rollDisabled}
+          isRollingNow={isRollingNow}
+          labels={labels}
+          settingsSlot={(
+            <DiceSkinPicker
+              theme={preferences.diceTheme}
+              pendingTheme={pendingTheme}
+              field={preferences.tableField}
+              uiSkin={skin.id}
+              labels={labels}
+              soundEnabled={preferences.soundEnabled}
+              themeDisabled={!canChangeSelection}
+              error={skinError}
+              onThemeSelect={(nextTheme) => void handleThemeSelect(nextTheme)}
+              onFieldSelect={handleFieldSelect}
+              onUiSkinSelect={handleUiSkinSelect}
+              onSoundToggle={handleSoundToggle}
+            />
+          )}
+          onAdd={handleAddDie}
+          onRemove={handleRemoveDie}
+          onClear={handleClear}
+          onRoll={handleRoll}
+        />
+
+        <RollHistoryPanel
+          entries={history}
+          labels={labels}
+          isOpen={isHistoryOpen}
+          onToggle={() => setIsHistoryOpen((open) => !open)}
+          onClear={handleClearHistory}
+        />
+      </div>
     </main>
   )
 }

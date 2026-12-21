@@ -41,7 +41,10 @@ export type ThemeTokens = {
   rollText: string
   rollBorder: string
   rollShadow: string
-  dockShadow: string
+  dockBg: string
+  dockBlur: string
+  tileBg: string
+  shadowLift: string
   panelShadow: string
   revealBg: string
   totalColor: string

@@ -26,7 +26,11 @@ export const skin2: UiSkinConfig = {
     rollText: '#f7e9d7',
     rollBorder: '1px solid #b8734b',
     rollShadow: 'inset 0 1px 0 rgb(255 190 150 / 28%), 0 4px 16px rgb(130 16 16 / 45%)',
-    dockShadow: 'inset 0 1px 0 rgb(184 115 75 / 30%)',
+    dockBg: 'rgb(20 12 13 / 78%)',
+    dockBlur: 'blur(16px) saturate(120%)',
+    tileBg: 'rgb(255 255 255 / 3%)',
+    shadowLift:
+      '0 20px 50px rgb(0 0 0 / 80%), 0 2px 6px rgb(0 0 0 / 60%), inset 0 1px 0 rgb(184 115 75 / 22%)',
     panelShadow: '0 14px 36px rgb(0 0 0 / 75%), inset 0 0 0 1px rgb(184 115 75 / 18%)',
     revealBg:
       'radial-gradient(ellipse at center, rgb(32 8 8 / 38%) 0%, rgb(8 4 5 / 90%) 72%)',
