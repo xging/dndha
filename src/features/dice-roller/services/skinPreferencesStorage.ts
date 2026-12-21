@@ -7,6 +7,7 @@ export type SkinPreferences = {
   tableField: TableField
   uiSkin: UiSkin
   soundEnabled: boolean
+  shakeEnabled?: boolean
 }
 
 export type SkinPreferencesStorage = {
@@ -19,6 +20,7 @@ export const DEFAULT_SKIN_PREFERENCES: SkinPreferences = {
   tableField: DEFAULT_TABLE_FIELD,
   uiSkin: DEFAULT_UI_SKIN,
   soundEnabled: true,
+  shakeEnabled: false,
 }
 
 const COOKIE_NAME = 'dnd_dice_skins'
@@ -69,6 +71,9 @@ export function createCookieSkinStorage(cookieName = COOKIE_NAME): SkinPreferenc
           soundEnabled: typeof parsed.soundEnabled === 'boolean'
             ? parsed.soundEnabled
             : DEFAULT_SKIN_PREFERENCES.soundEnabled,
+          shakeEnabled: typeof parsed.shakeEnabled === 'boolean'
+            ? parsed.shakeEnabled
+            : DEFAULT_SKIN_PREFERENCES.shakeEnabled,
         }
       } catch {
         return { ...DEFAULT_SKIN_PREFERENCES }

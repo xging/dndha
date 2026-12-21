@@ -3,6 +3,7 @@ export type RollHistoryEntry = {
   timestamp: number
   notation: string
   total: number
+  values?: number[]
 }
 
 export type RollHistoryStorage = {

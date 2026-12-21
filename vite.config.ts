@@ -1,3 +1,4 @@
+import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -22,7 +23,8 @@ const diceRollerRootRedirect: Plugin = {
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    ...(mode === 'dice-roller' ? [diceRollerRootRedirect] : []),
+    ...(mode === 'dice-roller' || mode === 'dice-roller-https' ? [diceRollerRootRedirect] : []),
+    ...(mode === 'dice-roller-https' ? [basicSsl()] : []),
   ],
   test: {
     environment: 'jsdom',

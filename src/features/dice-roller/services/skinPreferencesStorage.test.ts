@@ -25,8 +25,9 @@ describe('cookieSkinStorage', () => {
     const prefs = {
       diceTheme: 'rust' as const,
       tableField: 'felt' as const,
-      uiSkin: 'fantasy' as const,
+      uiSkin: 'skin-2' as const,
       soundEnabled: false,
+      shakeEnabled: true,
     }
 
     storage.save(prefs)

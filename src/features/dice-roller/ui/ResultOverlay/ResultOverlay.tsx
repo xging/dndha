@@ -1,27 +1,32 @@
-import { SkinWreath } from '../SkinArt'
-import type { ArtSkinConfig } from '../skins'
-
 export type ResultRevealPhase = 'hidden' | 'revealing' | 'visible' | 'hiding'
 
 export type ResultOverlayProps = {
   total: number | null
+  values?: number[]
   phase: ResultRevealPhase
   label: string
-  art: ArtSkinConfig | null
+  onDismiss?: () => void
 }
 
-export function ResultOverlay({ total, phase, label, art }: ResultOverlayProps) {
+export function ResultOverlay({ total, values, phase, label, onDismiss }: ResultOverlayProps) {
   if (total === null) return null
+
+  const breakdown = values && values.length > 1 ? values.join(' + ') : null
 
   return (
     <div
       className={`dice-result-reveal is-${phase}`}
       aria-hidden={phase !== 'visible'}
+      onClick={phase === 'visible' ? onDismiss : undefined}
     >
       <div className="dice-result-content" aria-live="polite">
-        {art && <SkinWreath skin={art} />}
         <span className="dice-result-label">{label}</span>
-        <strong className="dice-result-total">{total}</strong>
+        <div className="dice-result-total-row">
+          <span className="dice-result-flourish" aria-hidden="true" />
+          <strong className="dice-result-total">{total}</strong>
+          <span className="dice-result-flourish" aria-hidden="true" />
+        </div>
+        {breakdown && <span className="dice-result-breakdown">{breakdown}</span>}
       </div>
     </div>
   )

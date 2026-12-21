@@ -367,65 +367,46 @@ describe('UI skins', () => {
     return screen.getByRole('group', { name: 'Dice and table skins' })
   }
 
-  it('starts with the Twitch skin and no fantasy class', async () => {
+  it('starts with Skin 1 by default', async () => {
     render(<DiceRoller adapter={createAdapter()} />)
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Add d6' })).toBeEnabled()
     })
 
     const root = screen.getByRole('main', { name: 'Dice Roller' })
-    expect(root).toHaveClass('dice-roller')
-    expect(root).not.toHaveClass('dice-roller--fantasy')
+    expect(root).toHaveClass('dice-roller', 'dice-roller--skin-1')
     expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeInTheDocument()
   })
 
-  it('switches to Fantasy without reloading the theme or resetting the selection', async () => {
+  it('switches across skins without reloading the theme or resetting the selection', async () => {
     const adapter = createAdapter()
     render(<DiceRoller adapter={adapter} />)
     await openSkinPanel()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Fantasy' }))
+
+    const themes = [
+      { label: 'Skin 2', id: 'skin-2', accent: '#9b1c1c' },
+      { label: 'Skin 3', id: 'skin-3', accent: '#c89b3c' },
+      { label: 'Skin 4', id: 'skin-4', accent: '#b8894a' },
+      { label: 'Skin 5', id: 'skin-5', accent: '#141413' },
+      { label: 'Skin 1', id: 'skin-1', accent: '#a55bff' },
+    ] as const
 
     const root = screen.getByRole('main', { name: 'Dice Roller' })
-    expect(root).toHaveClass('dice-roller--fantasy')
-    expect(screen.getByRole('button', { name: 'Fantasy' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Twitch' })).toHaveAttribute('aria-pressed', 'false')
+    for (const theme of themes) {
+      fireEvent.click(screen.getByRole('button', { name: theme.label }))
+      expect(root).toHaveClass(`dice-roller--${theme.id}`)
+      expect(root.style.getPropertyValue('--dice-accent')).toBe(theme.accent)
+      expect(screen.getByRole('button', { name: theme.label })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    }
+
     expect(adapter.setTheme).not.toHaveBeenCalled()
     expect(adapter.initialize).toHaveBeenCalledTimes(1)
-    expect(screen.getByLabelText('Количество d6')).toHaveTextContent('1')
-  })
-
-  it('uses Russian labels for the Fantasy skin only', async () => {
-    render(<DiceRoller adapter={createAdapter()} />)
-    await openSkinPanel()
-    fireEvent.click(screen.getByRole('button', { name: 'Fantasy' }))
-
-    expect(screen.getByRole('button', { name: 'Добавить d6' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Очистить' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Бросить кубы' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Roll Dice' })).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Twitch' }))
-    expect(screen.getByRole('button', { name: 'Add d6' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeInTheDocument()
-  })
-
-  it('shows only the total in the Fantasy result banner', async () => {
-    render(<DiceRoller adapter={createAdapter()} />)
-    await openSkinPanel()
-    fireEvent.click(screen.getByRole('button', { name: 'Fantasy' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Добавить d6' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Добавить d6' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Бросить кубы' }))
-
-    await waitFor(() => {
-      expect(document.querySelector('.dice-result-reveal')).toHaveAttribute('aria-hidden', 'false')
-    })
-    expect(screen.getByText('Результат')).toBeInTheDocument()
-    expect(document.querySelector('.dice-result-total')).toHaveTextContent('6')
-    expect(document.querySelector('.dice-result-values')).toBeNull()
-    expect(document.querySelector('.dice-result-wreath')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByLabelText('d6 quantity')).toHaveTextContent('1')
   })
 
   it('closes the Skins panel when clicking outside of it', async () => {
@@ -450,16 +431,16 @@ describe('UI skins', () => {
     const first = render(<DiceRoller adapter={createAdapter()} />)
     await openSkinPanel()
     fireEvent.click(screen.getByRole('button', { name: 'Felt' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Fantasy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Skin 3' }))
     first.unmount()
 
     const adapter = createAdapter()
     render(<DiceRoller adapter={adapter} />)
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Добавить d6' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Add d6' })).toBeEnabled()
     })
 
-    expect(screen.getByRole('main', { name: 'Dice Roller' })).toHaveClass('dice-roller--fantasy')
+    expect(screen.getByRole('main', { name: 'Dice Roller' })).toHaveClass('dice-roller--skin-3')
     expect(document.getElementById('dice-arena')).toHaveClass('dice-arena-field-felt')
   })
 
@@ -478,12 +459,16 @@ describe('UI skins', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeDisabled()
     const historyPanel = screen.getByRole('group', { name: 'Roll history' })
     expect(historyPanel).toHaveTextContent('2d6')
     expect(historyPanel).toHaveTextContent('6')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear History' }))
     expect(historyPanel).toHaveTextContent('No rolls yet')
+
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeEnabled()
   })
 
   it('plays roll sounds through the injected sound player and toggles sound', async () => {
