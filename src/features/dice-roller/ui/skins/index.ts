@@ -3,6 +3,7 @@ import { skin2 } from './skin2'
 import { skin3 } from './skin3'
 import { skin4 } from './skin4'
 import { skin5 } from './skin5'
+import { skin6 } from './skin6'
 import { UI_SKIN_IDS, type UiSkin, type UiSkinConfig } from './skinTypes'
 
 export * from './skinTypes'
@@ -15,6 +16,7 @@ const SKIN_CONFIGS: Record<UiSkin, UiSkinConfig> = {
   'skin-3': skin3,
   'skin-4': skin4,
   'skin-5': skin5,
+  'skin-6': skin6,
 }
 
 export const UI_SKINS = UI_SKIN_IDS

@@ -1,6 +1,6 @@
 // Every UI skin is one of these ids. Adding a skin means: add the id here,
 // add a config file next to this one, and register it in ./index.ts.
-export const UI_SKIN_IDS = ['skin-1', 'skin-2', 'skin-3', 'skin-4', 'skin-5'] as const
+export const UI_SKIN_IDS = ['skin-1', 'skin-2', 'skin-3', 'skin-4', 'skin-5', 'skin-6'] as const
 export type UiSkin = (typeof UI_SKIN_IDS)[number]
 
 // Visible and accessible text. Every skin must provide all of it.

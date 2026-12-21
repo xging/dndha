@@ -919,6 +919,121 @@
   .dice-quantity {
     transform: none;
   }
+
+  .dice-roller--skin-6 .dice-dock::before,
+  .dice-roller--skin-6 .dice-history-card::before,
+  .dice-roller--skin-6 .dice-slot.is-selected .dice-add::before,
+  .dice-roller--skin-6 .dice-roll,
+  .dice-roller--skin-6 .dice-result-total {
+    animation: none;
+  }
+}
+
+/* Skin 6: animated holographic gradient borders, shimmering roll CTA, and breathing neon glow. */
+@property --dice-border-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes dice-border-wave {
+  to {
+    --dice-border-angle: 360deg;
+  }
+}
+
+@keyframes dice-cta-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes dice-neon-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 14px rgb(34 211 238 / 55%));
+  }
+  50% {
+    filter: drop-shadow(0 0 26px rgb(236 72 153 / 70%));
+  }
+}
+
+.dice-roller--skin-6 .dice-dock,
+.dice-roller--skin-6 .dice-history-card {
+  position: relative;
+  border-color: transparent;
+}
+
+.dice-roller--skin-6 .dice-dock::before,
+.dice-roller--skin-6 .dice-history-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--dice-border-angle),
+    #22d3ee 0%,
+    #8b5cf6 33%,
+    #ec4899 66%,
+    #22d3ee 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: dice-border-wave 5s linear infinite;
+}
+
+.dice-roller--skin-6 .dice-slot.is-selected .dice-add {
+  position: relative;
+  border-color: transparent;
+  box-shadow: 0 8px 24px -6px rgb(34 211 238 / 55%);
+}
+
+.dice-roller--skin-6 .dice-slot.is-selected .dice-add::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--dice-border-angle),
+    #22d3ee 0%,
+    #a855f7 50%,
+    #ec4899 75%,
+    #22d3ee 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: dice-border-wave 3s linear infinite;
+}
+
+.dice-roller--skin-6 .dice-roll:not(:disabled) {
+  background-size: 220% 220%;
+  animation: dice-cta-shimmer 4s ease infinite;
+}
+
+.dice-roller--skin-6 .dice-result-total {
+  animation: dice-neon-pulse 2.4s ease-in-out infinite;
 }
 
 

@@ -390,6 +390,7 @@ describe('UI skins', () => {
       { label: 'Skin 3', id: 'skin-3', accent: '#c89b3c' },
       { label: 'Skin 4', id: 'skin-4', accent: '#b8894a' },
       { label: 'Skin 5', id: 'skin-5', accent: '#141413' },
+      { label: 'Skin 6', id: 'skin-6', accent: '#22d3ee' },
       { label: 'Skin 1', id: 'skin-1', accent: '#a55bff' },
     ] as const
 
