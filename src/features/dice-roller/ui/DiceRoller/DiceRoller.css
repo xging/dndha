@@ -1,3 +1,5 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');
+
 .dice-roller {
   --dice-bg: #0e0e10;
   --dice-surface: #18181b;
@@ -97,9 +99,7 @@
 }
 
 .dice-skins-panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  z-index: 20;
   display: grid;
   gap: 6px;
   width: min(264px, calc(100vw - 40px));
@@ -527,7 +527,7 @@
 }
 
 .dice-roll:not(:disabled):hover {
-  background: var(--dice-accent-strong);
+  background-color: var(--dice-accent-strong);
 }
 
 .dice-add:disabled,
@@ -609,138 +609,15 @@
   }
 }
 
-/* Fantasy UI skin: wood table, parchment center, gold frames, red-gold actions */
 
-.dice-roller--fantasy {
-  --dice-bg: #1c120a;
-  --dice-surface: #2b1a0e;
-  --dice-text: #f4e6c3;
-  --dice-muted: #c8a878;
-  --dice-accent: #c9a227;
-  --dice-accent-strong: #ffd76a;
-  --dice-accent-text: #2a1606;
-  --dice-line: #6b4a1f;
-  font-family: Georgia, "Times New Roman", serif;
-}
-
-.dice-roller--fantasy .dice-arena-section {
-  background:
-    radial-gradient(ellipse 60% 55% at 50% 50%, rgb(232 211 160 / 32%) 0%, transparent 75%),
-    repeating-linear-gradient(
-      90deg,
-      #3d2714 0 26px,
-      #33200f 26px 30px,
-      #47301a 30px 64px,
-      #2d1c0d 64px 67px
-    );
-}
-
-.dice-roller--fantasy .dice-result-content {
-  position: relative;
-  isolation: isolate;
-  padding: 0 24px;
-}
-
-.dice-roller--fantasy .dice-result-wreath {
+.dice-visually-hidden {
   position: absolute;
-  z-index: -1;
-  top: 50%;
-  left: 50%;
-  width: min(300px, 80vw);
-  height: auto;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  color: var(--dice-accent);
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-.dice-roller--fantasy .dice-result-label {
-  position: relative;
-  z-index: 1;
-  padding: 6px 26px;
-  border-top: 1px solid var(--dice-accent-strong);
-  border-bottom: 1px solid var(--dice-accent-strong);
-  background: linear-gradient(#a3262a, #6b1417);
-  color: var(--dice-accent-strong);
-  font-size: 12px;
-  letter-spacing: 0.2em;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%);
-}
-
-.dice-roller--fantasy .dice-result-total {
-  color: #ffe9a8;
-  text-shadow: 0 0 24px rgb(255 200 80 / 55%);
-}
-
-.dice-roller--fantasy .dice-dock {
-  border-top: 2px solid var(--dice-accent);
-  background: linear-gradient(#3a2412, #24160a);
-  box-shadow: inset 0 1px 0 rgb(255 215 106 / 25%);
-}
-
-.dice-roller--fantasy .dice-summary {
-  padding: 4px 12px;
-  border: 1px solid var(--dice-accent);
-  border-radius: 4px;
-  background: rgb(20 12 5 / 70%);
-  color: var(--dice-accent-strong);
-  font-size: 14px;
-}
-
-.dice-roller--fantasy .dice-summary.is-empty {
-  color: var(--dice-muted);
-}
-
-.dice-roller--fantasy .dice-slot {
-  border: 2px solid var(--dice-line);
-  border-radius: 6px;
-  background: linear-gradient(#4a2f17, #2e1c0c);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 40%), 0 2px 0 #120a04;
-}
-
-.dice-roller--fantasy .dice-slot.is-selected {
-  border-color: var(--dice-accent-strong);
-  box-shadow: 0 0 12px rgb(255 215 106 / 35%), inset 0 0 0 1px rgb(255 215 106 / 30%);
-}
-
-.dice-roller--fantasy .dice-label {
-  color: var(--dice-muted);
-}
-
-.dice-roller--fantasy .dice-slot.is-selected .dice-label {
-  color: var(--dice-accent-strong);
-}
-
-.dice-roller--fantasy .dice-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 2px solid var(--dice-line);
-  background: #2b1a0e;
-  color: var(--dice-text);
-}
-
-.dice-roller--fantasy .dice-trash-icon {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
-
-.dice-roller--fantasy .dice-roll {
-  border: 2px solid var(--dice-accent-strong);
-  border-radius: 6px;
-  background: linear-gradient(#a3262a, #6b1417);
-  color: #ffe9b0;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  box-shadow: inset 0 1px 0 rgb(255 240 190 / 35%), 0 3px 0 #3d0b0d;
-}
-
-.dice-roller--fantasy .dice-roll:disabled {
-  border-color: #5a4220;
-  background: #3a2a1c;
-  color: #8a7450;
-  box-shadow: none;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

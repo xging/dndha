@@ -433,9 +433,16 @@ describe('UI skins', () => {
     await openSkinPanel()
 
     expect(screen.getByRole('group', { name: 'Dice and table skins' })).toBeInTheDocument()
-    fireEvent.pointerDown(document.body)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    const arena = screen.getByRole('region', { name: 'Dice arena' })
+    fireEvent.pointerDown(arena)
+    fireEvent.click(arena)
 
-    expect(screen.queryByRole('group', { name: 'Dice and table skins' })).toBeNull()
+    await waitFor(() => {
+      expect(screen.queryByRole('group', { name: 'Dice and table skins' })).toBeNull()
+    })
     expect(screen.getByRole('button', { name: 'Skins' })).toHaveAttribute('aria-expanded', 'false')
   })
 

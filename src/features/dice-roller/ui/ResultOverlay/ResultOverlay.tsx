@@ -1,4 +1,5 @@
-import { ResultWreath } from '../FantasyDecor'
+import { SkinWreath } from '../SkinArt'
+import type { ArtSkinConfig } from '../skins'
 
 export type ResultRevealPhase = 'hidden' | 'revealing' | 'visible' | 'hiding'
 
@@ -6,10 +7,10 @@ export type ResultOverlayProps = {
   total: number | null
   phase: ResultRevealPhase
   label: string
-  isFantasy: boolean
+  art: ArtSkinConfig | null
 }
 
-export function ResultOverlay({ total, phase, label, isFantasy }: ResultOverlayProps) {
+export function ResultOverlay({ total, phase, label, art }: ResultOverlayProps) {
   if (total === null) return null
 
   return (
@@ -18,7 +19,7 @@ export function ResultOverlay({ total, phase, label, isFantasy }: ResultOverlayP
       aria-hidden={phase !== 'visible'}
     >
       <div className="dice-result-content" aria-live="polite">
-        {isFantasy && <ResultWreath />}
+        {art && <SkinWreath skin={art} />}
         <span className="dice-result-label">{label}</span>
         <strong className="dice-result-total">{total}</strong>
       </div>

@@ -16,12 +16,14 @@ import {
   type SkinPreferencesStorage,
 } from '../../services/skinPreferencesStorage'
 import { formatDiceSelection, getDiceBoxScale } from '../diceRollerPresentation'
-import { DEFAULT_DICE_THEME, DICE_ROLLER_LABELS, type TableField, type UiSkin } from '../diceSkins'
+import { DEFAULT_DICE_THEME, type TableField } from '../diceSkins'
 import { DiceArena } from '../DiceArena'
 import { DiceDock } from '../DiceDock'
 import { DiceSkinPicker } from '../DiceSkinPicker'
 import { ResultOverlay, type ResultRevealPhase } from '../ResultOverlay'
 import { RollHistoryPanel } from '../RollHistoryPanel'
+import { skinStyle } from '../SkinArt'
+import { getUiSkin, type UiSkin } from '../skins'
 import './DiceRoller.css'
 
 const RESULT_REVEAL_DELAY = 250
@@ -231,8 +233,9 @@ export function DiceRoller({
   const selectionSummary = formatDiceSelection(state.selection)
   const atLimit = selectedCount >= MAX_DICE_COUNT
   const isRollingNow = state.rollState === 'Rolling' || isPreparingRoll
-  const labels = DICE_ROLLER_LABELS[preferences.uiSkin]
-  const isFantasy = preferences.uiSkin === 'fantasy'
+  const skin = getUiSkin(preferences.uiSkin)
+  const art = skin.chrome === 'art' ? skin : null
+  const labels = skin.labels
   const rollDisabled =
     state.rollState === 'Initializing'
     || state.rollState === 'Rolling'
@@ -243,7 +246,8 @@ export function DiceRoller({
 
   return (
     <main
-      className={`dice-roller${isFantasy ? ' dice-roller--fantasy' : ''}`}
+      className={`dice-roller dice-roller--${skin.id}${art ? ' dice-roller--art' : ''}`}
+      style={art ? skinStyle(art) : undefined}
       aria-label="Dice Roller"
     >
       <DiceArena
@@ -254,14 +258,17 @@ export function DiceRoller({
         <div className="dice-arena-toolbar">
           <RollHistoryPanel
             entries={history}
-            isFantasy={isFantasy}
+            labels={labels}
+            art={art}
             onClear={handleClearHistory}
           />
           <DiceSkinPicker
             theme={preferences.diceTheme}
             pendingTheme={pendingTheme}
             field={preferences.tableField}
-            uiSkin={preferences.uiSkin}
+            uiSkin={skin.id}
+            labels={labels}
+            art={art}
             soundEnabled={preferences.soundEnabled}
             themeDisabled={!canChangeSelection}
             error={skinError}
@@ -276,7 +283,7 @@ export function DiceRoller({
           total={total}
           phase={resultReveal}
           label={labels.resultLabel}
-          isFantasy={isFantasy}
+          art={art}
         />
       </DiceArena>
 
@@ -288,7 +295,7 @@ export function DiceRoller({
         canChangeSelection={canChangeSelection}
         rollDisabled={rollDisabled}
         isRollingNow={isRollingNow}
-        isFantasy={isFantasy}
+        art={art}
         labels={labels}
         onAdd={handleAddDie}
         onRemove={handleRemoveDie}
