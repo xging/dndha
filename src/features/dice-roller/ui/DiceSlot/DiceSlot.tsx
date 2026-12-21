@@ -1,7 +1,5 @@
 import type { DiceType } from '../../domain/dice'
 import { DiceIcon } from '../DiceIcon'
-import { SkinDieArt } from '../SkinArt'
-import type { ArtSkinConfig } from '../skins'
 
 export type DiceSlotProps = {
   dice: DiceType
@@ -11,7 +9,6 @@ export type DiceSlotProps = {
   addLabel: string
   removeLabel: string
   quantityLabel: string
-  art?: ArtSkinConfig | null
   onAdd: (dice: DiceType) => void
   onRemove: (dice: DiceType) => void
 }
@@ -24,7 +21,6 @@ export function DiceSlot({
   addLabel,
   removeLabel,
   quantityLabel,
-  art = null,
   onAdd,
   onRemove,
 }: DiceSlotProps) {
@@ -40,11 +36,7 @@ export function DiceSlot({
         disabled={disabled || atLimit}
         onClick={() => onAdd(dice)}
       >
-        {art ? (
-          <SkinDieArt skin={art} dice={dice} selected={isSelected} />
-        ) : (
-          <DiceIcon type={dice} className="dice-icon" />
-        )}
+        <DiceIcon type={dice} className="dice-icon" />
         <span className="dice-label">{dice.toUpperCase()}</span>
       </button>
       <output className="dice-quantity" aria-label={quantityLabel}>

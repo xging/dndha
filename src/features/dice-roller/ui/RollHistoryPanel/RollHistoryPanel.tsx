@@ -1,11 +1,10 @@
 import * as Popover from '@radix-ui/react-popover'
 import type { RollHistoryEntry } from '../../services/rollHistoryStorage'
-import type { ArtSkinConfig, DiceRollerLabels } from '../skins'
+import type { DiceRollerLabels } from '../skins'
 
 export type RollHistoryPanelProps = {
   entries: RollHistoryEntry[]
   labels: DiceRollerLabels
-  art: ArtSkinConfig | null
   onClear: () => void
 }
 
@@ -17,27 +16,19 @@ function formatTime(timestamp: number): string {
   }
 }
 
-export function RollHistoryPanel({ entries, labels, art, onClear }: RollHistoryPanelProps) {
+export function RollHistoryPanel({ entries, labels, onClear }: RollHistoryPanelProps) {
   return (
     <div className="dice-history">
       <Popover.Root>
         <Popover.Trigger asChild>
-          <button
-            type="button"
-            className={`dice-skins-toggle${art ? ' dice-toggle--art dice-toggle--history' : ''}`}
-          >
-            {art ? (
-              // The clock glyph is part of the square button sprite.
-              <span className="dice-visually-hidden">{labels.history}</span>
-            ) : (
-              labels.history
-            )}
+          <button type="button" className="dice-skins-toggle">
+            {labels.history}
           </button>
         </Popover.Trigger>
 
         <Popover.Content
           id="dice-history-panel"
-          className={`dice-skins-panel dice-history-panel${art ? ' dice-panel--art' : ''}`}
+          className="dice-skins-panel dice-history-panel"
           side="bottom"
           align="end"
           sideOffset={6}

@@ -22,8 +22,7 @@ import { DiceDock } from '../DiceDock'
 import { DiceSkinPicker } from '../DiceSkinPicker'
 import { ResultOverlay, type ResultRevealPhase } from '../ResultOverlay'
 import { RollHistoryPanel } from '../RollHistoryPanel'
-import { skinStyle } from '../SkinArt'
-import { getUiSkin, type UiSkin } from '../skins'
+import { getUiSkin, skinStyle, type UiSkin } from '../skins'
 import './DiceRoller.css'
 
 const RESULT_REVEAL_DELAY = 250
@@ -234,7 +233,6 @@ export function DiceRoller({
   const atLimit = selectedCount >= MAX_DICE_COUNT
   const isRollingNow = state.rollState === 'Rolling' || isPreparingRoll
   const skin = getUiSkin(preferences.uiSkin)
-  const art = skin.chrome === 'art' ? skin : null
   const labels = skin.labels
   const rollDisabled =
     state.rollState === 'Initializing'
@@ -246,8 +244,8 @@ export function DiceRoller({
 
   return (
     <main
-      className={`dice-roller dice-roller--${skin.id}${art ? ' dice-roller--art' : ''}`}
-      style={art ? skinStyle(art) : undefined}
+      className={`dice-roller dice-roller--${skin.id}`}
+      style={skinStyle(skin)}
       aria-label="Dice Roller"
     >
       <DiceArena
@@ -259,7 +257,6 @@ export function DiceRoller({
           <RollHistoryPanel
             entries={history}
             labels={labels}
-            art={art}
             onClear={handleClearHistory}
           />
           <DiceSkinPicker
@@ -268,7 +265,6 @@ export function DiceRoller({
             field={preferences.tableField}
             uiSkin={skin.id}
             labels={labels}
-            art={art}
             soundEnabled={preferences.soundEnabled}
             themeDisabled={!canChangeSelection}
             error={skinError}
@@ -283,7 +279,6 @@ export function DiceRoller({
           total={total}
           phase={resultReveal}
           label={labels.resultLabel}
-          art={art}
         />
       </DiceArena>
 
@@ -295,7 +290,6 @@ export function DiceRoller({
         canChangeSelection={canChangeSelection}
         rollDisabled={rollDisabled}
         isRollingNow={isRollingNow}
-        art={art}
         labels={labels}
         onAdd={handleAddDie}
         onRemove={handleRemoveDie}

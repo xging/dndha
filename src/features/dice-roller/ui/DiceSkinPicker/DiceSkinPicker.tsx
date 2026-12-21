@@ -1,7 +1,7 @@
 import * as Popover from '@radix-ui/react-popover'
 import type { DiceThemeName } from '../../engine/diceEngineTypes'
 import { DICE_THEME_OPTIONS, TABLE_FIELD_OPTIONS, type TableField } from '../diceSkins'
-import { UI_SKIN_OPTIONS, type ArtSkinConfig, type DiceRollerLabels, type UiSkin } from '../skins'
+import { UI_SKIN_OPTIONS, type DiceRollerLabels, type UiSkin } from '../skins'
 
 export type DiceSkinPickerProps = {
   theme: DiceThemeName
@@ -9,7 +9,6 @@ export type DiceSkinPickerProps = {
   field: TableField
   uiSkin: UiSkin
   labels: DiceRollerLabels
-  art: ArtSkinConfig | null
   soundEnabled: boolean
   themeDisabled: boolean
   error: string | null
@@ -25,7 +24,6 @@ export function DiceSkinPicker({
   field,
   uiSkin,
   labels,
-  art,
   soundEnabled,
   themeDisabled,
   error,
@@ -38,17 +36,14 @@ export function DiceSkinPicker({
     <div className="dice-skins">
       <Popover.Root>
         <Popover.Trigger asChild>
-          <button
-            type="button"
-            className={`dice-skins-toggle${art ? ' dice-toggle--art dice-toggle--gear' : ''}`}
-          >
-            {art ? <span className="dice-visually-hidden">{labels.skins}</span> : labels.skins}
+          <button type="button" className="dice-skins-toggle">
+            {labels.skins}
           </button>
         </Popover.Trigger>
 
         <Popover.Content
           id="dice-skins-panel"
-          className={`dice-skins-panel${art ? ' dice-panel--art' : ''}`}
+          className="dice-skins-panel"
           side="bottom"
           align="end"
           sideOffset={6}
