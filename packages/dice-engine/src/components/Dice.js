@@ -7,6 +7,7 @@ import '../helpers/babylonFileLoader'
 import '@babylonjs/core/Meshes/instancedMesh'
 
 import { deepCopy } from '../helpers';
+import { ResultReader } from '../engine/ResultReader';
 
 
 const defaultOptions = {
@@ -213,19 +214,15 @@ class Dice {
     }
 
     const meshName = die.config.parentMesh || die.config.meshName
-    const { colliderFaceMap, d4FaceDown } = scene.themeData[meshName]
-    const faceValues = colliderFaceMap[die.dieType]
-
-    if(!faceValues){
-      throw new Error(`No colliderFaceMap data for ${die.dieType}`)
-    }
+    const reader = new ResultReader(scene.themeData[meshName].colliderFaceMap, scene.themeData[meshName].d4FaceDown)
+    reader.faceValuesFor(die.dieType)
 
     const dieHitbox = scene.getMeshByName(`${meshName}_${die.dieType}_collider`).createInstance(`${meshName}_${die.dieType}-hitbox-${die.id}`)
     dieHitbox.setEnabled(true)
     dieHitbox.position = die.mesh.position
     dieHitbox.rotationQuaternion = die.mesh.rotationQuaternion
 
-    Dice.ray.direction = Dice.setVector3(0, die.dieType === 'd4' && d4FaceDown ? -1 : 1, 0)
+    Dice.ray.direction = Dice.setVector3(0, reader.directionFor(die.dieType), 0)
     Dice.ray.origin = die.mesh.position
 
     // only this hitbox may be hit, other dice can be close or on top
@@ -233,17 +230,13 @@ class Dice {
 
     dieHitbox.dispose()
 
-    const value = faceValues[picked?.faceId]
-    if(value === undefined){
-      throw new Error(`colliderFaceMap Error: No value found for ${die.dieType} mesh face ${picked?.faceId}`)
-    }
+    const value = reader.valueForFace(die.dieType, picked?.faceId)
 
     die.value = value
     return value
   }
 }
 
-// a d100 is a pair of dice: tens (00-90) and ones (0-9 or 1-10, depending on the mesh). 00 and 0 is 100
-export const combineD100 = (tens, ones) => tens + ones || 100
+export { combineD100 } from '../engine/ResultReader'
 
 export default Dice

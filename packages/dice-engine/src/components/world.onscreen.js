@@ -4,7 +4,8 @@ import { createScene } from './world/scene'
 import { createCamera } from './world/camera'
 import { createLights } from './world/lights'
 import Container from './Container'
-import Dice, { combineD100 } from './Dice'
+import Dice from './Dice'
+import { combineD100, normalizeStandaloneValue } from '../engine/ResultReader'
 import ThemeLoader from './ThemeLoader'
 
 class WorldOnscreen {
@@ -421,9 +422,7 @@ class WorldOnscreen {
 		}
 
 		// turn 0's on a d10 into a 10
-		if(die.config.sides === 10 && die.value === 0) {
-			die.value = 10
-		}
+		die.value = normalizeStandaloneValue(die.config.sides, die.value)
 		this.onRollResult({
 			rollId: die.config.rollId,
 			value: die.value
