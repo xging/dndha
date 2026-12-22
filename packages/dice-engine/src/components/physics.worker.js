@@ -538,14 +538,17 @@ const wakeSettledBodies = () => {
 		rb.fidget = true
 		rb.asleep = false
 		rb.timeout = config.settleTimeout
+		physicsWorld.removeRigidBody(rb)
 		const shape = rb.getCollisionShape()
 		if (shape) {
 			shape.calculateLocalInertia(rb.mass, inertia)
 		}
 		rb.setMassProps(rb.mass, inertia)
 		rb.updateInertiaTensor()
+		rb.setCollisionFlags(rb.getCollisionFlags() & ~1) // clear CF_STATIC_OBJECT
 		rb.forceActivationState(1) // ACTIVE_TAG
 		rb.activate(true)
+		physicsWorld.addRigidBody(rb)
 		readBodyPose(rb, rb.currPose)
 		for (let k = 0; k < 7; k++) rb.prevPose[k] = rb.currPose[k]
 		bodies.push(rb)
