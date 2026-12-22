@@ -385,11 +385,6 @@ class WorldOnscreen {
 			}
 		}
 
-		// When all dice are already settled (render loop stopped), render fidget frames directly
-		if (this.diceBufferView[0] > 0 && this.#sleeperCount > 0 && this.#sleeperCount === Object.keys(this.#dieCache).length) {
-			this.#scene.render()
-		}
-
 		// transfer the buffer back to physics worker
 		requestAnimationFrame(()=>{
 			if(this.#disposed) return
