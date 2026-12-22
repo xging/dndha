@@ -10,6 +10,10 @@ import {
   requestMotionPermission,
 } from '../../services/phoneShakeDetector'
 import {
+  attachPhoneTiltListener,
+  requestOrientationPermission,
+} from '../../services/phoneTiltDetector'
+import {
   createLocalRollHistoryStorage,
   type RollHistoryEntry,
   type RollHistoryStorage,
@@ -142,6 +146,7 @@ export function DiceRoller({
       const arena = arenaRef.current
       if (!arena) throw new Error('Dice Arena is unavailable')
       const { width, height } = arena.getBoundingClientRect()
+      adapter.setGravity?.(0, -9.81, 0)
       await adapter.setScale(getDiceBoxScale({ width, height }, selectedCount))
       const results = throwVector
         ? await adapter.roll(selectionToEngineRollObjects(state.selection), { throwVector })
@@ -268,6 +273,7 @@ export function DiceRoller({
       updatePreferences({ shakeEnabled: false })
       return
     }
+    await requestOrientationPermission()
     updatePreferences({ shakeEnabled: true })
   }
 
@@ -377,6 +383,21 @@ export function DiceRoller({
       detachShake()
     }
   }, [shakeEnabled, rollDisabled, selectedCount, soundPlayer])
+
+  useEffect(() => {
+    if (!shakeEnabled || state.rollState !== 'Completed' || isRollingNow || isHistoryOpen) {
+      return
+    }
+    const detachTilt = attachPhoneTiltListener({
+      onGravity: ({ x, y, z }) => {
+        adapterRef.current?.setGravity?.(x, y, z)
+      },
+    })
+    return () => {
+      detachTilt()
+      adapterRef.current?.setGravity?.(0, -9.81, 0)
+    }
+  }, [shakeEnabled, state.rollState, isRollingNow, isHistoryOpen, adapterRef])
 
   return (
     <main

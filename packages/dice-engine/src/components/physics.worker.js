@@ -90,6 +90,9 @@ self.onmessage = (e) => {
 			break
 		case "setGravity":
 			physicsWorld?.setGravity(setVector3(e.data.x, e.data.y, e.data.z))
+			if (Math.hypot(e.data.x, e.data.z) > 0.5 && bodies.length === 0 && sleepingBodies.length > 0) {
+				wakeSettledBodies()
+			}
 			break
     case "connect":
       worldWorkerPort = e.ports[0]
@@ -527,6 +530,35 @@ const removeDie = (id) => {
 	sleepingBodies = sleepingBodies.filter(keep)
 }
 
+const wakeSettledBodies = () => {
+	if (!physicsWorld || sleepingBodies.length === 0) return
+	const inertia = new Ammo.btVector3(0, 0, 0)
+	while (sleepingBodies.length > 0) {
+		const rb = sleepingBodies.pop()
+		rb.fidget = true
+		rb.asleep = false
+		rb.timeout = config.settleTimeout
+		const shape = rb.getCollisionShape()
+		if (shape) {
+			shape.calculateLocalInertia(rb.mass, inertia)
+		}
+		rb.setMassProps(rb.mass, inertia)
+		rb.updateInertiaTensor()
+		rb.forceActivationState(1) // ACTIVE_TAG
+		rb.activate(true)
+		readBodyPose(rb, rb.currPose)
+		for (let k = 0; k < 7; k++) rb.prevPose[k] = rb.currPose[k]
+		bodies.push(rb)
+	}
+	Ammo.destroy(inertia)
+	if (stopLoop && diceBufferView?.byteLength) {
+		stopLoop = false
+		last = Date.now()
+		accumulator = 0
+		loop()
+	}
+}
+
 const clearDice = () => {
 	if(diceBufferView?.byteLength){
 		diceBufferView.fill(0)
@@ -687,8 +719,15 @@ const update = (delta) => {
 	}
 
 	const alpha = accumulator / FIXED_TIME_STEP
-	// Each newly slept die emits its exact final pose followed by the -1 sleep marker
-	diceBufferView[0] = bodies.length + newlySlept.length * 2
+	// Normal newly slept dice emit final pose + -1 sleep marker; fidget dice emit final pose only
+	// so the main thread never re-reads or overwrites the official roll result.
+	let sleepEntries = 0
+	let hasFidgetSleep = false
+	for (let i = 0; i < newlySlept.length; i++) {
+		sleepEntries += newlySlept[i].fidget ? 1 : 2
+		if (newlySlept[i].fidget) hasFidgetSleep = true
+	}
+	diceBufferView[0] = bodies.length + sleepEntries
 
 	let slot = 0
 	for (let i = 0; i < bodies.length; i++) {
@@ -706,10 +745,16 @@ const update = (delta) => {
 		for (let k = 0; k < 7; k++) diceBufferView[j + 1 + k] = rb.currPose[k]
 		slot++
 
-		j = slot * 8 + 1
-		diceBufferView[j] = rb.id
-		diceBufferView[j + 1] = -1
-		slot++
+		if (!rb.fidget) {
+			j = slot * 8 + 1
+			diceBufferView[j] = rb.id
+			diceBufferView[j + 1] = -1
+			slot++
+		}
+	}
+
+	if (hasFidgetSleep && bodies.length === 0) {
+		stopLoop = true
 	}
 }
 
