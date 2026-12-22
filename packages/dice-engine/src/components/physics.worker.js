@@ -1,4 +1,10 @@
 import { lerp } from '../helpers'
+import {
+	FLAT_COS_THRESHOLD,
+	computeFaceNormals,
+	interpolatePose,
+	maxFaceAlignmentDown,
+} from '../engine/physicsMath'
 import AmmoJS from "../ammo/ammo.wasm.es.js"
 
 // Firefox limitation: https://github.com/vitejs/vite/issues/4586
@@ -32,10 +38,15 @@ const defaultOptions = {
 	// TODO: toss: "center", "edge", "allEdges"
 }
 
-// a step never simulates more than MAX_SUB_STEPS * FIXED_TIME_STEP, longer frames just slow the dice down
+// Fixed-timestep accumulator: every render frame steps Bullet in identical FIXED_TIME_STEP
+// increments so trajectories and settle times match across 30 / 60 / 120 FPS.
 const FIXED_TIME_STEP = 1 / 90
-const MAX_SUB_STEPS = 2
-const MAX_SIMULATED_MS = MAX_SUB_STEPS * FIXED_TIME_STEP * 1000
+const FIXED_STEP_MS = FIXED_TIME_STEP * 1000
+const MAX_SUB_STEPS = 10
+const MAX_FRAME_MS = 100
+const MAX_NUDGES = 3
+const NUDGE_TIMEOUT_MS = 1500
+let accumulator = 0
 
 // options as they were passed in, config holds the values computed from them
 let rawConfig = {...defaultOptions}
@@ -114,6 +125,8 @@ self.onmessage = (e) => {
 							setStartPosition()
 						}
             stopLoop = false
+						last = Date.now()
+						accumulator = 0
 						loop()
             break;
 					case "stepSimulation":
@@ -238,8 +251,12 @@ const loadModels = async ({colliders: modelData, meshName}) => {
 
 	// turn our model data into convex hull items for the physics world
 	modelData.forEach((model,i) => {
-		colliders[meshName + '_' + model.name] = model
-		colliders[meshName + '_' + model.name].convexHull = createConvexHull(model)
+		const key = meshName + '_' + model.name
+		colliders[key] = model
+		colliders[key].convexHull = createConvexHull(model)
+		colliders[key].faceNormals = model.indices
+			? computeFaceNormals(model.positions, model.indices, model.scaling)
+			: null
 		if (!has_d10) {
 			has_d10 = model.id === "d10_collider"
 		}
@@ -439,6 +456,19 @@ const addDie = (options) => {
 	newDie.id = id
 	newDie.timeout = config.settleTimeout
 	newDie.mass = mass
+	newDie.faceNormals = colliders[comboKey].faceNormals
+	newDie.nudges = 0
+	const ms = newDie.getMotionState()
+	if (ms) {
+		ms.getWorldTransform(tmpBtTrans)
+		const p = tmpBtTrans.getOrigin()
+		const q = tmpBtTrans.getRotation()
+		newDie.currPose = [p.x(), p.y(), p.z(), q.x(), q.y(), q.z(), q.w()]
+		newDie.prevPose = [...newDie.currPose]
+	} else {
+		newDie.currPose = [startPosition[0], startPosition[1], startPosition[2], 0, 0, 0, 1]
+		newDie.prevPose = [...newDie.currPose]
+	}
 	physicsWorld.addRigidBody(newDie)
 	bodies.push(newDie)
 
@@ -489,6 +519,7 @@ const clearDice = () => {
 		diceBufferView.fill(0)
 	}
 	stopLoop = true
+	accumulator = 0
 	// clear all bodies
 	bodies.forEach(destroyBody)
 	sleepingBodies.forEach(destroyBody)
@@ -514,15 +545,37 @@ const setupPhysicsWorld = () => {
 	return World
 }
 
-const update = (delta) => {
-	// step world
-	const deltaTime = delta / 1000
-	
-	// console.time("stepSimulation")
-	physicsWorld.stepSimulation(deltaTime, MAX_SUB_STEPS, FIXED_TIME_STEP) // higher number = slow motion
-	// console.timeEnd("stepSimulation")
+const readBodyPose = (rb, target) => {
+	const ms = rb.getMotionState()
+	if (!ms) return
+	ms.getWorldTransform(tmpBtTrans)
+	const p = tmpBtTrans.getOrigin()
+	const q = tmpBtTrans.getRotation()
+	target[0] = p.x()
+	target[1] = p.y()
+	target[2] = p.z()
+	target[3] = q.x()
+	target[4] = q.y()
+	target[5] = q.z()
+	target[6] = q.w()
+}
 
-	diceBufferView[0] = bodies.length
+const nudgeDie = (rb) => {
+	const dir = (rb.nudges % 2 === 0 ? 1 : -1)
+	rb.setLinearVelocity(setVector3(dir * 0.6, 1.5, -dir * 0.6))
+	rb.setAngularVelocity(setVector3(dir * 3.5, 0.5, -dir * 3.5))
+	rb.nudges++
+	rb.timeout = Math.max(rb.timeout, NUDGE_TIMEOUT_MS)
+}
+
+const stepFixed = (newlySlept) => {
+	for (let i = 0; i < bodies.length; i++) {
+		const rb = bodies[i]
+		for (let k = 0; k < 7; k++) rb.prevPose[k] = rb.currPose[k]
+	}
+
+	// maxSubSteps = 0 steps Bullet by exactly FIXED_TIME_STEP with no internal interpolation drift
+	physicsWorld.stepSimulation(FIXED_TIME_STEP, 0)
 
 	// Detect collisions
     const numManifolds = physicsWorld.getDispatcher().getNumManifolds();
@@ -572,13 +625,24 @@ const update = (delta) => {
 	// looping backwards since bodies are removed as they are put to sleep
 	for (let i = bodies.length - 1; i >= 0; i--) {
 		const rb = bodies[i]
+		readBodyPose(rb, rb.currPose)
 		const speed = rb.getLinearVelocity().length()
 		const tilt = rb.getAngularVelocity().length()
 
 		if(speed < .01 && tilt < .005 || rb.timeout < 0) {
-			// flag the second param for this body so it can be processed in World, first param will be the roll.id
-			diceBufferView[(i*8) + 1] = rb.id
-			diceBufferView[(i*8) + 2] = -1
+			const isFlat = !rb.faceNormals || maxFaceAlignmentDown(
+				rb.faceNormals,
+				rb.currPose[3],
+				rb.currPose[4],
+				rb.currPose[5],
+				rb.currPose[6],
+			) >= FLAT_COS_THRESHOLD
+
+			if (!isFlat && rb.nudges < MAX_NUDGES) {
+				nudgeDie(rb)
+				continue
+			}
+
 			rb.asleep = true
 			rb.setMassProps(0, zeroVector)
 			rb.forceActivationState(3)
@@ -586,27 +650,53 @@ const update = (delta) => {
 			rb.setLinearVelocity(zeroVector)
 			rb.setAngularVelocity(zeroVector)
 			sleepingBodies.push(bodies.splice(i,1)[0])
+			newlySlept.push(rb)
 			continue
 		}
-		// tick down the movement timeout on this die by the time it has really been moving
-		// otherwise a paused tab or a slow device freezes dice in mid-air
-		rb.timeout -= Math.min(delta, MAX_SIMULATED_MS)
-		const ms = rb.getMotionState()
-		if (ms) {
-			ms.getWorldTransform(tmpBtTrans)
-			let p = tmpBtTrans.getOrigin()
-			let q = tmpBtTrans.getRotation()
-			let j = i*8 + 1
+		rb.timeout -= FIXED_STEP_MS
+	}
+}
 
-			diceBufferView[j] = rb.id
-			diceBufferView[j+1] = p.x()
-			diceBufferView[j+2] = p.y()
-			diceBufferView[j+3] = p.z()
-			diceBufferView[j+4] = q.x()
-			diceBufferView[j+5] = q.y()
-			diceBufferView[j+6] = q.z()
-			diceBufferView[j+7] = q.w()
-		}
+const update = (delta) => {
+	const clampedMs = Math.min(Math.max(delta, 0), MAX_FRAME_MS)
+	accumulator += clampedMs / 1000
+
+	const newlySlept = []
+	let steps = 0
+	while (accumulator >= FIXED_TIME_STEP && steps < MAX_SUB_STEPS) {
+		stepFixed(newlySlept)
+		accumulator -= FIXED_TIME_STEP
+		steps++
+	}
+	// If we hit MAX_SUB_STEPS on an extremely slow frame, drop excess time instead of spiraling
+	if (steps === MAX_SUB_STEPS && accumulator > FIXED_TIME_STEP) {
+		accumulator = 0
+	}
+
+	const alpha = accumulator / FIXED_TIME_STEP
+	// Each newly slept die emits its exact final pose followed by the -1 sleep marker
+	diceBufferView[0] = bodies.length + newlySlept.length * 2
+
+	let slot = 0
+	for (let i = 0; i < bodies.length; i++) {
+		const rb = bodies[i]
+		const j = slot * 8 + 1
+		diceBufferView[j] = rb.id
+		interpolatePose(rb.prevPose, rb.currPose, alpha, diceBufferView, j + 1)
+		slot++
+	}
+
+	for (let i = 0; i < newlySlept.length; i++) {
+		const rb = newlySlept[i]
+		let j = slot * 8 + 1
+		diceBufferView[j] = rb.id
+		for (let k = 0; k < 7; k++) diceBufferView[j + 1 + k] = rb.currPose[k]
+		slot++
+
+		j = slot * 8 + 1
+		diceBufferView[j] = rb.id
+		diceBufferView[j + 1] = -1
+		slot++
 	}
 }
 
