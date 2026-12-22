@@ -30,7 +30,7 @@ export class DiceEngineWebGLError extends Error {
 }
 
 const defaultEngineFactory: DiceEngineFactory = async (container) => {
-  const module = await import('@3d-dice/dice-box')
+  const module = await import('@dnd/dice-engine')
   const DiceBox = module.default
   return new DiceBox({
     container: `#${container.id}`,
