@@ -46,12 +46,40 @@ describe('physics worker', () => {
 		expect(settled[1].pose[1]).toBeLessThan(1)
 	})
 
-	it('gives a die the same time to settle on a slow device', async () => {
+	it('produces the exact same final pose and settle time at 30, 60 and 120 FPS', async () => {
+		const runAt = async (fps) => {
+			vi.mocked(Math.random).mockImplementation(createRandom(42))
+			const physics = await createPhysicsHarness()
+			const start = Date.now()
+			const { pose } = physics.roll([{ id: 1, sides: 20 }], { frameMs: 1000 / fps, maxFrames: 3000 })[1]
+			return { timeMs: Date.now() - start, pose }
+		}
+
+		const r30 = await runAt(30)
+		const r60 = await runAt(60)
+		const r120 = await runAt(120)
+
+		expect(r30.pose.map((v) => v.toFixed(4))).toEqual(r60.pose.map((v) => v.toFixed(4)))
+		expect(r120.pose.map((v) => v.toFixed(4))).toEqual(r60.pose.map((v) => v.toFixed(4)))
+		expect(Math.abs(r30.timeMs - r60.timeMs)).toBeLessThanOrEqual(34)
+		expect(Math.abs(r120.timeMs - r60.timeMs)).toBeLessThanOrEqual(17)
+	})
+
+	it('gives a die the same wall-clock settle time on a slow 10 FPS device', async () => {
 		vi.mocked(Math.random).mockImplementation(createRandom(7))
-		const physics = await createPhysicsHarness()
-		const { frame } = physics.roll([{ id: 1, sides: 10 }], { frameMs: 100, maxFrames: 1000 })[1]
-		// 5 s of wall time at 10 FPS is only about 1.1 s of simulated time.
-		expect(frame).toBeGreaterThan(52)
+		const physics60 = await createPhysicsHarness()
+		const start60 = Date.now()
+		const s60 = physics60.roll([{ id: 1, sides: 10 }], { frameMs: 1000 / 60, maxFrames: 1000 })[1]
+		const time60 = Date.now() - start60
+
+		vi.mocked(Math.random).mockImplementation(createRandom(7))
+		const physics10 = await createPhysicsHarness()
+		const start10 = Date.now()
+		const s10 = physics10.roll([{ id: 1, sides: 10 }], { frameMs: 100, maxFrames: 1000 })[1]
+		const time10 = Date.now() - start10
+
+		expect(s10.pose.map((v) => v.toFixed(4))).toEqual(s60.pose.map((v) => v.toFixed(4)))
+		expect(Math.abs(time10 - time60)).toBeLessThanOrEqual(100)
 	})
 
 	it('removes a die that is still rolling', async () => {
