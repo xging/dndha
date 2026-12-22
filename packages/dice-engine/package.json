@@ -1,0 +1,22 @@
+{
+  "name": "@dnd/dice-engine",
+  "version": "1.1.4",
+  "private": true,
+  "type": "module",
+  "description": "Local 3D dice engine vendored from @3d-dice/dice-box v1.1.4 (MIT)",
+  "license": "MIT",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "dependencies": {
+    "@babylonjs/core": "5.57.1",
+    "@babylonjs/loaders": "5.57.1",
+    "@babylonjs/materials": "5.57.1",
+    "node-abort-controller": "^3.1.1"
+  }
+}
