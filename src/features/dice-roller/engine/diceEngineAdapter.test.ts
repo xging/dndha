@@ -245,6 +245,53 @@ describe('Dice Engine adapter', () => {
 
     expect(resizeWorld).toHaveBeenCalledTimes(1)
   })
+
+  describe('engine disposal', () => {
+    const createDisposableEngine = (overrides: Partial<DiceEngineInstance> = {}): DiceEngineInstance => ({
+      init: vi.fn(async () => undefined),
+      clear: vi.fn(),
+      updateConfig: vi.fn(),
+      roll: vi.fn(async () => []),
+      dispose: vi.fn(),
+      onRollComplete: null,
+      onDieComplete: null,
+      ...overrides,
+    })
+
+    beforeEach(() => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext)
+    })
+
+    it('disposes the engine once', async () => {
+      const engine = createDisposableEngine()
+      const adapter = createDiceEngineAdapter({ container: document.createElement('div'), engineFactory: async () => engine })
+      await adapter.initialize()
+      adapter.dispose()
+      adapter.dispose()
+      expect(engine.dispose).toHaveBeenCalledTimes(1)
+    })
+
+    it('disposes an engine that was created after unmount', async () => {
+      const engine = createDisposableEngine()
+      const adapter = createDiceEngineAdapter({ container: document.createElement('div'), engineFactory: async () => engine })
+      const initialization = adapter.initialize()
+      adapter.dispose()
+      await expect(initialization).rejects.toThrow('destroyed')
+      expect(engine.init).not.toHaveBeenCalled()
+      expect(engine.dispose).toHaveBeenCalledTimes(1)
+    })
+
+    it('starts with a new engine after a failed initialization', async () => {
+      const broken = createDisposableEngine({ init: vi.fn(async () => { throw new Error('no wasm') }) })
+      const engineFactory = vi.fn(async () => createDisposableEngine()).mockResolvedValueOnce(broken)
+      const adapter = createDiceEngineAdapter({ container: document.createElement('div'), engineFactory })
+      await expect(adapter.initialize()).rejects.toThrow('no wasm')
+      expect(broken.dispose).toHaveBeenCalledTimes(1)
+      await adapter.initialize()
+      expect(engineFactory).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('notifies onDieSettled subscribers and stops after unsubscribe', async () => {
     const engine: DiceEngineInstance = {
       init: vi.fn(async () => undefined),

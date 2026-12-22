@@ -18,7 +18,9 @@ self.onmessage = async (e) => {
 			WorldOffscreen.addNonDie(e.data.options)
       break
 		case "loadTheme":
-			await WorldOffscreen.loadTheme(e.data.options).catch(error => console.error(error))
+			await WorldOffscreen.loadTheme(e.data.options).catch(error => {
+				self.postMessage({action:"theme-error", id: e.data.options.theme, message: error?.message || String(error)})
+			})
 			break
     case "clearDice":
 			WorldOffscreen.clear()
@@ -47,6 +49,9 @@ self.onmessage = async (e) => {
 				},
 				onRollComplete: () => {
 					self.postMessage({action: "roll-complete"})
+				},
+				onRollError: (error) => {
+					self.postMessage({action:"roll-error", error})
 				},
 				onDieRemoved: (rollId) => {
 					self.postMessage({action:"die-removed", rollId})

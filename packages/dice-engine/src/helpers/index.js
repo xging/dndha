@@ -39,7 +39,7 @@ export const debounce = (fn) => {
 	let timeout;
 
 	// Return a function to run debounced
-	return function () {
+	const debounced = function () {
 
 		// Setup the arguments
 		let context = this;
@@ -55,35 +55,23 @@ export const debounce = (fn) => {
 			fn.apply(context, args);
 		});
 	};
+	debounced.cancel = () => window.cancelAnimationFrame(timeout)
+	return debounced
 }
 
 /**
- * Function Queue - ensures async function calls are triggered in the order they are queued
- * By David Adler (david_adler) @ https://stackoverflow.com/questions/53540348/js-async-await-tasks-queue
- * @param  {object} opts Option to dedupe concurrent executions
- * @return {object} returns object with "push" function, "queue" array, and "flush" function
+ * Function Queue - runs async tasks one by one in the order they were pushed.
+ * A failed task rejects only its own promise, the tasks after it still run.
+ * @return {object} returns object with "push" function, which returns the result of the pushed task
  */
-export const createAsyncQueue = (opts = { dedupe: false }) => {
-  const { dedupe } = opts
-  let queue = []
-  let running
+export const createAsyncQueue = () => {
+  let last = Promise.resolve()
   const push = task => {
-    if (dedupe) queue = []
-    queue.push(task)
-    if (!running) running = start()
-    return running.finally(() => {
-      running = undefined
-    })
+    const result = last.then(task)
+    last = result.catch(() => {})
+    return result
   }
-  const start = async () => {
-    const res = []
-    while (queue.length) {
-      const item = queue.shift()
-      res.push(await item())
-    }
-    return res
-  }
-  return { push, queue, flush: () => running || Promise.resolve([]) }
+  return { push }
 }
 
 // deep copy objects and break references to original object

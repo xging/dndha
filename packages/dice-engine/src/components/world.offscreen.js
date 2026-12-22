@@ -10,6 +10,7 @@ class WorldOffScreen {
 	// onInitComplete = () => {} // init callback
 	onRollResult = () => {} // individual die callback
 	onRollComplete = () => {} // roll group callback
+	onRollError = () => {} // a die could not be rolled or read
 
 	constructor(options){
 		this.onInitComplete = options.onInitComplete
@@ -23,6 +24,7 @@ class WorldOffScreen {
 		// set a property on the worker to a promise that is resolve when the proper message is returned from the worker
 		this.#OffscreenWorker.init = new Promise((resolve, reject) => {
 			this.offscreenWorkerInit = resolve
+			this.#OffscreenWorker.onerror = (e) => reject(new Error(e.message || "The render worker failed"))
 		})
 
 		this.initialized = this.#initScene(options)
@@ -49,8 +51,16 @@ class WorldOffScreen {
 					break;
 				case "theme-loaded":
 					if(e.data.id){
-						this.pendingThemePromises[e.data.id](e.data.id)
+						this.pendingThemePromises[e.data.id]?.resolve(e.data.id)
+						delete this.pendingThemePromises[e.data.id]
 					}
+					break;
+				case "theme-error":
+					this.pendingThemePromises[e.data.id]?.reject(new Error(e.data.message))
+					delete this.pendingThemePromises[e.data.id]
+					break;
+				case 'roll-error':
+					this.onRollError(e.data.error)
 					break;
 				case 'roll-result':
 					this.onRollResult(e.data.die)
@@ -87,16 +97,18 @@ class WorldOffScreen {
 		this.#OffscreenWorker.postMessage({action: "resize", options});
 	}
 
-	async loadTheme(options) {
-		// prevent multiple requests of the same theme
+	// WorldFacade caches loaded themes and loads them one by one, so there is never a second request for the same theme
+	loadTheme(options) {
 		return new Promise((resolve, reject) => {
-			if(Object.keys(this.pendingThemePromises).includes(options.theme)) {
-				return resolve()
-			}
-
-			this.pendingThemePromises[options.theme] = resolve
+			this.pendingThemePromises[options.theme] = {resolve, reject}
 			this.#OffscreenWorker.postMessage({action: "loadTheme", options})
-		}).catch(error => console.error(error))
+		})
+	}
+
+	dispose(){
+		this.#OffscreenWorker.terminate()
+		Object.values(this.pendingThemePromises).forEach(({reject}) => reject(new Error("Dice engine was disposed")))
+		this.pendingThemePromises = {}
 	}
 
 	clear(){

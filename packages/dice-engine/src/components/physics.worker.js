@@ -32,9 +32,18 @@ const defaultOptions = {
 	// TODO: toss: "center", "edge", "allEdges"
 }
 
+// a step never simulates more than MAX_SUB_STEPS * FIXED_TIME_STEP, longer frames just slow the dice down
+const FIXED_TIME_STEP = 1 / 90
+const MAX_SUB_STEPS = 2
+const MAX_SIMULATED_MS = MAX_SUB_STEPS * FIXED_TIME_STEP * 1000
+
+// options as they were passed in, config holds the values computed from them
+let rawConfig = {...defaultOptions}
 let config = {...defaultOptions}
 
-let emptyVector
+// sharedVector3 is overwritten by every setVector3 call, zeroVector must never be modified
+let zeroVector
+let startPosition = [0, 0, 0]
 let diceBufferView
 
 self.onmessage = (e) => {
@@ -47,6 +56,11 @@ self.onmessage = (e) => {
         self.postMessage({
           action:"init-complete"
         })
+      }).catch(error => {
+        self.postMessage({
+          action:"init-error",
+          message: error?.message || String(error)
+        })
       })
       break
     case "clearDice":
@@ -56,10 +70,9 @@ self.onmessage = (e) => {
 			removeDie(e.data.id)
 			break;
 		case "resize":
-			width = e.data.width
-			height = e.data.height
-			aspect = width / height
-			addBoxToWorld(config.size, config.startingHeight + 10)
+			if(setDimensions(e.data.width, e.data.height)){
+				addBoxToWorld(config.size, config.startingHeight + 10)
+			}
 			break
 		case "updateConfig":
 			updateConfig(e.data.options)
@@ -145,30 +158,60 @@ const computeStartingHeight = (height = defaultOptions.startingHeight) => {
 
 
 
+// always start from the raw options, so values are never computed twice
+const computeConfig = (options) => {
+	rawConfig = {...rawConfig, ...options}
+	const mass = computeMass(rawConfig.mass)
+	config = {
+		...rawConfig,
+		mass,
+		gravity: computeGravity(rawConfig.gravity, rawConfig.mass),
+		spinForce: computeSpin(rawConfig.spinForce),
+		throwForce: computeThrowForce(rawConfig.throwForce, mass, rawConfig.scale),
+		startingHeight: computeStartingHeight(rawConfig.startingHeight),
+	}
+}
+
+// returns true if the size has changed. A hidden canvas has no size, the last known one is kept then
+const setDimensions = (newWidth, newHeight) => {
+	if(!(newWidth > 0 && newHeight > 0) || (newWidth === width && newHeight === height)) {
+		return false
+	}
+	width = newWidth
+	height = newHeight
+	aspect = width / height
+	return true
+}
+
+const loadAmmo = async () => {
+	const url = `${config.origin + config.assetPath}ammo/ammo.wasm.wasm`
+	const response = await fetch(url)
+	if(!response.ok) {
+		throw new Error(`Unable to load the physics engine: '${url}'. Request rejected with status ${response.status}: ${response.statusText}`)
+	}
+	const wasmBinary = await response.arrayBuffer()
+	// Ammo never settles its promise when the file is broken, it only calls onAbort
+	return new Promise((resolve, reject) => {
+		const loading = new AmmoJS({
+			wasmBinary,
+			onAbort: (reason) => reject(new Error(`Unable to start the physics engine from '${url}': ${reason}`))
+		})
+		loading.then(resolve, reject)
+	})
+}
+
 // runs when the worker loads to set up the Ammo physics world and load our colliders
 // loaded colliders will be cached and added to the world in a later post message
 const init = async (data) => {
-	width = data.width
-	height = data.height
+	setDimensions(data.width, data.height)
 	aspect = width / height
+	computeConfig(data.options)
 
-	config = {...config,...data.options}
-	config.gravity = computeGravity(config.gravity, config.mass)
-	config.mass = computeMass(config.mass)
-	config.spinForce = computeSpin(config.spinForce)
-	config.throwForce = computeThrowForce(config.throwForce,config.mass,config.scale)
-	config.startingHeight = computeStartingHeight(config.startingHeight)
-
-	const ammoWASM = {
-		// locateFile: () => '../../node_modules/ammo.js/builds/ammo.wasm.wasm'
-		locateFile: () => `${config.origin + config.assetPath}ammo/ammo.wasm.wasm`
-	}
-
-	Ammo = await new AmmoJS(ammoWASM)
+	Ammo = await loadAmmo()
 
 	tmpBtTrans = new Ammo.btTransform()
 	sharedVector3 = new Ammo.btVector3(0, 0, 0)
-	emptyVector = setVector3(0,0,0)
+	zeroVector = new Ammo.btVector3(0, 0, 0)
 
 	setStartPosition()
 	
@@ -178,28 +221,11 @@ const init = async (data) => {
 }
 
 const updateConfig = (options) => {
-	config = {...config, ...options}
-	if(options.mass){
-		config.mass = computeMass(config.mass)
-	}
-	if(options.mass || options.gravity) {
-		config.gravity = computeGravity(config.gravity, config.mass)
-	}
-	
-	if(options.spinForce) {
-		config.spinForce = computeSpin(config.spinForce)
-	}
-	if(options.throwForce || options.mass || options.scale){
-		config.throwForce = computeThrowForce(config.throwForce, config.mass, config.scale)
-	}
-	if(options.startingHeight) {
-		computeStartingHeight(config.startingHeight)
-	}
+	computeConfig(options)
 
-	removeBoxFromWorld()
 	addBoxToWorld(config.size, config.startingHeight + 10)
 	physicsWorld.setGravity(setVector3(0, -9.81 * config.gravity, 0))
-	Object.values(colliders).map((collider) => {
+	Object.values(colliders).forEach((collider) => {
 		collider.convexHull.setLocalScaling(setVector3(collider.scaling[0] * config.scale, collider.scaling[1] * config.scale, collider.scaling[2] * config.scale))
 	})
 }
@@ -254,7 +280,7 @@ const setStartPosition = () => {
 	// 	zMaxForce: tossX ? tossFromTop ? config.throwForce * 1 : -config.throwForce * 1 : config.throwForce,
 	// }
 
-	config.startPosition = [
+	startPosition = [
 		// tossing on x axis then z should be locked to top or bottom
 		// not tossing on x axis then x should be locked to the left or right
 		tossX ? xEnvelope : tossFromLeft ? xMax : xMin,
@@ -262,7 +288,6 @@ const setStartPosition = () => {
 		tossX ? tossFromTop ? yMax : yMin : yEnvelope
 	]
 
-	// console.log(`startPosition`, config.startPosition)
 }
 
 const createConvexHull = (mesh) => {
@@ -305,9 +330,8 @@ const createRigidBody = (collisionShape, params) => {
 	// console.log(`collisionShape scaling `, collisionShape.getLocalScaling().x(),collisionShape.getLocalScaling().y(),collisionShape.getLocalScaling().z())
 	transform.setIdentity()
 	transform.setOrigin(setVector3(pos[0], pos[1], pos[2]))
-	transform.setRotation(
-		new Ammo.btQuaternion(quat[0], quat[1], quat[2], quat[3])
-	)
+	const rotation = new Ammo.btQuaternion(quat[0], quat[1], quat[2], quat[3])
+	transform.setRotation(rotation)
 	// collisionShape.setLocalScaling(new Ammo.btVector3(1.1, -1.1, 1.1))
 	// transform.ScalingToRef()
 	// set the scale of the collider
@@ -324,6 +348,11 @@ const createRigidBody = (collisionShape, params) => {
 		localInertia
 	)
 	const rigidBody = new Ammo.btRigidBody(rbInfo)
+	rigidBody.motionState = motionState
+	// the body has copied everything it needs from these
+	Ammo.destroy(rbInfo)
+	Ammo.destroy(rotation)
+	Ammo.destroy(transform)
 	
 	// rigid body properties
 	if (mass > 0) rigidBody.setActivationState(4) // Disable deactivation
@@ -338,99 +367,55 @@ const createRigidBody = (collisionShape, params) => {
 	return rigidBody
 
 }
-// cache for box parts so it can be removed after a new one has been made
+// Ammo objects live in the WASM heap and are never garbage collected
+const destroyBody = (body) => {
+	physicsWorld.removeRigidBody(body)
+	Ammo.destroy(body)
+	Ammo.destroy(body.motionState)
+	// collider shapes are shared between dice and stay cached, only the box owns its shapes
+	if(body.ownShape) {
+		Ammo.destroy(body.ownShape)
+	}
+}
+
+const createBoxPart = (id, position, halfExtents) => {
+	const transform = new Ammo.btTransform()
+	transform.setIdentity()
+	transform.setOrigin(setVector3(...position))
+	// Note: the info below receives the half extents as local inertia, because both share one vector.
+	// It affects how dice bounce off the box, so it is kept as is to preserve the feel of the roll.
+	const shape = new Ammo.btBoxShape(setVector3(...halfExtents))
+	const motionState = new Ammo.btDefaultMotionState(transform)
+	const info = new Ammo.btRigidBodyConstructionInfo(0, motionState, shape, sharedVector3)
+	const body = new Ammo.btRigidBody(info)
+	Ammo.destroy(info)
+	Ammo.destroy(transform)
+	body.id = id
+	body.motionState = motionState
+	body.ownShape = shape
+	body.setFriction(config.friction)
+	body.setRestitution(config.restitution)
+	physicsWorld.addRigidBody(body)
+	return body
+}
+
 let boxParts = []
 const addBoxToWorld = (size, height) => {
-	const tempParts = []
-	// ground
-	const localInertia = setVector3(0, 0, 0);
-
-	const groundTransform = new Ammo.btTransform()
-	groundTransform.setIdentity()
-	groundTransform.setOrigin(setVector3(0, -.5, 0))
-	const groundShape = new Ammo.btBoxShape(setVector3(size * aspect, 1, size))
-	const groundMotionState = new Ammo.btDefaultMotionState(groundTransform)
-	const groundInfo = new Ammo.btRigidBodyConstructionInfo(0, groundMotionState, groundShape, localInertia)
-	const groundBody = new Ammo.btRigidBody(groundInfo)
-	groundBody.id='box_bottom'
-	groundBody.setFriction(config.friction)
-	groundBody.setRestitution(config.restitution)
-	physicsWorld.addRigidBody(groundBody)
-	tempParts.push(groundBody)
-
-	const ceilingTransform = new Ammo.btTransform()
-	ceilingTransform.setIdentity()
-	ceilingTransform.setOrigin(setVector3(0, height - .5, 0))
-	const ceilingShape = new Ammo.btBoxShape(setVector3(size * aspect, 1, size))
-	const ceilingMotionState = new Ammo.btDefaultMotionState(ceilingTransform)
-	const ceilingInfo = new Ammo.btRigidBodyConstructionInfo(0, ceilingMotionState, ceilingShape, localInertia)
-	const ceilingBody = new Ammo.btRigidBody(ceilingInfo)
-	ceilingBody.id='box_top'
-	ceilingBody.setFriction(config.friction)
-	ceilingBody.setRestitution(config.restitution)
-	physicsWorld.addRigidBody(ceilingBody)
-	tempParts.push(ceilingBody)
-
-	const wallTopTransform = new Ammo.btTransform()
-	wallTopTransform.setIdentity()
-	wallTopTransform.setOrigin(setVector3(0, 0, (size/-2) - .5))
-	const wallTopShape = new Ammo.btBoxShape(setVector3(size * aspect, height, 1))
-	const topMotionState = new Ammo.btDefaultMotionState(wallTopTransform)
-	const topInfo = new Ammo.btRigidBodyConstructionInfo(0, topMotionState, wallTopShape, localInertia)
-	const topBody = new Ammo.btRigidBody(topInfo)
-	topBody.id='box_wall_north'
-	topBody.setFriction(config.friction)
-	topBody.setRestitution(config.restitution)
-	physicsWorld.addRigidBody(topBody)
-	tempParts.push(topBody)
-
-	const wallBottomTransform = new Ammo.btTransform()
-	wallBottomTransform.setIdentity()
-	wallBottomTransform.setOrigin(setVector3(0, 0, (size/2) + .5))
-	const wallBottomShape = new Ammo.btBoxShape(setVector3(size * aspect, height, 1))
-	const bottomMotionState = new Ammo.btDefaultMotionState(wallBottomTransform)
-	const bottomInfo = new Ammo.btRigidBodyConstructionInfo(0, bottomMotionState, wallBottomShape, localInertia)
-	const bottomBody = new Ammo.btRigidBody(bottomInfo)
-	bottomBody.id='box_wall_south'
-	bottomBody.setFriction(config.friction)
-	bottomBody.setRestitution(config.restitution)
-	physicsWorld.addRigidBody(bottomBody)
-	tempParts.push(bottomBody)
-
-	const wallRightTransform = new Ammo.btTransform()
-	wallRightTransform.setIdentity()
-	wallRightTransform.setOrigin(setVector3((size * aspect / -2) - .5, 0, 0))
-	const wallRightShape = new Ammo.btBoxShape(setVector3(1, height, size))
-	const rightMotionState = new Ammo.btDefaultMotionState(wallRightTransform)
-	const rightInfo = new Ammo.btRigidBodyConstructionInfo(0, rightMotionState, wallRightShape, localInertia)
-	const rightBody = new Ammo.btRigidBody(rightInfo)
-	rightBody.id='box_wall_east'
-	rightBody.setFriction(config.friction)
-	rightBody.setRestitution(config.restitution)
-	physicsWorld.addRigidBody(rightBody)
-	tempParts.push(rightBody)
-
-	const wallLeftTransform = new Ammo.btTransform()
-	wallLeftTransform.setIdentity()
-	wallLeftTransform.setOrigin(setVector3((size * aspect / 2) + .5, 0, 0))
-	const wallLeftShape = new Ammo.btBoxShape(setVector3(1, height, size))
-	const leftMotionState = new Ammo.btDefaultMotionState(wallLeftTransform)
-	const leftInfo = new Ammo.btRigidBodyConstructionInfo(0, leftMotionState, wallLeftShape, localInertia)
-	const leftBody = new Ammo.btRigidBody(leftInfo)
-	leftBody.id='box_wall_west'
-	leftBody.setFriction(config.friction)
-	leftBody.setRestitution(config.restitution)
-	physicsWorld.addRigidBody(leftBody)
-	tempParts.push(leftBody)
-
-	if(boxParts.length){
-		removeBoxFromWorld()
-	}
-	boxParts = [...tempParts]
+	removeBoxFromWorld()
+	const halfWidth = size * aspect
+	boxParts = [
+		createBoxPart('box_bottom', [0, -.5, 0], [halfWidth, 1, size]),
+		createBoxPart('box_top', [0, height - .5, 0], [halfWidth, 1, size]),
+		createBoxPart('box_wall_north', [0, 0, (size/-2) - .5], [halfWidth, height, 1]),
+		createBoxPart('box_wall_south', [0, 0, (size/2) + .5], [halfWidth, height, 1]),
+		createBoxPart('box_wall_east', [(halfWidth / -2) - .5, 0, 0], [1, height, size]),
+		createBoxPart('box_wall_west', [(halfWidth / 2) + .5, 0, 0], [1, height, size]),
+	]
 }
 
 const removeBoxFromWorld = () => {
-	boxParts.forEach(part => physicsWorld.removeRigidBody(part))
+	boxParts.forEach(destroyBody)
+	boxParts = []
 }
 
 const addDie = (options) => {
@@ -438,14 +423,17 @@ const addDie = (options) => {
 	const dieType = Number.isInteger(sides) ? `d${sides}` : sides
 	let cType = `${dieType}_collider`
 	const comboKey = `${meshName}_${cType}`
-	const colliderMass = colliders[comboKey]?.physicsMass || .1
+	if(!colliders[comboKey]) {
+		throw new Error(`No collider loaded for '${comboKey}'`)
+	}
+	const colliderMass = colliders[comboKey].physicsMass || .1
 	const mass = colliderMass * config.mass * config.scale // feature? mass should go up with scale, but it throws off the throwForce and spinForce scaling
 	// TODO: incorporate colliders physicsFriction and physicsRestitution settings
 	// clone the collider
 	const newDie = createRigidBody(colliders[comboKey].convexHull, {
 		mass,
 		scaling: colliders[comboKey].scaling,
-		pos: config.startPosition,
+		pos: startPosition,
 		// quat: colliders[cType].rotationQuaternion,
 	})
 	newDie.id = id
@@ -463,9 +451,9 @@ const rollDie = (die) => {
 
 	// lerp picks a random number between two values
 	die.setLinearVelocity(setVector3(
-		lerp(-config.startPosition[0] * .5, -config.startPosition[0] * config.throwForce, Math.random()),
-		lerp(-config.startPosition[1], -config.startPosition[1] * 2, Math.random()), // limit the y force to 2
-		lerp(-config.startPosition[2] * .5, -config.startPosition[2] * config.throwForce, Math.random()),
+		lerp(-startPosition[0] * .5, -startPosition[0] * config.throwForce, Math.random()),
+		lerp(-startPosition[1], -startPosition[1] * 2, Math.random()), // limit the y force to 2
+		lerp(-startPosition[2] * .5, -startPosition[2] * config.throwForce, Math.random()),
 	))
 
 	const flippy = Math.random() > .5 ? 1 : -1 // random positive or negative number
@@ -483,31 +471,27 @@ const rollDie = (die) => {
 	// console.log('scale', scale)
 	
 	die.applyImpulse(force, setVector3(scale, scale, scale))
-
+	Ammo.destroy(force)
 }
 
 const removeDie = (id) => {
-	sleepingBodies = sleepingBodies.filter((die) => {
-		let match = die.id === id
-		if(match){
-			// remove the mesh from the scene
-			physicsWorld.removeRigidBody(die)
-		}
-		return !match
-	})
-
-	// step the animation forward
-	// requestAnimationFrame(loop)
+	const keep = (die) => {
+		if(die.id !== id) return true
+		destroyBody(die)
+		return false
+	}
+	bodies = bodies.filter(keep)
+	sleepingBodies = sleepingBodies.filter(keep)
 }
 
 const clearDice = () => {
-	if(diceBufferView.byteLength){
+	if(diceBufferView?.byteLength){
 		diceBufferView.fill(0)
 	}
 	stopLoop = true
 	// clear all bodies
-	bodies.forEach(body => physicsWorld.removeRigidBody(body))
-	sleepingBodies.forEach(body => physicsWorld.removeRigidBody(body))
+	bodies.forEach(destroyBody)
+	sleepingBodies.forEach(destroyBody)
 	// clear cache arrays
 	bodies = []
 	sleepingBodies = []
@@ -535,7 +519,7 @@ const update = (delta) => {
 	const deltaTime = delta / 1000
 	
 	// console.time("stepSimulation")
-	physicsWorld.stepSimulation(deltaTime, 2, 1 / 90) // higher number = slow motion
+	physicsWorld.stepSimulation(deltaTime, MAX_SUB_STEPS, FIXED_TIME_STEP) // higher number = slow motion
 	// console.timeEnd("stepSimulation")
 
 	diceBufferView[0] = bodies.length
@@ -565,16 +549,11 @@ const update = (delta) => {
                 const velocity0 = body0.getLinearVelocity();
                 const velocity1 = body1.getLinearVelocity();
 
-                // Calculate relative velocity
-                const relativeVelocity = new Ammo.btVector3();
-                relativeVelocity.setValue(
-                    velocity0.x() - velocity1.x(),
-                    velocity0.y() - velocity1.y(),
-                    velocity0.z() - velocity1.z()
-                );
-
                 // Calculate the force (F = m * a) based on velocity and collision normal
-                const collisionForce = normal.dot(relativeVelocity);
+                const collisionForce =
+                    normal.x() * (velocity0.x() - velocity1.x()) +
+                    normal.y() * (velocity0.y() - velocity1.y()) +
+                    normal.z() * (velocity0.z() - velocity1.z());
                 totalForce += Math.abs(collisionForce);  // Add to total collision force
 							}
 						}
@@ -601,16 +580,17 @@ const update = (delta) => {
 			diceBufferView[(i*8) + 1] = rb.id
 			diceBufferView[(i*8) + 2] = -1
 			rb.asleep = true
-			rb.setMassProps(0)
+			rb.setMassProps(0, zeroVector)
 			rb.forceActivationState(3)
 			// zero out anything left
-			rb.setLinearVelocity(emptyVector)
-			rb.setAngularVelocity(emptyVector)
+			rb.setLinearVelocity(zeroVector)
+			rb.setAngularVelocity(zeroVector)
 			sleepingBodies.push(bodies.splice(i,1)[0])
 			continue
 		}
-		// tick down the movement timeout on this die
-		rb.timeout -= delta
+		// tick down the movement timeout on this die by the time it has really been moving
+		// otherwise a paused tab or a slow device freezes dice in mid-air
+		rb.timeout -= Math.min(delta, MAX_SIMULATED_MS)
 		const ms = rb.getMotionState()
 		if (ms) {
 			ms.getWorldTransform(tmpBtTrans)

@@ -25,7 +25,7 @@ class Container{
 		const { aspect, enableDebugging, enableShadows } = this.config
 		const wallHeight = 30
 
-		this.box = new TransformNode("diceBox");
+		this.box = new TransformNode("diceBox", this.config.scene);
 		let boxMaterial = new ShadowOnlyMaterial('shadowOnly',this.config.scene)
 		boxMaterial.alpha = enableShadows? 1 : 0
 
@@ -102,7 +102,8 @@ class Container{
 	}
 	destroy(){
 		if(this.box) {
-			this.box.dispose()
+			// dispose the materials too, a new one is created for every box
+			this.box.dispose(false, true)
 		}
 	}
 }

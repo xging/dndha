@@ -1,1 +1,1 @@
-export { default } from "./WorldFacade"
+export { default, RollCancelledError } from "./WorldFacade"
