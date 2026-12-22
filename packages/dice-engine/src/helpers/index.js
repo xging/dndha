@@ -59,20 +59,7 @@ export const debounce = (fn) => {
 	return debounced
 }
 
-/**
- * Function Queue - runs async tasks one by one in the order they were pushed.
- * A failed task rejects only its own promise, the tasks after it still run.
- * @return {object} returns object with "push" function, which returns the result of the pushed task
- */
-export const createAsyncQueue = () => {
-  let last = Promise.resolve()
-  const push = task => {
-    const result = last.then(task)
-    last = result.catch(() => {})
-    return result
-  }
-  return { push }
-}
+export { createAsyncQueue } from '../engine/asyncQueue'
 
 // deep copy objects and break references to original object
 // Note: does not work with the 'scene' object or objects with circular references

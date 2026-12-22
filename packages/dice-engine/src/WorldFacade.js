@@ -1,6 +1,11 @@
 import { createCanvas } from './components/world/canvas'
 import physicsWorker from './components/physics.worker.js?worker&inline'
-import { debounce, createAsyncQueue, Random, hexToRGB, webgl_support } from './helpers'
+import { debounce, Random, hexToRGB, webgl_support } from './helpers'
+import { PhysicsWorld } from './engine/PhysicsWorld'
+import { createNotationArray as createNotationArrayImpl, parseDiceNotation } from './engine/NotationParser'
+import { summarizeRollGroup } from './engine/ResultReader'
+import { RollCancelledError, RollCollection, rejectRollCollections } from './engine/RollSession'
+import { ThemeRepository } from './engine/ThemeRepository'
 
 const defaultOptions = {
 	id: `dice-canvas-${Date.now()}`, // set the canvas id
@@ -36,7 +41,7 @@ class WorldFacade {
 	#diceWorldReject
 	#DicePhysics
 	#dicePhysicsPromise
-	#dicePhysicsReject
+	#themeRepository
 	#resizeWorkers
 	#initialized = false
 	#disposed = false
@@ -82,8 +87,16 @@ class WorldFacade {
 			this.#webgl_support = false
 		}
 
-		// create a queue to prevent theme being loaded multiple times
-		this.loadThemeQueue = createAsyncQueue()
+		// themes are loaded, cached and queued by the repository, so a theme is never loaded twice
+		this.#themeRepository = new ThemeRepository({
+			config: () => this.config,
+			loadIntoWorld: (themeConfig) => this.#DiceWorld.loadTheme(themeConfig),
+			onConfigLoaded: (themeConfig) => this.onThemeConfigLoaded(themeConfig),
+			onLoaded: (themeConfig) => this.onThemeLoaded(themeConfig),
+			onExtends: (theme) => { this.config.theme = theme },
+			assertActive: () => this.#assertActive()
+		}, this.themesLoadedData)
+		this.loadThemeQueue = this.#themeRepository.queue
   }
 
 	// Load the BabylonJS World
@@ -138,44 +151,24 @@ class WorldFacade {
 	// Load the AmmoJS physics world
 	#loadPhysics(){
 		// initialize physics world in which AmmoJS runs
-		this.#DicePhysics = new physicsWorker()
-		// set up a promise to be fulfilled when a message comes back from physics.worker indicating init is complete
-		let onInitComplete
-		this.#dicePhysicsPromise = new Promise((resolve, reject) => {
-			onInitComplete = resolve
-			this.#dicePhysicsReject = reject
+		this.#DicePhysics = new PhysicsWorld(new physicsWorker(), {
+			onCollision: (body0Id, body1Id, force) => {
+				if (this.onCollision) {
+					this.onCollision(body0Id, body1Id, force)
+				}
+			},
+			onError: (error) => this.#rejectPendingRolls(error)
 		})
+		this.#dicePhysicsPromise = this.#DicePhysics.ready
 		// the error is handled in init, which may not be waiting for this promise yet
 		this.#dicePhysicsPromise.catch(this.noop)
-		this.#DicePhysics.onerror = (e) => {
-			const error = new Error(`Dice physics failed: ${e.message || 'unknown worker error'}`)
-			this.#dicePhysicsReject(error)
-			this.#rejectPendingRolls(error)
-		}
-		this.#DicePhysics.onmessage = (e) => {
-			switch( e.data.action ) {
-				case "init-complete":
-					onInitComplete(); // fulfill promise so other things can run
-					break;
-				case "init-error":
-					this.#dicePhysicsReject(new Error(e.data.message))
-					break;
-				case "collision": // Handle collision events from the worker
-                    if (this.onCollision) {
-                        this.onCollision(e.data.body0Id, e.data.body1Id, e.data.force);
-                    }
-                    break;
-			}
-    }
 		// initialize the AmmoJS physics worker
-		this.#DicePhysics.postMessage({
-			action: "init",
+		this.#DicePhysics.init({
 			width: this.canvas.clientWidth,
 			height: this.canvas.clientHeight,
 			options: this.config
 		})
 	}
-
 	#connectWorld(){
 		const channel = new MessageChannel()
 		
@@ -183,9 +176,7 @@ class WorldFacade {
 		this.#DiceWorld.connect(channel.port1)
 
 		// create message channel for this WorldFacade class to communicate with physics world
-		this.#DicePhysics.postMessage({
-			action: "connect"
-		},[ channel.port2 ])
+		this.#DicePhysics.connect(channel.port2)
 	}
 
 	// fit the world to the current size of the canvas - debounced for performance
@@ -199,7 +190,7 @@ class WorldFacade {
 				// a hidden canvas has no size, the world is resized when it is shown again
 				if(!width || !height) return
 				this.#DiceWorld.resize({width, height})
-				this.#DicePhysics?.postMessage({action: "resize", width, height})
+				this.#DicePhysics?.resize(width, height)
 			})
 			window.addEventListener("resize", this.#resizeWorkers)
 		}
@@ -213,7 +204,7 @@ class WorldFacade {
 	}
 
 	#rejectPendingRolls(error) {
-		Object.values(this.rollCollectionData).forEach(collection => collection.reject(error))
+		rejectRollCollections(this.rollCollectionData, error)
 	}
 
 	// stop everything and free the workers, the WebGL context and the canvas. The instance can not be used afterwards
@@ -222,7 +213,7 @@ class WorldFacade {
 		this.#disposed = true
 		const error = new RollCancelledError('Dice engine was disposed')
 		this.#diceWorldReject?.(error)
-		this.#dicePhysicsReject?.(error)
+		this.#DicePhysics?.fail(error)
 		this.#rejectPendingRolls(error)
 		if(this.#resizeWorkers) {
 			window.removeEventListener("resize", this.#resizeWorkers)
@@ -335,111 +326,11 @@ class WorldFacade {
 
 	// fetch the theme config and return a themeData object
 	async getThemeConfig(theme){
-		let basePath = `${this.config.origin}${this.config.assetPath}themes/${theme}`
-
-		if(this.config.externalThemes[theme]){
-			basePath = this.config.externalThemes[theme]
-		}
-
-
-		// fetch the theme.config file
-		let themeData = await fetch(`${basePath}/theme.config.json`).then(resp => {
-			if(resp.ok) {
-				const contentType = resp.headers.get("content-type")
-				if (contentType && contentType.indexOf("application/json") !== -1) {
-					return resp.json()
-				} 
-				else if (resp.type && resp.type === 'basic') {
-					return resp.json()
-				}
-				else {
-					// return resp
-					throw new Error(`Incorrect contentType: ${contentType}. Expected "application/json" or "basic"`)
-				}
-			} else {
-				throw new Error(`Unable to fetch config file for theme: '${theme}'. Request rejected with status ${resp.status}: ${resp.statusText}`)
-			}
-		})
-
-		if(!themeData){
-			throw new Error("No theme config data to work with.")
-		}
-
-		let meshName = 'default'
-		let meshFilePath = `${this.config.origin}${this.config.assetPath}themes/default/default.json`
-
-		if(themeData.hasOwnProperty('meshFile')){
-			meshName = themeData.meshFile.replace(/(.*)\..{2,4}$/,'$1')
-			meshFilePath = `${basePath}/${themeData.meshFile}`
-		}
-
-		// if diceAvailable is not specified then assume the default set of seven
-		if(!themeData.hasOwnProperty('diceAvailable')){
-			throw new Error('A theme must indicate which dice are available by defining "diceAvailable".')
-		}
-
-		// extend themes
-		// if a theme extends another theme then the diceAvailable will be added to the diceExtended value of the extended theme
-		// the extended them can then roll those dice as if it were part of it's own theme
-		// example: diceOfRolling-fate extends diceOfRolling. You can now roll 3dfate with the theme: 'diceOfRolling'
-
-		if(themeData.hasOwnProperty("extends")){
-			const target = await this.loadTheme(themeData.extends)
-
-			// can not extend a theme that extends another theme
-			if(target.hasOwnProperty("extends")){
-				throw new Error('Cannot extend a theme that extends another theme.')
-			}
-
-			// add target diceAvailable into theme.diceExtended
-			const newDice = {}
-			themeData.diceAvailable.forEach(die => {
-				newDice[die] = themeData.systemName
-			})
-			target.diceExtended = {...target.diceExtended, ...newDice}
-			// set the theme to the parent theme
-			this.config.theme = themeData.extends
-		}
-
-
-		Object.assign(themeData,
-			{
-				basePath,
-				meshFilePath,
-				meshName,
-				theme,
-			}
-		)
-
-		// this.onThemeConfigLoaded(themeData)
-
-		return themeData
+		return this.#themeRepository.getConfig(theme)
 	}
-
 	async loadTheme(theme){
-		// check the cache
-		if(this.themesLoadedData[theme]) {
-			// short circuit if theme has been previously loaded
-			// console.log(`${theme} has already been loaded. Returning cache`)
-			return this.themesLoadedData[theme]
-		}
-		// console.log(`${theme} is loading ...`)
-
-		const themeConfig = await this.getThemeConfig(theme)
-		this.#assertActive()
-		this.onThemeConfigLoaded(themeConfig)
-
-		// pass config onto DiceWorld to load - the theme loader needs 'scene' from DiceWorld
-		await this.#DiceWorld.loadTheme(themeConfig)
-
-		// save the themeData for later - only after success, so a failed theme can be loaded again
-		this.themesLoadedData[theme] = themeConfig
-
-		this.onThemeLoaded(themeConfig)
-
-		return themeConfig
+		return this.#themeRepository.load(theme)
 	}
-
 	// TODO: use getter and setter
 	// change config options
 	async updateConfig(options) {
@@ -458,13 +349,8 @@ class WorldFacade {
 		// pass updates to DiceWorld
 		this.#DiceWorld.updateConfig(newConfig)
 
-		if(this.#DicePhysics){
-		// pass updates to PhysicsWorld
-			this.#DicePhysics.postMessage({
-				action: 'updateConfig',
-				options: newConfig
-			})
-		}
+		// pass updates to the physics world
+		this.#DicePhysics?.updateConfig(newConfig)
 
 		// make this method chainable
 		return this
@@ -486,10 +372,8 @@ class WorldFacade {
 		if(!this.#initialized) return this
 		// clear all rendered die bodies
 		this.#DiceWorld.clear()
-		if(this.#DicePhysics){
-			// clear all physics die bodies
-			this.#DicePhysics.postMessage({action: "clearDice"})
-		}
+		// clear all physics die bodies
+		this.#DicePhysics?.clearDice()
 
 		// make this method chainable
 		return this
@@ -536,7 +420,7 @@ class WorldFacade {
 
 		const collectionId = this.#collectionIndex++
 
-		const collection = this.rollCollectionData[collectionId] = new Collection({
+		const collection = this.rollCollectionData[collectionId] = new RollCollection({
 			id: collectionId,
 			notation,
 			theme,
@@ -573,7 +457,7 @@ class WorldFacade {
 
 		const collectionId = this.#collectionIndex++
 
-		this.rollCollectionData[collectionId] = new Collection({
+		this.rollCollectionData[collectionId] = new RollCollection({
 			id: collectionId,
 			notation,
 			rolls: rollArray,
@@ -588,10 +472,8 @@ class WorldFacade {
 			let id = this.rollDiceData[die.rollId].id
 			// remove the die from the render - don't like having to pass two ids. rollId is passed over just so it can be passed back for callback
 			this.#DiceWorld.remove({id,rollId: die.rollId})
-			if(this.#DicePhysics){
-				// remove the die from the physics bodies
-				this.#DicePhysics.postMessage({action: "removeDie", id })
-			}
+			// remove the die from the physics bodies
+			this.#DicePhysics?.removeDie(id)
 		})
 
 		if(!rollArray.length) {
@@ -744,139 +626,18 @@ class WorldFacade {
 	// accepts object {sides:int, qty:int}
 	// accepts array of objects eg: [{sides:int, qty:int, mods:[]}]
 	createNotationArray(input, diceAvailable = []){
-		// copy the objects: ids are added to them later, which would break the next roll with the same object
-		const notation = (Array.isArray( input ) ? input : [ input ]).map(roll => typeof roll === 'object' ? {...roll} : roll)
-		let parsedNotation = []
-
-
-		const verifyObject = ( object ) => {
-			if(!object.hasOwnProperty('qty')) {
-				object.qty = 1
-			}
-			if ( object.hasOwnProperty('sides') ) {
-				if(object.sides === '100'){
-					object.sides = 100
-					object.data = 'single'
-				}
-				return true
-			} else {
-				const err = "Roll notation is missing sides"
-				throw new Error(err);
-			}
-		}
-
-		const incrementId = (key) => {
-			key = key.toString()
-			let splitKey = key.split(".")
-			if(splitKey[1]){
-				splitKey[1] = parseInt(splitKey[1]) + 1
-			} else {
-				splitKey[1] = 1
-			}
-			return splitKey[0] + "." + splitKey[1]
-		}
-
-		// verify that the rollId is unique. If not then increment it by .1
-		// rollIds become keys in the rollDiceData object, so they must be unique or they will overwrite another entry
-		const verifyRollId = ( object ) => {
-			if(object.hasOwnProperty('rollId')){
-				if(this.rollDiceData.hasOwnProperty(object.rollId)){
-					object.rollId = incrementId(object.rollId)
-				}
-			}
-			if(!object.hasOwnProperty('modifier')){
-				object.modifier = 0
-			}
-		}
-
-		// notation is an array of strings or objects
-		notation.forEach(roll => {
-			// console.log('roll', roll)
-			// if notation is an array of strings
-			if ( typeof roll === 'string' ) {
-				parsedNotation.push( this.parse( roll, diceAvailable ) )
-			} else if ( typeof notation === 'object' ) {
-				verifyRollId( roll )
-				verifyObject( roll )  && parsedNotation.push( roll )
-			}
+		return createNotationArrayImpl(input, diceAvailable, {
+			hasRollId: (rollId) => Object.prototype.hasOwnProperty.call(this.rollDiceData, rollId)
 		})
-
-		return parsedNotation
 	}
-
-  // parse text die notation such as 2d10+3 => {number:2, type:6, modifier:3}
-  // taken from https://github.com/ChapelR/dice-notation
+  // parse text die notation such as 2d10+3 => {qty:2, sides:'d10', modifier:3}
   parse(notation, diceAvailable) {
-    const diceNotation = /(\d+)([dD]{1}\d+)(.*)$/i
-		const percentNotation = /(\d+)[dD](00|%)(.*)$/i
-		const fudgeNotation = /(\d+)[dD](f+[ate]*)(.*)$/i
-		// const customNotation = /(\d+)[dD](.*)([+-])/i
-		const customNotation = /(\d+)[dD]([\d\w]+)([+-]{0,1}\d+)?/i
-    const modifier = /([+-])(\d+)/
-    const cleanNotation = notation.trim().replace(/\s+/g, '')
-    const validNumber = (n, err) => {
-      n = Number(n)
-      if (Number.isNaN(n) || !Number.isInteger(n) || n < 1) {
-        throw new Error(err);
-      }
-      return n
-    }
-
-		// match percentNotation before diceNotation
-    const roll = cleanNotation.match(percentNotation) || cleanNotation.match(diceNotation) || cleanNotation.match(fudgeNotation) || cleanNotation.match(customNotation);
-
-		let mod = 0;
-    const msg = 'Invalid notation: ' + notation + '';
-
-    if (!roll || !roll.length || roll.length < 3) {
-      throw new Error(msg);
-    }
-    if (roll[3] && modifier.test(roll[3])) {
-      const modParts = roll[3].match(modifier);
-      let basicMod = validNumber(modParts[2], msg);
-      if (modParts[1].trim() === '-') {
-        basicMod *= -1;
-      }
-      mod = basicMod;
-    }
-
-		const returnObj = {
-			qty : validNumber(roll[1], msg),
-      modifier: mod,
-		}
-
-		if(cleanNotation.match(percentNotation)){
-			returnObj.sides = 'd100'
-			returnObj.data = 'single'
-		} else if(cleanNotation.match(fudgeNotation)){
-			returnObj.sides = 'fate' // force lowercase
-		} else if(diceAvailable.includes(cleanNotation.match(customNotation)[2])){
-			returnObj.sides = roll[2] // dice type instead of number
-		} else {
-			returnObj.sides = roll[2];
-		}
-
-    return returnObj
+		return parseDiceNotation(notation, diceAvailable)
   }
-
 	#parseGroup(groupId) {
-		// console.log('groupId', groupId)
 		const rollGroup = this.rollGroupData[groupId]
-		// turn object into an array
-		const rollsArray = Object.values(rollGroup.rolls).map(({collectionId, id, meshName, ...rest}) => rest)
-		// add up the values
-		// some dice may still be rolling, should this be a promise?
-		// if dice are still rolling in the group then the value is undefined - hence the isNaN check
-		let value = rollsArray.reduce((val,roll) => {
-			const rollVal = isNaN(roll.value) ? 0 : roll.value
-			return val + rollVal
-		},0)
-		// add the modifier
-		value += rollGroup.modifier ? rollGroup.modifier : 0
-		// return the value and the rollsArray
-		return {value, rollsArray}
+		return summarizeRollGroup(rollGroup.rolls, rollGroup.modifier)
 	}
-
 	getRollResults(){
 		// loop through each roll group
 		return Object.entries(this.rollGroupData).map(([key,val]) => {
@@ -896,28 +657,7 @@ class WorldFacade {
 	}
 }
 
-class Collection{
-	constructor(options){
-		Object.assign(this,options)
-		this.rolls = options.rolls || []
-		this.completedRolls = 0
-		const that = this
-		this.promise = new Promise((resolve,reject) => {
-			that.resolve = resolve
-			that.reject = reject
-		})
-		// rolls can be used with callbacks only: do not report a cancelled roll as an unhandled rejection then
-		this.promise.catch(error => {
-			if(!(error instanceof RollCancelledError)) console.error(error)
-		})
-	}
-}
 
-export class RollCancelledError extends Error {
-	constructor(message) {
-		super(message)
-		this.name = 'RollCancelledError'
-	}
-}
+export { RollCancelledError }
 
 export default WorldFacade
