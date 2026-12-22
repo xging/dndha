@@ -34,5 +34,10 @@ export default class DiceBox {
   roll(notation: unknown): Promise<DiceBoxDieResult[]>
   clear(): void
   updateConfig(config: Partial<DiceBoxConfig>): Promise<void>
-  resizeWorld?(): void
+  /** Fits the world to the current canvas size. */
+  resizeWorld(): void
+  /** Frees the workers, the WebGL context and the canvas. Pending rolls are rejected with RollCancelledError. */
+  dispose(): void
 }
+
+export class RollCancelledError extends Error {}

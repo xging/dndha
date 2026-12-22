@@ -1,4 +1,3 @@
-import Dice from './Dice'
 class WorldNone {
 	config
 	#canvas
@@ -39,7 +38,6 @@ class WorldNone {
 	}
 
 	addNonDie(die){
-		console.log('die', die)
 		clearTimeout(this.#rollCompleteTimer)
 		const {id, value, ...rest} = die
 		const newDie = {
@@ -60,23 +58,11 @@ class WorldNone {
 	}
 
 	add(die){
-		console.log("add die")
 		this.addNonDie(die)
 	}
 
 	remove(data){
-		console.log("remove die")
 		// TODO: test this with exploding dice
-		const dieData = this.#dieCache[data.id]
-		
-		// check if this is d100 and remove associated d10 first
-		if(dieData.hasOwnProperty('d10Instance')){
-			// delete entry
-			delete this.#dieCache[dieData.d10Instance.id]
-			// decrement count
-			this.#sleeperCount--
-		}
-
 		// delete entry
 		delete this.#dieCache[data.id]
 		// decrement count
@@ -85,12 +71,18 @@ class WorldNone {
 		this.onDieRemoved(data.rollId)
 	}
 
+	dispose(){
+		this.clear()
+	}
+
 	clear(){
+		clearTimeout(this.#rollCompleteTimer)
 		if(!Object.keys(this.#dieCache).length && !this.#sleeperCount) {
 			return
 		}
 
 		this.#dieRollTimer.forEach(timer=>clearTimeout(timer))
+		this.#dieRollTimer = []
 
 		// remove all dice
 		Object.values(this.#dieCache).forEach(die => {
@@ -105,42 +97,17 @@ class WorldNone {
 	}
 
 	// handle the position updates from the physics worker. It's a simple flat array of numbers for quick and easy transfer
-	async handleAsleep(die){
+	handleAsleep(die){
 		// mark this die as asleep
 		die.asleep = true
-	
-		// get the roll result for this die
-		await Dice.getRollResult(die)
-	
-		if(die.d10Instance || die.dieParent) {
-			// if one of the pair is asleep and the other isn't then it falls through without getting the roll result
-			// otherwise both dice in the d100 are asleep and ready to calc their roll result
-			if(die?.d10Instance?.asleep || die?.dieParent?.asleep) {
-				const d100 = die.config.sides === 100 ? die : die.dieParent
-				const d10 = die.config.sides === 10 ? die : die.d10Instance
-				if (d10.value === 0 && d100.value === 0) {
-					d100.value = 100; // 00 + 0 is 100 on a d100
-				} else {
-					d100.value = d100.value + d10.value
-				}
-	
-				this.onRollResult({
-					rollId: d100.config.rollId,
-					value : d100.value
-				})
-			}
-		} else {
-			// turn 0's on a d10 into a 10
-			if(die.config.sides === 10 && die.value === 0) {
-				die.value = 10
-			}
-			this.onRollResult({
-				rollId: die.config.rollId,
-				value: die.value
-			})
-		}
 		// add to the sleeper count
 		this.#sleeperCount++
+
+		// there are no meshes here: the value was already generated, including a full 1-100 for a d100
+		this.onRollResult({
+			rollId: die.config.rollId,
+			value: die.value
+		})
 	}
 }
 

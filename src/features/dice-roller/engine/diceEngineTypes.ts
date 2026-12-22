@@ -19,6 +19,7 @@ export type DiceEngineInstance = {
   updateConfig: (updates: { scale?: number; theme?: string }) => unknown
   roll: (notation: DiceEngineRollObject[]) => Promise<DiceEngineDieResult[]>
   resizeWorld?: () => unknown
+  dispose?: () => void
   onRollComplete: ((results: DiceEngineRollGroup[]) => void) | null
   onDieComplete: ((result: DiceEngineDieResult) => void) | null
   canvas?: HTMLCanvasElement

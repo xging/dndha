@@ -119,44 +119,11 @@ SceneLoader.RegisterPlugin({
         }
         return false;
     },
-    load: function (scene, data, rootUrl, onError) {
-        // Entire method running in try block, so ALWAYS logs as far as it got, only actually writes details
-        // when SceneLoader.debugLogging = true (default), or exception encountered.
-        // Everything stored in var log instead of writing separate lines to support only writing in exception,
-        // and avoid problems with multiple concurrent .babylon loads.
-        var log = "importScene has failed JSON parse";
-        try {
-            var parsedData = JSON.parse(data);
-            log = "";
-            if (parsedData.clearColor !== undefined && parsedData.clearColor !== null) {
-                scene.clearColor = Color4.FromArray(parsedData.clearColor);
-            }
-            var container = loadAssetContainer(scene, data, rootUrl, onError, true);
-            if (!container) {
-                return false;
-            }
-            // Finish
-            return true;
-        }
-        catch (err) {
-            var msg = logOperation("importScene", parsedData ? parsedData.producer : "Unknown") + log;
-            if (onError) {
-                onError(msg, err);
-            }
-            else {
-                Logger.Log(msg);
-                throw err;
-            }
-        }
-        finally {
-            if (log !== null && SceneLoader.loggingLevel !== SceneLoader.NO_LOGGING) {
-                Logger.Log(logOperation("importScene", parsedData ? parsedData.producer : "Unknown") + (SceneLoader.loggingLevel !== SceneLoader.MINIMAL_LOGGING ? log : ""));
-            }
-        }
-        return false;
+    // the engine only imports meshes, the rest of the original loader was left out
+    load: function () {
+        throw new Error("Loading a whole scene is not supported by the dice engine");
     },
-    loadAssetContainer: function (scene, data, rootUrl, onError) {
-        var container = loadAssetContainer(scene, data, rootUrl, onError);
-        return container;
+    loadAssetContainer: function () {
+        throw new Error("Loading an asset container is not supported by the dice engine");
     }
 });

@@ -89,7 +89,11 @@ class Dice {
     let die = scene.getMeshByName(dieMaterialName)
 
     if (!die) {
-      die = scene.getMeshByName(dieMeshName).clone(dieMaterialName)
+      const sourceMesh = scene.getMeshByName(dieMeshName)
+      if(!sourceMesh) {
+        throw new Error(`Die '${options.dieType}' not found in the 3D mesh file '${meshName}'`)
+      }
+      die = sourceMesh.clone(dieMaterialName)
     }
 
     if(!die.material) {
@@ -129,13 +133,13 @@ class Dice {
       } else {
         throw new Error(`Unable to load 3D mesh file: '${meshFilePath}'. Request rejected with status ${resp.status}: ${resp.statusText}`)
       }
-    }).catch(error => console.error(error))
+    })
 
-    if(!modelData){
-      return
+    if(!modelData.colliderFaceMap){
+      throw new Error(`'colliderFaceMap' data not found in ${meshFilePath}. Without the colliderFaceMap data dice values can not be resolved.`)
     }
 
-    SceneLoader.ImportMeshAsync(null,null, 'data:' + JSON.stringify(modelData) , scene).then(data => {
+    await SceneLoader.ImportMeshAsync(null,null, 'data:' + JSON.stringify(modelData) , scene).then(data => {
       data.meshes.forEach(model => {
         if(model.name === "__root__") {
           model.dispose()
@@ -172,21 +176,16 @@ class Dice {
         // console.log("create a d100 from a d10")  
         scene.getMeshByName(meshName + '_d10').clone(meshName + '_d100')
         scene.getMeshByName(meshName + '_d10_collider').clone(meshName + '_d100_collider')
-        if(modelData.colliderFaceMap) {
-          modelData.colliderFaceMap['d100'] = deepCopy(modelData.colliderFaceMap['d10'])
-          Object.values(modelData.colliderFaceMap['d100']).forEach((val,i) => {
-            modelData.colliderFaceMap['d100'][i] = val * (val === 10 ? 0 : 10)
-          })
-        }
+        modelData.colliderFaceMap['d100'] = deepCopy(modelData.colliderFaceMap['d10'])
+        Object.entries(modelData.colliderFaceMap['d100']).forEach(([face,val]) => {
+          modelData.colliderFaceMap['d100'][face] = val * (val === 10 ? 0 : 10)
+        })
       }
       // save colliderFaceMap to scene - couldn't find a better place to stash this
-      if(!modelData.colliderFaceMap){
-        throw new Error(`'colliderFaceMap' data not found in ${meshFilePath}. Without the colliderFaceMap data dice values can not be resolved.`)
-      }
       scene.themeData[meshName] = {}
       scene.themeData[meshName].colliderFaceMap = modelData.colliderFaceMap
       scene.themeData[meshName].d4FaceDown = d4FaceDown
-    }).catch(error => console.error(error))
+    })
     // return collider data so it can be passed to physics
     // TODO: return any physics settings as well
     return modelData.meshes.filter(model => model.name.includes("collider"))
@@ -207,57 +206,44 @@ class Dice {
     return Dice.vector3
   }
 
-  static async getRollResult(die,scene) {
-    // TODO: Why a function in a function?? fix this
-    const getDieRoll = (d=die) => new Promise((resolve,reject) => {
-
-      const meshName = die.config.parentMesh || die.config.meshName
-      const meshFaceIds = scene.themeData[meshName].colliderFaceMap
-      const d4FaceDown = scene.themeData[meshName].d4FaceDown
-
-      if(!meshFaceIds[d.dieType]){
-        throw new Error(`No colliderFaceMap data for ${d.dieType}`)
-      }
-
-      // const dieHitbox = d.config.scene.getMeshByName(`${d.dieType}_collider`).createInstance(`${d.dieType}-hitbox-${d.id}`)
-      const dieHitbox = scene.getMeshByName(`${meshName}_${d.dieType}_collider`).createInstance(`${meshName}_${d.dieType}-hitbox-${d.id}`)
-      dieHitbox.isPickable = true
-      dieHitbox.isVisible = true
-      dieHitbox.setEnabled(true)
-      dieHitbox.position = d.mesh.position
-      dieHitbox.rotationQuaternion = d.mesh.rotationQuaternion
-
-      let vector = Dice.setVector3(0, 1, 0)
-      if(d.dieType === 'd4' && d4FaceDown) {
-        vector = Dice.setVector3(0, -1, 0)
-      }
-
-      Dice.ray.direction = vector
-      Dice.ray.origin = die.mesh.position
-
-      const picked = scene.pickWithRay(Dice.ray)
-
-      dieHitbox.dispose()
-
-      // let rayHelper = new RayHelper(Dice.ray)
-      // rayHelper.show(d.config.scene)
-			d.value = meshFaceIds[d.dieType][picked.faceId]
-      if(d.value === undefined){
-        // throw new Error(`colliderFaceMap Error: No value found for ${d.dieType} mesh face ${picked.faceId}`)
-        // log error, but allow result processing to continue
-        console.error(`colliderFaceMap Error: No value found for ${d.dieType} mesh face ${picked.faceId}`)
-        d.value = 0
-      }
-
-      return resolve(d.value)
-    }).catch(error => console.error(error))
-
+  // find the value of the face that points up (or down for a d4 that is read from its bottom face)
+  static getRollResult(die,scene) {
     if(!die.mesh){
       return die.value
     }
-    
-    return await getDieRoll()
+
+    const meshName = die.config.parentMesh || die.config.meshName
+    const { colliderFaceMap, d4FaceDown } = scene.themeData[meshName]
+    const faceValues = colliderFaceMap[die.dieType]
+
+    if(!faceValues){
+      throw new Error(`No colliderFaceMap data for ${die.dieType}`)
+    }
+
+    const dieHitbox = scene.getMeshByName(`${meshName}_${die.dieType}_collider`).createInstance(`${meshName}_${die.dieType}-hitbox-${die.id}`)
+    dieHitbox.setEnabled(true)
+    dieHitbox.position = die.mesh.position
+    dieHitbox.rotationQuaternion = die.mesh.rotationQuaternion
+
+    Dice.ray.direction = Dice.setVector3(0, die.dieType === 'd4' && d4FaceDown ? -1 : 1, 0)
+    Dice.ray.origin = die.mesh.position
+
+    // only this hitbox may be hit, other dice can be close or on top
+    const picked = scene.pickWithRay(Dice.ray, mesh => mesh === dieHitbox)
+
+    dieHitbox.dispose()
+
+    const value = faceValues[picked?.faceId]
+    if(value === undefined){
+      throw new Error(`colliderFaceMap Error: No value found for ${die.dieType} mesh face ${picked?.faceId}`)
+    }
+
+    die.value = value
+    return value
   }
 }
+
+// a d100 is a pair of dice: tens (00-90) and ones (0-9 or 1-10, depending on the mesh). 00 and 0 is 100
+export const combineD100 = (tens, ones) => tens + ones || 100
 
 export default Dice

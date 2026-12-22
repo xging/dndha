@@ -75,7 +75,13 @@ export function createDiceEngineAdapter({
     if (!supportsWebGL()) throw new DiceEngineWebGLError()
 
     initialization = (async () => {
-      engine = await engineFactory(container)
+      const createdEngine = await engineFactory(container)
+      if (disposed) {
+        // The feature was unmounted while the engine module was loading.
+        createdEngine.dispose?.()
+        throw new Error('Dice Engine has been destroyed')
+      }
+      engine = createdEngine
       engine.onRollComplete = noop
       engine.onDieComplete = (die) => {
         dieSettledListeners.forEach((listener) => listener(die))
@@ -87,6 +93,9 @@ export function createDiceEngineAdapter({
       await initialization
     } catch (error) {
       initialization = null
+      // Free the canvas and the worker, otherwise a retry would add a second canvas to the Arena.
+      engine?.dispose?.()
+      engine = null
       throw error
     }
   }
@@ -112,7 +121,7 @@ export function createDiceEngineAdapter({
     if (isRolling) throw new DiceEngineBusyError()
     if (appliedTheme === theme) return
 
-    // DiceBox swallows theme load errors internally, so verify the theme assets are reachable first.
+    // Verify the theme is reachable first, so the current dice stay on the table when it is not.
     const response = await fetch(`${DICE_ASSET_PATH}themes/${theme}/theme.config.json`)
     if (!response.ok) throw new Error(`Dice theme "${theme}" is unavailable`)
 
@@ -169,6 +178,7 @@ export function createDiceEngineAdapter({
     if (engine) {
       engine.onRollComplete = noop
       engine.onDieComplete = noop
+      engine.dispose?.()
     }
     container.querySelectorAll('canvas').forEach((canvas) => canvas.remove())
     engine = null

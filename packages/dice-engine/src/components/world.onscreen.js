@@ -4,7 +4,7 @@ import { createScene } from './world/scene'
 import { createCamera } from './world/camera'
 import { createLights } from './world/lights'
 import Container from './Container'
-import Dice from './Dice'
+import Dice, { combineD100 } from './Dice'
 import ThemeLoader from './ThemeLoader'
 
 class WorldOnscreen {
@@ -14,6 +14,9 @@ class WorldOnscreen {
 	#count = 0
 	#sleeperCount = 0
 	#dieRollTimer = []
+	// increased by every clear, so work that was started for an older roll can tell it is outdated
+	#generation = 0
+	#disposed = false
 	#canvas
 	#engine
 	#scene
@@ -31,6 +34,7 @@ class WorldOnscreen {
 		this.onThemeLoaded = options.onThemeLoaded || this.noop
 		this.onRollResult = options.onRollResult || this.noop
 		this.onRollComplete = options.onRollComplete || this.noop
+		this.onRollError = options.onRollError || this.noop
 		this.onDieRemoved = options.onDieRemoved || this.noop
 		this.initialized = this.initScene(options)
 	}
@@ -159,17 +163,16 @@ class WorldOnscreen {
 
 	async loadTheme(options) {
 		// await loadTheme(theme, this.config.origin + this.config.assetPath, this.#scene)
-		const {theme, basePath, material, meshFilePath, meshName} = options
+		const {theme, basePath, material, meshFilePath, meshName, d4FaceDown} = options
 		// load the textures and create the materials needed for this theme
 		await this.#themeLoader.load({theme,basePath,material})
 	
 		// Load the 3D meshes declared by the theme and return the collider mesh data to be passed on to the physics worker
 		// don't load same models twice
 		if(!Object.keys(this.#meshList).includes(meshName)){
-			this.#meshList[meshName] = meshFilePath
-			const colliders = await Dice.loadModels({meshFilePath,meshName}, this.#scene)
+			const colliders = await Dice.loadModels({meshFilePath,meshName,d4FaceDown}, this.#scene)
 
-			if(!colliders){
+			if(!colliders.length){
 				throw new Error("No colliders returned from the 3D mesh file. Low poly colliders are expected to be in the same file as the high poly dice and the mesh name contains the word 'collider'")
 			}
 		
@@ -180,19 +183,25 @@ class WorldOnscreen {
 					meshName
 				}
 			})
+			// remember it only after success, so a failed load can be repeated
+			this.#meshList[meshName] = meshFilePath
 		}
 
 		this.onThemeLoaded({id: theme})
 	}
 
 	clear() {
+		// dice that are still waiting to be added are not in the cache yet, so cancel them first
+		this.#generation++
+		this.#cancelTimers()
+		this.#count = 0
+
 		if(!Object.keys(this.#dieCache).length && !this.#sleeperCount) {
 			return
 		}
 		if(this.diceBufferView.byteLength){
 			this.diceBufferView.fill(0)
 		}
-		this.#dieRollTimer.forEach(timer=>clearTimeout(timer))
 		// stop anything that's currently rendering
 		this.#engine.stopRenderLoop()
 		// remove all dice
@@ -203,21 +212,34 @@ class WorldOnscreen {
 		
 		// reset storage
 		this.#dieCache = {}
-		this.#count = 0
 		this.#sleeperCount = 0
 
 		// step the animation forward
 		this.#scene.render()
 	}
 
+	#cancelTimers() {
+		this.#dieRollTimer.forEach(timer=>clearTimeout(timer))
+		this.#dieRollTimer = []
+	}
+
 	add(options) {
+		const generation = this.#generation
+		const onError = (error) => {
+			if(generation === this.#generation) this.#failRoll(options.rollId, error)
+		}
 		// loadDie allows you to specify sides(dieType) and theme and returns the options you passed in
 		Dice.loadDie(options, this.#scene).then(resp => {
+			if(generation !== this.#generation) return
 			// space out adding the dice so they don't lump together too much
 			this.#dieRollTimer.push(setTimeout(() => {
-				this.#add(resp)
+				this.#add(resp).catch(onError)
 			}, this.#count++ * this.config.delay))
-		})
+		}).catch(onError)
+	}
+
+	#failRoll(rollId, error) {
+		this.onRollError({rollId, message: error?.message || String(error)})
 	}
 
 	addNonDie(die){
@@ -233,15 +255,16 @@ class WorldOnscreen {
 		this.#dieCache[id] = newDie
 		
 		// double timeout to ensure any real dice have a chance to queue up and rollResults isn't triggered right away
-		setTimeout(()=>{
+		this.#dieRollTimer.push(setTimeout(()=>{
 			this.#dieRollTimer.push(setTimeout(() => {
 				this.handleAsleep(newDie)
 			}, this.#count++ * this.config.delay))
-		}, 10)
+		}, 10))
 	}
 
 	// add a die to the scene
 	async #add(options) {
+		const generation = this.#generation
 		if(this.#engine.activeRenderLoops.length === 0) {
 			this.render(options.newStartPoint)
 		}
@@ -274,12 +297,11 @@ class WorldOnscreen {
 		// for d100's we need to add an additional d10 and pair it up with the d100 just created
 		if(options.sides === 100 && options.data !== 'single') {
 			// assign the new die to a property on the d100 - spread the options in order to pass a matching theme
-			newDie.d10Instance = await Dice.loadDie({...diceOptions, dieType: 'd10', sides: 10, id: newDie.id + 10000}, this.#scene).then( response =>  {
-				const d10Instance = new Dice(response, this.#scene)
-				// identify the parent of this d10 so we can calculate the roll result later
-				d10Instance.dieParent = newDie
-				return d10Instance
-			})
+			const d10Options = await Dice.loadDie({...diceOptions, dieType: 'd10', sides: 10, id: newDie.id + 10000}, this.#scene)
+			if(generation !== this.#generation) return newDie
+			newDie.d10Instance = new Dice(d10Options, this.#scene)
+			// identify the parent of this d10 so we can calculate the roll result later
+			newDie.d10Instance.dieParent = newDie
 			// add the d10 to the cache and ask the physics worker for a collider
 			this.#dieCache[`${newDie.d10Instance.id}`] = newDie.d10Instance
 			this.#physicsWorkerPort.postMessage({
@@ -300,124 +322,112 @@ class WorldOnscreen {
 	}
 	
 	remove(data) {
-	// TODO: test this with exploding dice
-	const dieData = this.#dieCache[data.id]
-	
-	// check if this is d100 and remove associated d10 first
-	if(dieData.hasOwnProperty('d10Instance')){
-		// remove die
-		if(this.#dieCache[dieData.d10Instance.id].mesh){
-			this.#dieCache[dieData.d10Instance.id].mesh.dispose()
+		const die = this.#dieCache[data.id]
 
-			// remove d10 physics body just for d100 items
-			this.#physicsWorkerPort.postMessage({
-				action: "removeDie",
-				id: dieData.d10Instance.id
-			})
+		if(die) {
+			this.#removeFromCache(die)
+			// the second die of a d100 is only known here, so its physics body has to be removed from here
+			if(die.d10Instance){
+				this.#removeFromCache(die.d10Instance)
+				this.#physicsWorkerPort.postMessage({
+					action: "removeDie",
+					id: die.d10Instance.id
+				})
+			}
 		}
-		// delete entry
-		delete this.#dieCache[dieData.d10Instance.id]
-		// decrement count
-		this.#sleeperCount--
+
+		// step the animation forward
+		this.#scene.render()
+
+		this.onDieRemoved(data.rollId)
 	}
 
-	// remove die
-	if(this.#dieCache[data.id].mesh){
-		this.#dieCache[data.id].mesh.dispose()
+	#removeFromCache(die) {
+		die.mesh?.dispose()
+		delete this.#dieCache[die.id]
+		// dice that are still rolling have not been counted yet
+		if(die.asleep) {
+			this.#sleeperCount--
+		}
 	}
-	// delete entry
-	delete this.#dieCache[data.id]
-	// decrement count
-	this.#sleeperCount--
-
-	// step the animation forward
-	this.#scene.render()
-
-	this.onDieRemoved(data.rollId)
-}
 	
 	updatesFromPhysics(buffer) {
+		if(this.#disposed) return
 		this.diceBufferView = new Float32Array(buffer)
-		let bufferIndex = 1
 
 		// loop will be based on diceBufferView[0] value which is the bodies length in physics.worker
-	for (let i = 0, len = this.diceBufferView[0]; i < len; i++) {
-		if(!Object.keys(this.#dieCache).length){
-			continue
-		}
-		const die = this.#dieCache[`${this.diceBufferView[bufferIndex]}`]
-		if(!die) {
-			console.log("Error: die not available in scene to animate")
-			break
-		}
-		// if the first position index is -1 then this die has been flagged as asleep
-		if(this.diceBufferView[bufferIndex + 1] === -1) {
-			this.handleAsleep(die)
-		} else {
-			const px = this.diceBufferView[bufferIndex + 1]
-			const py = this.diceBufferView[bufferIndex + 2]
-			const pz = this.diceBufferView[bufferIndex + 3]
-			const qx = this.diceBufferView[bufferIndex + 4]
-			const qy = this.diceBufferView[bufferIndex + 5]
-			const qz = this.diceBufferView[bufferIndex + 6]
-			const qw = this.diceBufferView[bufferIndex + 7]
+		for (let i = 0, len = this.diceBufferView[0]; i < len; i++) {
+			const bufferIndex = i * 8 + 1
+			const die = this.#dieCache[`${this.diceBufferView[bufferIndex]}`]
+			// the die was removed while this update was on its way
+			if(!die) {
+				continue
+			}
+			// if the first position index is -1 then this die has been flagged as asleep
+			if(this.diceBufferView[bufferIndex + 1] === -1) {
+				this.handleAsleep(die)
+			} else {
+				const px = this.diceBufferView[bufferIndex + 1]
+				const py = this.diceBufferView[bufferIndex + 2]
+				const pz = this.diceBufferView[bufferIndex + 3]
+				const qx = this.diceBufferView[bufferIndex + 4]
+				const qy = this.diceBufferView[bufferIndex + 5]
+				const qz = this.diceBufferView[bufferIndex + 6]
+				const qw = this.diceBufferView[bufferIndex + 7]
 
-			die.mesh.position.set(px, py, pz)
-			die.mesh.rotationQuaternion.set(qx, qy, qz, qw)
+				die.mesh.position.set(px, py, pz)
+				die.mesh.rotationQuaternion.set(qx, qy, qz, qw)
+			}
 		}
 
-		bufferIndex = bufferIndex + 8
-	}
-
-	// transfer the buffer back to physics worker
-	requestAnimationFrame(()=>{
-		this.#physicsWorkerPort.postMessage({
-			action: "stepSimulation",
-			diceBuffer: this.diceBufferView.buffer
-		}, [this.diceBufferView.buffer])
-	})
+		// transfer the buffer back to physics worker
+		requestAnimationFrame(()=>{
+			if(this.#disposed) return
+			this.#physicsWorkerPort.postMessage({
+				action: "stepSimulation",
+				diceBuffer: this.diceBufferView.buffer
+			}, [this.diceBufferView.buffer])
+		})
 	}
 	
 	// handle the position updates from the physics worker. It's a simple flat array of numbers for quick and easy transfer
-	async handleAsleep(die){
+	handleAsleep(die){
 		// mark this die as asleep
 		die.asleep = true
-	
-		// get the roll result for this die
-		await Dice.getRollResult(die, this.#scene)
-	
-		if(die.d10Instance || die.dieParent) {
+		// add to the sleeper count
+		this.#sleeperCount++
+
+		const d100 = die.d10Instance ? die : die.dieParent
+
+		try {
+			// get the roll result for this die
+			Dice.getRollResult(die, this.#scene)
+		} catch (error) {
+			this.#failRoll((d100 || die).config.rollId, error)
+			return
+		}
+
+		if(d100) {
 			// if one of the pair is asleep and the other isn't then it falls through without getting the roll result
 			// otherwise both dice in the d100 are asleep and ready to calc their roll result
-			if(die?.d10Instance?.asleep || die?.dieParent?.asleep) {
-				const d100 = die.config.sides === 100 ? die : die.dieParent
-				const d10 = die.config.sides === 10 ? die : die.d10Instance
-				if(d100.rawValue){
-					// this die is being processed again for some reason, probably a physics ineration that woke it before it was immobilized
-					d100.value = d100.rawValue
-				}
-				// save the original value
-				d100.rawValue = d100.value
-
-				d100.value = d100.value + d10.value
-	
+			if(d100.asleep && d100.d10Instance.asleep) {
+				d100.value = combineD100(d100.value, d100.d10Instance.value)
 				this.onRollResult({
 					rollId: d100.config.rollId,
 					value : d100.value
 				})
 			}
-		} else {
-			// turn 0's on a d10 into a 10
-			if(die.config.sides === 10 && die.value === 0) {
-				die.value = 10
-			}
-			this.onRollResult({
-				rollId: die.config.rollId,
-				value: die.value
-			})
+			return
 		}
-		// add to the sleeper count
-		this.#sleeperCount++
+
+		// turn 0's on a d10 into a 10
+		if(die.config.sides === 10 && die.value === 0) {
+			die.value = 10
+		}
+		this.onRollResult({
+			rollId: die.config.rollId,
+			value: die.value
+		})
 	}
 	
 	resize(options) {
@@ -426,6 +436,20 @@ class WorldOnscreen {
 		const height = this.#canvas.height = options.height
 		this.#container.create({aspect: width / height})
 		this.#engine.resize()
+		// resizing erases the canvas and the render loop does not run while all dice are asleep
+		this.#scene.render()
+	}
+
+	dispose() {
+		if(this.#disposed) return
+		this.#disposed = true
+		this.#generation++
+		this.#cancelTimers()
+		this.#dieCache = {}
+		this.#physicsWorkerPort?.close()
+		this.#engine?.stopRenderLoop()
+		this.#scene?.dispose()
+		this.#engine?.dispose()
 	}
 }
 
