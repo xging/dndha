@@ -293,6 +293,7 @@ class WorldOnscreen {
 				scale: this.config.scale,
 				id: newDie.id,
 				newStartPoint: options.newStartPoint,
+				throwVector: options.throwVector,
 				theme: options.theme,
 				meshName: options.meshName,
 			}

@@ -11,6 +11,8 @@ export type DiceSoundPlayer = {
   playRollStart: (profile: RollSoundProfile) => void
   // Short tap when one die comes to rest.
   playDieSettled: (profile: { surface: TableField }) => void
+  // Physics-driven impact sound scaled by collision force (rate-limited).
+  playDieCollision?: (profile: { force: number; surface: TableField }) => void
   // Short rattle cluster while shaking dice in a virtual cup.
   playCupRattle?: (profile: { diceCount: number; intensity: number }) => void
   isEnabled: () => boolean
@@ -194,6 +196,20 @@ export function createWebAudioDiceSound(initialEnabled = true): DiceSoundPlayer 
         scheduleImpact(ctx, ctx.currentTime, 0.2, acoustics)
       })
     },
+
+    playDieCollision: (() => {
+      let lastCollisionAt = 0
+      return ({ force, surface }: { force: number; surface: TableField }): void => {
+        const now = Date.now()
+        if (now - lastCollisionAt < 35) return
+        lastCollisionAt = now
+        const acoustics = SURFACE_ACOUSTICS[surface]
+        const gain = Math.min(0.55, Math.max(0.06, force * 0.045))
+        withRunningContext((ctx) => {
+          scheduleImpact(ctx, ctx.currentTime, gain, acoustics)
+        })
+      }
+    })(),
 
     playCupRattle({ diceCount, intensity }: { diceCount: number; intensity: number }): void {
       const acoustics = SURFACE_ACOUSTICS.wood

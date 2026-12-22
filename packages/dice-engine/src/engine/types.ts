@@ -53,6 +53,7 @@ export type FacadeToPhysicsMessage =
 	| { action: 'init'; width: number; height: number; options: Record<string, unknown> }
 	| { action: 'resize'; width: number; height: number }
 	| { action: 'updateConfig'; options: Record<string, unknown> }
+	| { action: 'setGravity'; x: number; y: number; z: number }
 	| { action: 'clearDice' }
 	| { action: 'removeDie'; id: string | number }
 	| { action: 'connect' }

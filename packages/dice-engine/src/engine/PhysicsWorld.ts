@@ -61,6 +61,10 @@ export class PhysicsWorld {
 		this.#worker.postMessage({ action: 'updateConfig', options })
 	}
 
+	setGravity(x: number, y: number, z: number): void {
+		this.#worker.postMessage({ action: 'setGravity', x, y, z })
+	}
+
 	clearDice(): void {
 		this.#worker.postMessage({ action: 'clearDice' })
 	}

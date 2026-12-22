@@ -88,6 +88,9 @@ self.onmessage = (e) => {
 		case "updateConfig":
 			updateConfig(e.data.options)
 			break
+		case "setGravity":
+			physicsWorld?.setGravity(setVector3(e.data.x, e.data.y, e.data.z))
+			break
     case "connect":
       worldWorkerPort = e.ports[0]
       worldWorkerPort.onmessage = (e) => {
@@ -107,7 +110,7 @@ self.onmessage = (e) => {
 							setStartPosition()
 						}
             const newDie = addDie(e.data.options)
-						rollDie(newDie)
+						rollDie(newDie, e.data.options.throwVector)
             break;
           case "rollDie":
 						// TODO: this won't work, need a die object
@@ -477,14 +480,24 @@ const addDie = (options) => {
 	// rollDie(newDie)
 }
 
-const rollDie = (die) => {
-
-	// lerp picks a random number between two values
-	die.setLinearVelocity(setVector3(
-		lerp(-startPosition[0] * .5, -startPosition[0] * config.throwForce, Math.random()),
-		lerp(-startPosition[1], -startPosition[1] * 2, Math.random()), // limit the y force to 2
-		lerp(-startPosition[2] * .5, -startPosition[2] * config.throwForce, Math.random()),
-	))
+const rollDie = (die, throwVector) => {
+	if (throwVector && Number.isFinite(throwVector.x) && Number.isFinite(throwVector.z)) {
+		const speed = config.throwForce * 4.5
+		const jitterX = lerp(-1.5, 1.5, Math.random())
+		const jitterZ = lerp(-1.5, 1.5, Math.random())
+		die.setLinearVelocity(setVector3(
+			throwVector.x * speed + jitterX,
+			lerp(-startPosition[1], -startPosition[1] * 1.6, Math.random()),
+			throwVector.z * speed + jitterZ,
+		))
+	} else {
+		// lerp picks a random number between two values
+		die.setLinearVelocity(setVector3(
+			lerp(-startPosition[0] * .5, -startPosition[0] * config.throwForce, Math.random()),
+			lerp(-startPosition[1], -startPosition[1] * 2, Math.random()), // limit the y force to 2
+			lerp(-startPosition[2] * .5, -startPosition[2] * config.throwForce, Math.random()),
+		))
+	}
 
 	const flippy = Math.random() > .5 ? 1 : -1 // random positive or negative number
 	const spinny = lerp(config.spinForce * .5, config.spinForce, Math.random())
@@ -611,7 +624,7 @@ const stepFixed = (newlySlept) => {
 							}
 						}
 						
-        if (totalForce > 0) {
+        if (totalForce > 0.8) {
             // Send the collision data to the main thread
             self.postMessage({
                 action: "collision",
