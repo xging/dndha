@@ -52,6 +52,9 @@ class ThemeLoader {
     if(matParams.specularTexture){
       diceMaterial.specularTexture = await this.getTexture('specular', options)
     }
+    if(matParams.specularPower && matParams.specularPower > 1){
+      diceMaterial.specularPower = matParams.specularPower
+    }
 
     diceMaterial.allowShaderHotSwapping = false
 
@@ -89,6 +92,9 @@ class ThemeLoader {
     }
     if(matParams.specularTexture){
       diceMatLight.specularTexture = await this.getTexture('specular', options)
+    }
+    if(matParams.specularPower && matParams.specularPower > 1){
+      diceMatLight.specularPower = matParams.specularPower
     }
   
     diceMatLight.allowShaderHotSwapping = false
@@ -142,9 +148,6 @@ class ThemeLoader {
           break;
         case "specular":    
             texture = await this.importTextureAsync(`${basePath}/${matParams[textureKey]}`, theme)
-            if(matParams.specularPower){
-              texture.specularPower = matParams.specularPower
-            }
           break;
       
         default:
@@ -165,7 +168,10 @@ class ThemeLoader {
           undefined, // noMipmapOrOptions?: boolean | ITextureCreationOptions
           true, // invertY?: boolean
           undefined, // samplingMode?: number
-          () => resolve(texture), // onLoad?: Nullable<() => void>
+          () => {
+            texture.anisotropicFilteringLevel = 8
+            resolve(texture)
+          }, // onLoad?: Nullable<() => void>
           () => reject(`Unable to load texture '${fileName[2]}' for theme: '${theme}'. Check that your assetPath is configured correctly and that the files exist at path: '${fileName[1]}'`) // onError?: Nullable<(message?: string
         )
     }).catch(error => console.error(error))

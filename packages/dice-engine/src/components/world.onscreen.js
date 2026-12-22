@@ -127,8 +127,11 @@ class WorldOnscreen {
 			this.#lights.directional.shadowGenerator.darkness = this.config.shadowTransparency
 		}
 		if(prevConfig.lightIntensity !== this.config.lightIntensity) {
-			this.#lights.directional.intensity = .65 * this.config.lightIntensity
-			this.#lights.hemispheric.intensity = .4 * this.config.lightIntensity
+			this.#lights.directional.intensity = 0.78 * this.config.lightIntensity
+			this.#lights.hemispheric.intensity = 0.45 * this.config.lightIntensity
+			if(this.#lights.rim) {
+				this.#lights.rim.intensity = 0.22 * this.config.lightIntensity
+			}
 		}
 	}
 
