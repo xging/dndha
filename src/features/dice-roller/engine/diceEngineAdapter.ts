@@ -1,9 +1,11 @@
 import type { DiceEngineRollObject, DiceRollResult } from '../domain/roll'
 import type {
+  DiceCollisionEvent,
   DiceEngineAdapter,
   DiceEngineDieResult,
   DiceEngineInstance,
   DiceThemeName,
+  DiceThrowVector,
 } from './diceEngineTypes'
 
 export const DICE_ASSET_PATH = '/assets/dice-box/'
@@ -61,11 +63,19 @@ export function createDiceEngineAdapter({
   let appliedScale: number | null = null
   let appliedTheme: DiceThemeName = 'default'
   const dieSettledListeners = new Set<(die: DiceEngineDieResult) => void>()
+  const collisionListeners = new Set<(event: DiceCollisionEvent) => void>()
 
   const onDieSettled = (listener: (die: DiceEngineDieResult) => void): (() => void) => {
     dieSettledListeners.add(listener)
     return () => {
       dieSettledListeners.delete(listener)
+    }
+  }
+
+  const onCollision = (listener: (event: DiceCollisionEvent) => void): (() => void) => {
+    collisionListeners.add(listener)
+    return () => {
+      collisionListeners.delete(listener)
     }
   }
 
@@ -85,6 +95,10 @@ export function createDiceEngineAdapter({
       engine.onRollComplete = noop
       engine.onDieComplete = (die) => {
         dieSettledListeners.forEach((listener) => listener(die))
+      }
+      engine.onCollision = (body0Id, body1Id, force) => {
+        const event: DiceCollisionEvent = { body0Id, body1Id, force }
+        collisionListeners.forEach((listener) => listener(event))
       }
       await engine.init()
     })()
@@ -141,7 +155,10 @@ export function createDiceEngineAdapter({
     }
   }
 
-  const roll = async (notation: DiceEngineRollObject[]): Promise<DiceRollResult[]> => {
+  const roll = async (
+    notation: DiceEngineRollObject[],
+    options?: { throwVector?: DiceThrowVector },
+  ): Promise<DiceRollResult[]> => {
     if (disposed) throw new Error('Dice Engine has been destroyed')
     if (isRolling) throw new DiceEngineBusyError()
     isRolling = true
@@ -155,7 +172,9 @@ export function createDiceEngineAdapter({
 
     clear()
     try {
-      const dieResults = await engine.roll(notation)
+      const dieResults = options?.throwVector
+        ? await engine.roll(notation, { throwVector: options.throwVector })
+        : await engine.roll(notation)
       return dieResults.map((die) => ({
         type: `d${die.sides}` as DiceRollResult['type'],
         value: die.value,
@@ -163,6 +182,11 @@ export function createDiceEngineAdapter({
     } finally {
       isRolling = false
     }
+  }
+
+  const setGravity = (x: number, y: number, z: number): void => {
+    if (disposed) return
+    engine?.setGravity?.(x, y, z)
   }
 
   const resize = (): void => {
@@ -175,9 +199,11 @@ export function createDiceEngineAdapter({
     disposed = true
     clear()
     dieSettledListeners.clear()
+    collisionListeners.clear()
     if (engine) {
       engine.onRollComplete = noop
       engine.onDieComplete = noop
+      engine.onCollision = noop
       engine.dispose?.()
     }
     container.querySelectorAll('canvas').forEach((canvas) => canvas.remove())
@@ -185,5 +211,5 @@ export function createDiceEngineAdapter({
     initialization = null
   }
 
-  return { initialize, setScale, setTheme, roll, clear, resize, dispose, onDieSettled }
+  return { initialize, setScale, setTheme, roll, setGravity, clear, resize, dispose, onDieSettled, onCollision }
 }

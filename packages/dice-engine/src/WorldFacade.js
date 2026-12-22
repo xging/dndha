@@ -356,6 +356,12 @@ class WorldFacade {
 		return this
 	}
 
+	setGravity(x, y, z) {
+		if(this.#disposed) return this
+		this.#DicePhysics?.setGravity(x, y, z)
+		return this
+	}
+
 	clear() {
 		if(this.#disposed) return this
 		this.#rejectPendingRolls(new RollCancelledError('Roll was cancelled because the dice were cleared'))
@@ -409,14 +415,14 @@ class WorldFacade {
 	}
 
 	// TODO: pass data with roll - such as roll name. Passed back at the end in the results
-	roll(notation, {theme = this.config.theme, themeColor = this.config.themeColor, newStartPoint = true} = {}) {
+	roll(notation, {theme = this.config.theme, themeColor = this.config.themeColor, newStartPoint = true, throwVector} = {}) {
 		// note: to add to a roll on screen use .add method
 		// reset the offscreen worker and physics worker with each new roll
 		this.clear()
-		return this.add(notation, {theme, themeColor, newStartPoint})
+		return this.add(notation, {theme, themeColor, newStartPoint, throwVector})
 	}
 
-  add(notation, {theme = this.config.theme, themeColor = this.config.themeColor, newStartPoint = true} = {}) {
+  add(notation, {theme = this.config.theme, themeColor = this.config.themeColor, newStartPoint = true, throwVector} = {}) {
 
 		const collectionId = this.#collectionIndex++
 
@@ -425,7 +431,8 @@ class WorldFacade {
 			notation,
 			theme,
 			themeColor,
-			newStartPoint
+			newStartPoint,
+			throwVector
 		})
 
 		this.#makeRoll(notation, collection).catch(collection.reject)
@@ -595,6 +602,7 @@ class WorldFacade {
 					this.#DiceWorld.add({
 						...roll,
 						newStartPoint,
+						throwVector: collection.throwVector,
 						theme: extendedTheme?.systemName || theme,
 						meshName: extendedTheme?.meshName || meshName,
 						colorSuffix

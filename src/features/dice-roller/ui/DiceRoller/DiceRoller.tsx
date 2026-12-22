@@ -112,13 +112,19 @@ export function DiceRoller({
 
   const tableField = preferences.tableField
 
-  // Each die that comes to rest produces a short tap, using the currently selected surface.
+  // Each die that comes to rest produces a short tap, and physics impacts play collision sounds.
   useEffect(() => {
     const adapter = adapterRef.current
-    const unsubscribe = adapter?.onDieSettled?.(() => {
+    const unsubscribeSettled = adapter?.onDieSettled?.(() => {
       soundPlayer.playDieSettled({ surface: tableField })
     })
-    return () => unsubscribe?.()
+    const unsubscribeCollision = adapter?.onCollision?.(({ force }) => {
+      soundPlayer.playDieCollision?.({ force, surface: tableField })
+    })
+    return () => {
+      unsubscribeSettled?.()
+      unsubscribeCollision?.()
+    }
   }, [adapterRef, injectedAdapter, soundPlayer, tableField])
 
   const canChangeSelection =
@@ -126,7 +132,7 @@ export function DiceRoller({
     && !isPreparingRoll
     && pendingTheme === null
 
-  const runRoll = async (adapter: DiceEngineAdapter) => {
+  const runRoll = async (adapter: DiceEngineAdapter, throwVector?: { x: number; z: number }) => {
     setIsPreparingRoll(false)
     setResultReveal('hidden')
     dispatch({ type: 'rolling' })
@@ -137,7 +143,9 @@ export function DiceRoller({
       if (!arena) throw new Error('Dice Arena is unavailable')
       const { width, height } = arena.getBoundingClientRect()
       await adapter.setScale(getDiceBoxScale({ width, height }, selectedCount))
-      const results = await adapter.roll(selectionToEngineRollObjects(state.selection))
+      const results = throwVector
+        ? await adapter.roll(selectionToEngineRollObjects(state.selection), { throwVector })
+        : await adapter.roll(selectionToEngineRollObjects(state.selection))
       const rollTotal = calculateTotal(results)
       const nextHistory = historyStorage.append({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -166,9 +174,12 @@ export function DiceRoller({
     }
   }
 
-  const handleRoll = () => {
+  const handleRoll = (throwVector?: { x: number; z: number }) => {
     const adapter = adapterRef.current
     if (!canChangeSelection || selectedCount === 0 || !adapter || rollPendingRef.current || isHistoryOpen) return
+    const vector = throwVector && typeof throwVector.x === 'number' && typeof throwVector.z === 'number'
+      ? throwVector
+      : undefined
 
     // Unlock Web Audio synchronously inside the click gesture before any setTimeout.
     soundPlayer.unlock?.()
@@ -187,12 +198,12 @@ export function DiceRoller({
       setIsPreparingRoll(true)
       rollStartTimerRef.current = setTimeout(() => {
         rollStartTimerRef.current = null
-        void runRoll(adapter)
+        void runRoll(adapter, vector)
       }, RESULT_DISMISS_DELAY)
       return
     }
 
-    void runRoll(adapter)
+    void runRoll(adapter, vector)
   }
 
   const handleClear = () => {
@@ -377,6 +388,7 @@ export function DiceRoller({
         arenaRef={arenaRef}
         field={preferences.tableField}
         errorMessage={state.rollState === 'Error' ? state.errorMessage : null}
+        onSwipeRoll={(vector) => handleRoll(vector)}
       >
         <ResultOverlay
           total={total}

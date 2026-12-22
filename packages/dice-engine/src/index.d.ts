@@ -26,14 +26,28 @@ export type DiceBoxDieResult = {
   [key: string]: unknown
 }
 
+export type DiceThrowVector = {
+  x: number
+  z: number
+}
+
+export type DiceRollOptions = {
+  theme?: string
+  themeColor?: string
+  newStartPoint?: boolean
+  throwVector?: DiceThrowVector
+}
+
 export default class DiceBox {
   onRollComplete?: (results: unknown) => void
   onDieComplete?: (die: DiceBoxDieResult) => void
+  onCollision?: (body0Id: unknown, body1Id: unknown, force: number) => void
   constructor(config?: DiceBoxConfig)
   init(): Promise<void>
-  roll(notation: unknown): Promise<DiceBoxDieResult[]>
+  roll(notation: unknown, options?: DiceRollOptions): Promise<DiceBoxDieResult[]>
   clear(): void
   updateConfig(config: Partial<DiceBoxConfig>): Promise<void>
+  setGravity(x: number, y: number, z: number): this
   /** Fits the world to the current canvas size. */
   resizeWorld(): void
   /** Frees the workers, the WebGL context and the canvas. Pending rolls are rejected with RollCancelledError. */
