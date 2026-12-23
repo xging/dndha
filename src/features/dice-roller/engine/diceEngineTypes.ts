@@ -9,7 +9,7 @@ export type DiceEngineRollGroup = {
   rolls: DiceEngineDieResult[]
 }
 
-export const DICE_THEME_NAMES = ['default', 'rust', 'gemstone', 'diceOfRolling', 'TestSkin', 'TestSkin2'] as const
+export const DICE_THEME_NAMES = ['default', 'rust', 'gemstone', 'diceOfRolling', 'hellforged'] as const
 
 export type DiceThemeName = (typeof DICE_THEME_NAMES)[number]
 

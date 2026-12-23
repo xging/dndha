@@ -6,8 +6,7 @@ const DICE_THEME_LABELS: Record<DiceThemeName, string> = {
   rust: 'Rust',
   gemstone: 'Gemstone',
   diceOfRolling: 'Dice of Rolling',
-  TestSkin: 'TestSkin',
-  TestSkin2: 'TestSkin2',
+  hellforged: 'Hellforged',
 }
 
 export const DICE_THEME_OPTIONS: ReadonlyArray<{ id: DiceThemeName; label: string }> = (
