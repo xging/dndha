@@ -60,7 +60,16 @@ class WorldFacade {
 			throw new Error('Config options should be an object. Config reference: https://fantasticdice.games/docs/usage/config#configuration-options')
 		}
 		// pull out callback functions from options
-		const { onCollision, onBeforeRoll, onDieComplete, onRollComplete, onRemoveComplete, onThemeConfigLoaded, onThemeLoaded, ...boxOptions } = options
+		const {
+			onCollision: _onCollision,
+			onBeforeRoll: _onBeforeRoll,
+			onDieComplete: _onDieComplete,
+			onRollComplete: _onRollComplete,
+			onRemoveComplete: _onRemoveComplete,
+			onThemeConfigLoaded: _onThemeConfigLoaded,
+			onThemeLoaded: _onThemeLoaded,
+			...boxOptions
+		} = options
 
 		// extend defaults with options
 		this.config = {...defaultOptions, ...boxOptions}
@@ -251,11 +260,16 @@ class WorldFacade {
 			// if all rolls are completed then resolve the collection promise - returning dice that were in this collection
 			if(collection.completedRolls == collection.rolls.length) {
 				// pull out roll.collectionId and roll.id? They're meant to be internal values
-				collection.resolve(Object.values(collection.rolls).map(({collectionId, id, meshName, ...rest}) => rest))
+				collection.resolve(Object.values(collection.rolls).map(({
+					collectionId: _collectionId,
+					id: _id,
+					meshName: _meshName,
+					...rest
+				}) => rest))
 			}
 
 			// trigger callback passing individual die result
-			const {collectionId, id, ...returnDie} = die
+			const {collectionId: _collectionId, id: _id, ...returnDie} = die
 			this.onDieComplete(returnDie)
 		}
 		this.#DiceWorld.onRollError = ({rollId, message}) => {
@@ -290,9 +304,15 @@ class WorldFacade {
 
 			// if all rolls are completed then resolve the collection promise - returning dice that were removed
 			if(collection.completedRolls == collection.rolls.length) {
-				collection.resolve(Object.values(collection.rolls).map(({id, ...rest}) => rest))
+				collection.resolve(Object.values(collection.rolls).map(({id: _id, ...rest}) => rest))
 			}
-			const {collectionId, id, removeCollectionId, meshName, ...returnDie} = die
+			const {
+				collectionId: _collectionId,
+				id: _id,
+				removeCollectionId: _removeCollectionId,
+				meshName: _meshName,
+				...returnDie
+			} = die
 			this.onRemoveComplete(returnDie)
 		}
 
@@ -448,7 +468,7 @@ class WorldFacade {
 		const rollArray = Array.isArray(notation) ? notation : [notation]
 
 		// destructure out 'sides', 'theme', 'groupId', 'rollId' - basically just getting rid of value - could do ({value, ...rest}) => rest
-		const cleanNotation = rollArray.map(({value, ...rest}) => rest)
+		const cleanNotation = rollArray.map(({value: _value, ...rest}) => rest)
 
 		if(remove === true){
 			this.remove(cleanNotation, {hide})
@@ -458,7 +478,7 @@ class WorldFacade {
 		return this.add(cleanNotation, {newStartPoint})
 	}
 
-	remove(notation, {hide = false} = {}) {
+	remove(notation, {hide: _hide = false} = {}) {
 		// ensure notation is an array
 		const rollArray = Array.isArray(notation) ? notation : [notation]
 

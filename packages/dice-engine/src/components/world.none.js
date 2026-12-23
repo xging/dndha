@@ -1,6 +1,5 @@
 class WorldNone {
 	config
-	#canvas
 	initialized = false
 	#dieCache = {}
 	#count = 0

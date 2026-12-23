@@ -253,7 +253,7 @@ const loadModels = async ({colliders: modelData, meshName}) => {
 	let has_d10 = false
 
 	// turn our model data into convex hull items for the physics world
-	modelData.forEach((model,i) => {
+	modelData.forEach((model) => {
 		const key = meshName + '_' + model.name
 		colliders[key] = model
 		colliders[key].convexHull = createConvexHull(model)
@@ -340,7 +340,6 @@ const createRigidBody = (collisionShape, params) => {
 			lerp(-1.5, 1.5, Math.random()),
 			-1
 		],
-		scale = [1,1,1],
 		friction = config.friction,
 		restitution = config.restitution
 	} = params
@@ -439,7 +438,7 @@ const removeBoxFromWorld = () => {
 }
 
 const addDie = (options) => {
-	const { sides, id, meshName, scale} = options
+	const { sides, id, meshName} = options
 	const dieType = Number.isInteger(sides) ? `d${sides}` : sides
 	let cType = `${dieType}_collider`
 	const comboKey = `${meshName}_${cType}`

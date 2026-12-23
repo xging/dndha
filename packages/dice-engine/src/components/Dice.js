@@ -112,7 +112,7 @@ class Dice {
   // load all the dice models
   static async loadModels(options, scene) {
     // can we get scene without passing it in?
-    const {meshFilePath, meshName, scale, d4FaceDown = true} = options
+    const {meshFilePath, meshName, d4FaceDown = true} = options
     let has_d100 = false
     let has_d10 = false
 

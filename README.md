@@ -143,10 +143,10 @@ npx @fission-ai/openspec new change <название-изменения>
 
 ## Проверки
 
-Тестовый стек пока не подключен. Для текущей основы доступны production-сборка
-и статический анализ:
+Для проверок доступны тесты на Vitest, production-сборка и статический анализ:
 
 ```sh
+npm test
 npm run build
 npm run lint
 ```

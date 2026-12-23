@@ -118,7 +118,8 @@ export const createNotationArray = (
 		} else {
 			const object = roll as RollNotationObject
 			verifyRollId(object)
-			verifyObject(object) && parsedNotation.push(object as ParsedRollNotation)
+			verifyObject(object)
+			parsedNotation.push(object as ParsedRollNotation)
 		}
 	})
 

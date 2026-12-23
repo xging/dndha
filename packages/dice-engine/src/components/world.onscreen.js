@@ -21,7 +21,6 @@ class WorldOnscreen {
 	#canvas
 	#engine
 	#scene
-	#camera
 	#lights
 	#container
 	#themeLoader
@@ -52,7 +51,7 @@ class WorldOnscreen {
 		// setup babylonJS scene
 		this.#engine  = createEngine(this.#canvas )
 		this.#scene = createScene({engine:this.#engine })
-		this.#camera  = createCamera({engine:this.#engine, scene: this.#scene})
+		createCamera({engine:this.#engine, scene: this.#scene})
 		this.#lights  = createLights({
 			enableShadows: this.config.enableShadows,
 			shadowTransparency: this.config.shadowTransparency,
@@ -114,7 +113,7 @@ class WorldOnscreen {
 		if(prevConfig.scale !== this.config.scale) {
 			Object.values(this.#dieCache).forEach(({mesh}) => {
 				if(mesh){
-					const {x = 1,y = 1,z = 1} = mesh?.metadata?.baseScale
+					const {x = 1,y = 1,z = 1} = mesh?.metadata?.baseScale ?? {}
 					mesh.scaling = new Vector3(
 						this.config.scale * x,
 						this.config.scale * y,
