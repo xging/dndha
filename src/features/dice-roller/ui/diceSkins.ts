@@ -19,13 +19,16 @@ export const DICE_THEME_OPTIONS: ReadonlyArray<{ id: DiceThemeName; label: strin
   return label ? [{ id, label }] : []
 })
 
-export const TABLE_FIELDS = ['plain', 'felt', 'wood'] as const
+export const TABLE_FIELDS = ['plain', 'felt', 'wood', 'lava', 'dragon-lair', 'wilderness'] as const
 export type TableField = (typeof TABLE_FIELDS)[number]
 
 export const TABLE_FIELD_OPTIONS: ReadonlyArray<{ id: TableField; label: string }> = [
   { id: 'plain', label: 'Plain' },
   { id: 'felt', label: 'Felt' },
   { id: 'wood', label: 'Wood' },
+  { id: 'lava', label: 'Lava' },
+  { id: 'dragon-lair', label: "Dragon's Lair" },
+  { id: 'wilderness', label: 'Wilderness' },
 ]
 
 export const DEFAULT_DICE_THEME: DiceThemeName = 'default'

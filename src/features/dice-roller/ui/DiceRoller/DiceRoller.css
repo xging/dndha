@@ -88,18 +88,61 @@
 }
 
 .dice-arena-field-wood {
-  background: repeating-linear-gradient(
-    90deg,
-    #3a2615 0 22px,
-    #32200f 22px 26px,
-    #44301b 26px 58px,
-    #2f1f0f 58px 61px
-  );
+  background-color: #382015;
+  background-image: url('/assets/dice-fields/wood.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.dice-arena-field-lava {
+  background-color: #160b1d;
+  background-image: url('/assets/dice-fields/lava.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.dice-arena-field-dragon-lair {
+  background-color: #1b100d;
+  background-image: url('/assets/dice-fields/dragon-lair.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.dice-arena-field-wilderness {
+  background-color: #3b3521;
+  background-image: url('/assets/dice-fields/wilderness.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+@media (orientation: portrait), (max-width: 768px) {
+  .dice-arena-field-wood {
+    background-image: url('/assets/dice-fields/wood-mobile.png');
+  }
+
+  .dice-arena-field-lava {
+    background-image: url('/assets/dice-fields/lava-mobile.png');
+  }
+
+  .dice-arena-field-dragon-lair {
+    background-image: url('/assets/dice-fields/dragon-lair-mobile.png');
+  }
+
+  .dice-arena-field-wilderness {
+    background-image: url('/assets/dice-fields/wilderness-mobile.png');
+  }
 }
 
 .dice-arena.dice-arena-field-plain,
 .dice-arena.dice-arena-field-felt,
-.dice-arena.dice-arena-field-wood {
+.dice-arena.dice-arena-field-wood,
+.dice-arena.dice-arena-field-lava,
+.dice-arena.dice-arena-field-dragon-lair,
+.dice-arena.dice-arena-field-wilderness {
   background: transparent;
 }
 

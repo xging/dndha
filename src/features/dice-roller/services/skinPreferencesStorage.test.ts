@@ -24,7 +24,7 @@ describe('cookieSkinStorage', () => {
     const storage = createCookieSkinStorage(TEST_COOKIE)
     const prefs = {
       diceTheme: 'rust' as const,
-      tableField: 'felt' as const,
+      tableField: 'wilderness' as const,
       uiSkin: 'skin-2' as const,
       soundEnabled: false,
       shakeEnabled: true,
@@ -42,7 +42,7 @@ describe('cookieSkinStorage', () => {
     document.cookie = `${TEST_COOKIE}=${encodeURIComponent(
       JSON.stringify({
         diceTheme: 'nonexistent',
-        tableField: 'lava',
+        tableField: 'not-a-field',
         uiSkin: 'retro',
         soundEnabled: 'yes',
       }),
