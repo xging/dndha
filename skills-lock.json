@@ -7,6 +7,13 @@
       "source": "vercel-labs/skills",
       "sourceType": "github"
     },
+    "front-ui-skills": {
+      "commit": "c947b2274c41d4f855f5115f679e1000c84518b0",
+      "computedHash": "9aa03547b1b0104920e2f4626f0db664f7c56ba320050914fe302efa9bb36b1a",
+      "skillPath": "skills/front/SKILL.md",
+      "source": "ihlamury/design-skills",
+      "sourceType": "github"
+    },
     "frontend-design": {
       "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
       "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
