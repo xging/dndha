@@ -289,14 +289,13 @@ describe('DiceRoller UI', () => {
       render(<DiceRoller adapter={adapter} />)
       await openSkins()
 
-      expect(screen.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'true')
-      fireEvent.click(screen.getByRole('button', { name: 'Rust' }))
+      const diceSelect = screen.getByRole('combobox', { name: 'Dice' })
+      expect(diceSelect).toHaveValue('default')
+      fireEvent.change(diceSelect, { target: { value: 'rust' } })
 
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: 'Rust' })).toHaveAttribute('aria-pressed', 'true')
-      })
+      await waitFor(() => expect(diceSelect).toHaveValue('rust'))
       expect(adapter.setTheme).toHaveBeenCalledWith('rust')
-      expect(screen.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('combobox', { name: 'Dice' })).toHaveValue('rust')
     })
 
     it('blocks Roll Dice while the new theme loads and re-enables it afterwards', async () => {
@@ -309,8 +308,8 @@ describe('DiceRoller UI', () => {
       await openSkins()
       fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))
 
-      fireEvent.click(screen.getByRole('button', { name: 'Gemstone' }))
-      expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled()
+      fireEvent.change(screen.getByRole('combobox', { name: 'Dice' }), { target: { value: 'gemstone' } })
+      expect(screen.getByRole('combobox', { name: 'Dice' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeDisabled()
 
       finishTheme?.()
@@ -324,11 +323,11 @@ describe('DiceRoller UI', () => {
       await openSkins()
       fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))
 
-      fireEvent.click(screen.getByRole('button', { name: 'Rust' }))
+      fireEvent.change(screen.getByRole('combobox', { name: 'Dice' }), { target: { value: 'rust' } })
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Dice theme "rust" is unavailable')
-      expect(screen.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('button', { name: 'Rust' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('combobox', { name: 'Dice' })).toHaveValue('default')
+      expect(screen.getByRole('combobox', { name: 'Dice' })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeEnabled()
     })
 
@@ -340,10 +339,10 @@ describe('DiceRoller UI', () => {
       const arena = document.getElementById('dice-arena')
       expect(arena).toHaveClass('dice-arena-field-plain')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Felt' }))
+      fireEvent.change(screen.getByRole('combobox', { name: 'Table' }), { target: { value: 'felt' } })
       expect(arena).toHaveClass('dice-arena-field-felt')
       expect(arena).not.toHaveClass('dice-arena-field-plain')
-      expect(screen.getByRole('button', { name: 'Felt' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('combobox', { name: 'Table' })).toHaveValue('felt')
       expect(adapter.setTheme).not.toHaveBeenCalled()
     })
 
@@ -415,14 +414,12 @@ describe('UI skins', () => {
     ] as const
 
     const root = screen.getByRole('main', { name: 'Dice Roller' })
+    const uiSelect = screen.getByRole('combobox', { name: 'UI' })
     for (const theme of themes) {
-      fireEvent.click(screen.getByRole('button', { name: theme.label }))
+      fireEvent.change(uiSelect, { target: { value: theme.id } })
       expect(root).toHaveClass(`dice-roller--${theme.id}`)
       expect(root.style.getPropertyValue('--dice-accent')).toBe(theme.accent)
-      expect(screen.getByRole('button', { name: theme.label })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      )
+      expect(uiSelect).toHaveValue(theme.id)
     }
 
     expect(adapter.setTheme).not.toHaveBeenCalled()
@@ -451,8 +448,8 @@ describe('UI skins', () => {
   it('persists skin preferences in cookies across remounts', async () => {
     const first = render(<DiceRoller adapter={createAdapter()} />)
     await openSkinPanel()
-    fireEvent.click(screen.getByRole('button', { name: 'Felt' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Skin 3' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Table' }), { target: { value: 'felt' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'UI' }), { target: { value: 'skin-3' } })
     first.unmount()
 
     const adapter = createAdapter()
@@ -519,7 +516,7 @@ describe('UI skins', () => {
     render(<DiceRoller adapter={adapter} soundPlayer={soundPlayer} />)
     await openSkinPanel()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sound off' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sound on' }))
     expect(soundPlayer.setEnabled).toHaveBeenCalledWith(false)
 
     fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))

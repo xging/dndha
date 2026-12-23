@@ -483,38 +483,89 @@
   margin-top: 0;
 }
 
-.dice-skins-options {
+.dice-skins-select-row,
+.dice-skins-toggle-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: minmax(92px, 0.7fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--dice-text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.dice-skins-option {
-  min-height: 34px;
-  padding: 0 10px;
+.dice-skins-select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 36px 0 11px;
   border: 1px solid var(--dice-line);
   border-radius: var(--dice-radius-sm);
   background: var(--dice-surface-elevated);
   color: var(--dice-text);
+  color-scheme: dark;
+  accent-color: var(--dice-accent);
   font: inherit;
-  font-size: 13px;
   cursor: pointer;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
-.dice-skins-option:hover:not(:disabled) {
-  border-color: var(--dice-accent);
+.dice-roller--skin-5 .dice-skins-select {
+  color-scheme: light;
 }
 
-.dice-skins-option[aria-pressed='true'] {
-  border-color: var(--dice-accent);
+.dice-skins-select option {
+  background: var(--dice-surface-elevated);
+  color: var(--dice-text);
+}
+
+.dice-skins-select option:checked {
   background: var(--dice-accent);
   color: var(--dice-accent-text);
 }
 
-.dice-skins-option:disabled {
-  opacity: 0.5;
+.dice-skins-select:hover:not(:disabled),
+.dice-skins-select:focus-visible {
+  border-color: var(--dice-accent);
+}
+
+.dice-skins-select:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+.dice-skins-toggle-row {
+  grid-template-columns: minmax(92px, 1fr) 44px;
+}
+
+.dice-skins-icon-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--dice-line);
+  border-radius: var(--dice-radius-sm);
+  background: var(--dice-surface-elevated);
+  color: var(--dice-muted);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.dice-skins-icon-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dice-skins-icon-toggle[aria-pressed='true'] {
+  border-color: var(--dice-accent);
+  background: var(--dice-accent-soft);
+  color: var(--dice-accent-strong);
 }
 
 .dice-skins-error {
