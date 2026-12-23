@@ -13,7 +13,12 @@ export type DiceRollerLabels = {
   history: string
   historyEmpty: string
   historyClear: string
+  historyClearTitle: string
+  historyClearDescription: string
+  historyClearCancel: string
+  historyClearConfirm: string
   skins: string
+  dismissResult: string
   addDie: (dice: string) => string
   removeDie: (dice: string) => string
   quantity: (dice: string) => string

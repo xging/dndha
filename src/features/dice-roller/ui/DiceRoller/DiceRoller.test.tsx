@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DiceRoller } from './DiceRoller'
 import type { DiceEngineAdapter } from '../../engine/diceEngineTypes'
@@ -44,6 +44,7 @@ describe('DiceRoller UI', () => {
     await waitFor(() => {
       expect(document.querySelector('.dice-result-reveal')).toHaveAttribute('aria-hidden', 'false')
     })
+    expect(screen.getByRole('button', { name: 'Dismiss result, total 6' })).toBeInTheDocument()
     expect(adapter.roll).toHaveBeenCalledWith([
       { qty: 2, sides: 6 },
     ])
@@ -70,7 +71,7 @@ describe('DiceRoller UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear Selection' }))
 
     expect(screen.getByLabelText('d20 quantity').textContent).toBe('0')
-    expect(screen.getByText('Выберите кубики')).toBeInTheDocument()
+    expect(screen.getByText('Choose dice')).toBeInTheDocument()
   })
 
   it('updates the selection summary after add and remove', async () => {
@@ -243,7 +244,7 @@ describe('DiceRoller UI', () => {
     }
     expect(document.querySelectorAll('.dice-slot .dice-icon')).toHaveLength(7)
     expect(screen.queryByRole('heading')).toBeNull()
-    expect(screen.queryByText('Соберите набор')).toBeNull()
+    expect(screen.getByText('Choose dice')).toBeInTheDocument()
     expect(document.querySelector('.dice-slot.is-selected')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add d100' }))
@@ -279,7 +280,7 @@ describe('DiceRoller UI', () => {
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Add d6' })).toBeEnabled()
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Skins' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
       return screen.getByRole('group', { name: 'Dice and table skins' })
     }
 
@@ -353,7 +354,26 @@ describe('DiceRoller UI', () => {
 
       fireEvent.keyDown(screen.getByRole('group', { name: 'Dice and table skins' }), { key: 'Escape' })
       expect(screen.queryByRole('group', { name: 'Dice and table skins' })).toBeNull()
-      expect(screen.getByRole('button', { name: 'Skins' })).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('moves focus into settings, traps it, and restores it when closed', async () => {
+      render(<DiceRoller adapter={createAdapter()} />)
+      const trigger = screen.getByRole('button', { name: 'Settings' })
+      fireEvent.click(trigger)
+
+      const dialog = screen.getByRole('dialog', { name: 'Settings' })
+      const closeButton = within(dialog).getByRole('button', { name: 'Close' })
+      const buttons = within(dialog).getAllByRole('button')
+      const lastButton = buttons[buttons.length - 1]
+
+      expect(closeButton).toHaveFocus()
+      fireEvent.keyDown(lastButton, { key: 'Tab' })
+      expect(closeButton).toHaveFocus()
+      fireEvent.keyDown(closeButton, { key: 'Escape' })
+
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull())
+      expect(trigger).toHaveFocus()
     })
   })
 })
@@ -363,7 +383,7 @@ describe('UI skins', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Add d6' })).toBeEnabled()
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Skins' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     return screen.getByRole('group', { name: 'Dice and table skins' })
   }
 
@@ -391,7 +411,7 @@ describe('UI skins', () => {
       { label: 'Skin 4', id: 'skin-4', accent: '#b8894a' },
       { label: 'Skin 5', id: 'skin-5', accent: '#141413' },
       { label: 'Skin 6', id: 'skin-6', accent: '#22d3ee' },
-      { label: 'Skin 1', id: 'skin-1', accent: '#a55bff' },
+      { label: 'Skin 1', id: 'skin-1', accent: '#7a3cf0' },
     ] as const
 
     const root = screen.getByRole('main', { name: 'Dice Roller' })
@@ -410,7 +430,7 @@ describe('UI skins', () => {
     expect(screen.getByLabelText('d6 quantity')).toHaveTextContent('1')
   })
 
-  it('closes the Skins panel when clicking outside of it', async () => {
+  it('closes the Settings panel when clicking outside of it', async () => {
     render(<DiceRoller adapter={createAdapter()} />)
     await openSkinPanel()
 
@@ -425,7 +445,7 @@ describe('UI skins', () => {
     await waitFor(() => {
       expect(screen.queryByRole('group', { name: 'Dice and table skins' })).toBeNull()
     })
-    expect(screen.getByRole('button', { name: 'Skins' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('persists skin preferences in cookies across remounts', async () => {
@@ -465,8 +485,19 @@ describe('UI skins', () => {
     expect(historyPanel).toHaveTextContent('2d6')
     expect(historyPanel).toHaveTextContent('6')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear History' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear history' }))
+    const confirmation = screen.getByRole('alertdialog', { name: 'Clear roll history?' })
+    expect(historyPanel).toHaveTextContent('2d6')
+    const cancelButton = within(confirmation).getByRole('button', { name: 'Cancel' })
+    expect(cancelButton).toHaveFocus()
+    fireEvent.click(cancelButton)
+    expect(historyPanel).toHaveTextContent('2d6')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear history' }))
+    const confirmDialog = screen.getByRole('alertdialog', { name: 'Clear roll history?' })
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Clear history' }))
     expect(historyPanel).toHaveTextContent('No rolls yet')
+    expect(screen.getByRole('button', { name: 'History' })).toHaveFocus()
 
     fireEvent.click(screen.getByRole('button', { name: 'History' }))
     expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeEnabled()
@@ -488,7 +519,7 @@ describe('UI skins', () => {
     render(<DiceRoller adapter={adapter} soundPlayer={soundPlayer} />)
     await openSkinPanel()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Off' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sound off' }))
     expect(soundPlayer.setEnabled).toHaveBeenCalledWith(false)
 
     fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))

@@ -5,29 +5,40 @@ export type ResultOverlayProps = {
   values?: number[]
   phase: ResultRevealPhase
   label: string
+  dismissLabel: string
   onDismiss?: () => void
 }
 
-export function ResultOverlay({ total, values, phase, label, onDismiss }: ResultOverlayProps) {
+export function ResultOverlay({
+  total,
+  values,
+  phase,
+  label,
+  dismissLabel,
+  onDismiss,
+}: ResultOverlayProps) {
   if (total === null) return null
 
   const breakdown = values && values.length > 1 ? values.join(' + ') : null
 
   return (
-    <div
+    <button
+      type="button"
       className={`dice-result-reveal is-${phase}`}
       aria-hidden={phase !== 'visible'}
+      aria-label={`${dismissLabel}, total ${total}`}
+      tabIndex={phase === 'visible' ? 0 : -1}
       onClick={phase === 'visible' ? onDismiss : undefined}
     >
-      <div className="dice-result-content" aria-live="polite">
+      <span className="dice-result-content" aria-live="polite">
         <span className="dice-result-label">{label}</span>
-        <div className="dice-result-total-row">
+        <span className="dice-result-total-row">
           <span className="dice-result-flourish" aria-hidden="true" />
           <strong className="dice-result-total">{total}</strong>
           <span className="dice-result-flourish" aria-hidden="true" />
-        </div>
+        </span>
         {breakdown && <span className="dice-result-breakdown">{breakdown}</span>}
-      </div>
-    </div>
+      </span>
+    </button>
   )
 }

@@ -23,7 +23,7 @@ export const skin6: UiSkinConfig = {
     lineStrong: 'rgb(103 232 249 / 40%)',
     rollBg: 'linear-gradient(120deg, #06b6d4 0%, #8b5cf6 50%, #ec4899 100%)',
     rollHoverBg: 'linear-gradient(120deg, #22d3ee 0%, #a78bfa 50%, #f472b6 100%)',
-    rollText: '#ffffff',
+    rollText: '#050811',
     rollBorder: '1px solid rgb(255 255 255 / 22%)',
     rollShadow: '0 8px 28px -6px rgb(139 92 246 / 65%), 0 0 18px rgb(34 211 238 / 35%)',
     dockBg: 'rgb(14 16 30 / 80%)',

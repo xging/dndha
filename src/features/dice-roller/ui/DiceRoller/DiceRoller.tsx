@@ -395,6 +395,7 @@ export function DiceRoller({
           values={resultValues}
           phase={resultReveal}
           label={labels.resultLabel}
+          dismissLabel={labels.dismissResult}
           onDismiss={() => {
             if (autoDismissTimerRef.current !== null) {
               clearTimeout(autoDismissTimerRef.current)

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { DiceThemeName } from '../../engine/diceEngineTypes'
 import { DICE_THEME_OPTIONS, TABLE_FIELD_OPTIONS, type TableField } from '../diceSkins'
 import { UI_SKIN_OPTIONS, type DiceRollerLabels, type UiSkin } from '../skins'
+import { useModalFocus } from '../useModalFocus'
 
 export type DiceSkinPickerProps = {
   theme: DiceThemeName
@@ -39,33 +40,35 @@ export function DiceSkinPicker({
 }: DiceSkinPickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [portalTarget, setPortalTarget] = useState<Element | null>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+
+  const closeDialog = useCallback(() => setIsOpen(false), [])
+
+  useModalFocus({
+    isOpen,
+    containerRef: dialogRef,
+    initialFocusRef: closeButtonRef,
+    fallbackFocusRef: triggerRef,
+    onClose: closeDialog,
+  })
 
   useEffect(() => {
     if (!isOpen) return
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false)
-        triggerRef.current?.focus()
-      }
-    }
-
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null
       if (!target) return
-      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return
-      setIsOpen(false)
+      if (dialogRef.current?.contains(target) || triggerRef.current?.contains(target)) return
+      closeDialog()
     }
 
-    document.addEventListener('keydown', handleKeyDown)
     document.addEventListener('pointerdown', handlePointerDown)
     return () => {
-      document.removeEventListener('keydown', handleKeyDown)
       document.removeEventListener('pointerdown', handlePointerDown)
     }
-  }, [isOpen])
+  }, [closeDialog, isOpen])
 
   const handleToggle = () => {
     setPortalTarget(triggerRef.current?.closest('.dice-roller') ?? document.body)
@@ -73,9 +76,15 @@ export function DiceSkinPicker({
   }
 
   const modal = isOpen ? (
-    <div className="dice-skins-modal" role="dialog" aria-modal="true" aria-label={labels.skins}>
+    <div
+      ref={dialogRef}
+      className="dice-skins-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dice-skins-title"
+      tabIndex={-1}
+    >
       <div
-        ref={panelRef}
         id="dice-skins-panel"
         className="dice-skins-panel"
         role="group"
@@ -83,12 +92,13 @@ export function DiceSkinPicker({
         aria-busy={pendingTheme !== null}
       >
         <div className="dice-skins-modal-header">
-          <span className="dice-skins-modal-title">{labels.skins}</span>
+          <span id="dice-skins-title" className="dice-skins-modal-title">{labels.skins}</span>
           <button
+            ref={closeButtonRef}
             type="button"
             className="dice-skins-close"
             aria-label="Close"
-            onClick={() => setIsOpen(false)}
+            onClick={closeDialog}
           >
             ×
           </button>
@@ -143,45 +153,49 @@ export function DiceSkinPicker({
           ))}
         </div>
 
-            <p className="dice-skins-heading">Sound</p>
-            <div className="dice-skins-options">
-              <button
-                type="button"
-                className="dice-skins-option"
-                aria-pressed={soundEnabled}
-                onClick={() => onSoundToggle(true)}
-              >
-                On
-              </button>
-              <button
-                type="button"
-                className="dice-skins-option"
-                aria-pressed={!soundEnabled}
-                onClick={() => onSoundToggle(false)}
-              >
-                Off
-              </button>
-            </div>
+        <p className="dice-skins-heading">Sound</p>
+        <div className="dice-skins-options">
+          <button
+            type="button"
+            className="dice-skins-option"
+            aria-pressed={soundEnabled}
+            aria-label="Sound on"
+            onClick={() => onSoundToggle(true)}
+          >
+            On
+          </button>
+          <button
+            type="button"
+            className="dice-skins-option"
+            aria-pressed={!soundEnabled}
+            aria-label="Sound off"
+            onClick={() => onSoundToggle(false)}
+          >
+            Off
+          </button>
+        </div>
 
-            <p className="dice-skins-heading">Shake to Roll</p>
-            <div className="dice-skins-options">
-              <button
-                type="button"
-                className="dice-skins-option"
-                aria-pressed={shakeEnabled}
-                onClick={() => onShakeToggle(true)}
-              >
-                Shake On
-              </button>
-              <button
-                type="button"
-                className="dice-skins-option"
-                aria-pressed={!shakeEnabled}
-                onClick={() => onShakeToggle(false)}
-              >
-                Shake Off
-              </button>
-            </div>
+        <p className="dice-skins-heading">Shake to roll</p>
+        <div className="dice-skins-options">
+          <button
+            type="button"
+            className="dice-skins-option"
+            aria-pressed={shakeEnabled}
+            aria-label="Shake on"
+            onClick={() => onShakeToggle(true)}
+          >
+            On
+          </button>
+          <button
+            type="button"
+            className="dice-skins-option"
+            aria-pressed={!shakeEnabled}
+            aria-label="Shake off"
+            onClick={() => onShakeToggle(false)}
+          >
+            Off
+          </button>
+        </div>
 
         {error && (
           <p className="dice-skins-error" role="alert">
