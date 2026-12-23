@@ -81,6 +81,26 @@ npm run android:open
 Capacitor config; iOS-проект и сборка пока не входят в этот этап и потребуют
 macOS и Xcode.
 
+#### Если сборка падает на сертификатах (Norton, `PKIX path building failed`)
+
+На этом компьютере Norton Web/Mail Shield перехватывает HTTPS-трафик, а Java по
+умолчанию не доверяет корневому сертификату Norton. Из-за этого Gradle не может
+скачать дистрибутив Gradle и зависимости и падает с ошибками
+`PKIX path building failed` / `unable to find valid certification path`.
+
+Обходной путь для PowerShell — попросить JVM брать доверенные сертификаты из
+Windows ROOT store (куда Norton ставит свой корень):
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Djavax.net.ssl.trustStoreType=Windows-ROOT'
+npm run android:build
+Remove-Item Env:JAVA_TOOL_OPTIONS
+```
+
+Это локальная особенность машины, в репозиторий этот workaround не добавляем.
+Первая сборка с этим флагом скачивает Gradle 9.8.2 и зависимости и может идти
+несколько минут; последующие сборки из кэша — порядка 10–15 секунд.
+
 ## Деплой на Vercel
 
 Импортируйте Git-репозиторий в Vercel. Платформа использует настройки из
