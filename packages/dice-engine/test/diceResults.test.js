@@ -12,6 +12,9 @@ const MESHES = [
 	{ meshName: 'gemstone', file: 'gemstone/gemstone.json', d4FaceDown: false },
 	{ meshName: 'smoothDice', file: 'diceOfRolling/smoothDice.json' },
 	{ meshName: 'default', file: 'hellforged/default.json' },
+	{ meshName: 'default', file: 'iceforged/default.json' },
+	{ meshName: 'default', file: 'color-pop/default.json' },
+	{ meshName: 'default', file: 'ink-dice/default.json' },
 ]
 const DICE = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100']
 

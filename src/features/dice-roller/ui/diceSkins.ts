@@ -1,17 +1,23 @@
 import type { DiceThemeName } from '../engine/diceEngineTypes'
 
 // Record keys force a label for every theme the engine accepts.
-const DICE_THEME_LABELS: Record<DiceThemeName, string> = {
-  default: 'Classic',
-  rust: 'Rust',
-  gemstone: 'Gemstone',
-  diceOfRolling: 'Dice of Rolling',
+const DICE_THEME_LABELS: Partial<Record<DiceThemeName, string>> = {
+  // default: 'Classic',
+  // rust: 'Rust',
+  // gemstone: 'Gemstone',
+  // diceOfRolling: 'Dice of Rolling',
   hellforged: 'Hellforged',
+  iceforged: 'Iceforged',
+  'color-pop': 'Color Pop',
+  'ink-dice': 'Ink Dice',
 }
 
 export const DICE_THEME_OPTIONS: ReadonlyArray<{ id: DiceThemeName; label: string }> = (
   Object.keys(DICE_THEME_LABELS) as DiceThemeName[]
-).map((id) => ({ id, label: DICE_THEME_LABELS[id] }))
+).flatMap((id) => {
+  const label = DICE_THEME_LABELS[id]
+  return label ? [{ id, label }] : []
+})
 
 export const TABLE_FIELDS = ['plain', 'felt', 'wood'] as const
 export type TableField = (typeof TABLE_FIELDS)[number]
