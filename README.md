@@ -51,6 +51,36 @@ Dice Roller playground доступен по адресу
 Текущий `dice-roller` script запускается через `vite --open` и открывает
 эту страницу отдельно от основного приложения.
 
+### Android-приложение
+
+Для сборки нужны Node.js и npm, Android Studio с Android SDK Platform 37 и
+установленный совместимый JDK (можно использовать JDK из Android Studio).
+Для установки и запуска приложения подготовьте Android-эмулятор или подключите
+Android-устройство с включённой отладкой по USB.
+
+Собрать локальный debug APK:
+
+```sh
+npm run android:build
+```
+
+APK создаётся в `android/app/build/outputs/apk/debug/app-debug.apk`. Команда
+сначала собирает Vite-приложение и синхронизирует web assets с Android-проектом.
+
+Синхронизировать assets отдельно, запустить на подключённом устройстве или
+открыть проект в Android Studio:
+
+```sh
+npm run android:sync
+npm run android:run
+npm run android:open
+```
+
+`android:run` устанавливает и запускает приложение на выбранном устройстве или
+запущенном эмуляторе. Для последующего добавления iOS сохраняется общий
+Capacitor config; iOS-проект и сборка пока не входят в этот этап и потребуют
+macOS и Xcode.
+
 ## Деплой на Vercel
 
 Импортируйте Git-репозиторий в Vercel. Платформа использует настройки из

@@ -13,17 +13,24 @@
     "dice-roller:host": "vite --host 0.0.0.0 --mode dice-roller --open /",
     "dice-roller:https": "vite --host 0.0.0.0 --mode dice-roller-https",
     "build": "tsc -b && vite build",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "android:run": "npm run android:sync && cap run android",
+    "android:build": "npm run android:sync && node scripts/run-android-gradle.mjs assembleDebug",
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@dnd/dice-engine": "*",
     "@radix-ui/react-popover": "^1.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
