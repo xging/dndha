@@ -1,0 +1,10 @@
+# Технический долг и заметки
+
+Короткие проектные заметки, которые важно не потерять.  
+Если заметка превращается в решение — оформить ADR в `docs/adr/`. Если берётся в работу — оформить change в OpenSpec.
+
+| Статус | Приоритет | Область | Проблема | Что сделать | Где |
+|---|---|---|---|---|---|
+| open | medium | Dice Roller UI | Шрифты подключаются через Google Fonts CDN (`Cinzel`, `Inter`, `Pixelify Sans`). В офлайн-режиме и в изолированной/Android-сборке они могут быть недоступны. | Скачать нужные начертания в `woff2`, положить в репозиторий (например, `src/assets/fonts/`), подключить через `@font-face`, удалить `@import` из `fonts.googleapis.com`. Проверить лицензии и набор глифов (латиница/кириллица), чтобы не потерять нужные символы. | `src/features/dice-roller/ui/DiceRoller/DiceRoller.css` (`@import` Google Fonts, строка с подключением) |
+| open | medium | Android / release | Перед релизом нет release-сценария для Android: npm-скрипт `android:build` собирает только debug (`assembleDebug`), в `android/app/build.gradle` для `release` включён minify, но не настроено подписание (`signingConfig`/keystore), а `versionCode`/`versionName` зашиты вручную. | Добавить npm-скрипт для release-сборки (например `assembleRelease` и/или `bundleRelease` через `scripts/run-android-gradle.mjs`), настроить безопасное подписание (keystore вне репозитория, пароли/пути через переменные окружения или `gradle.properties`), определить процесс повышения `versionCode`/`versionName`, проверить release AAB/APK на реальном устройстве. | `package.json` (`android:build`), `scripts/run-android-gradle.mjs`, `android/app/build.gradle` |
+| open | low | iOS / Capacitor | Сейчас реализация и проверка ориентированы на WEB и Android. iOS-платформа Capacitor не добавлена в репозиторий, сборка и запуск на iOS не настроены/не проверены. | На macOS с Xcode добавить платформу iOS (`npx cap add ios`), при необходимости уточнить `capacitor.config.ts`, добавить/проверить npm-скрипты для iOS, собрать и проверить ключевые сценарии (бросок кубиков, звук, shake-жесты, офлайн-ресурсы). | `capacitor.config.ts`, `package.json` (scripts), ожидаемая папка `ios/` |
