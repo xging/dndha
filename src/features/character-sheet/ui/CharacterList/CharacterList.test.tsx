@@ -40,4 +40,17 @@ describe('CharacterList', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
+
+  it('confirms before deleting a character', () => {
+    const onDelete = vi.fn()
+    render(
+      <CharacterList characters={[aria]} error={null} onRetry={vi.fn()} onDelete={onDelete} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Delete Aria?')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete character' }))
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith(aria)
+  })
 })

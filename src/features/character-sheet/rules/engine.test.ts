@@ -116,7 +116,7 @@ describe('Rules Engine (D&D 5e 2024)', () => {
     const long = applyLongRest(character)
     expect(long.currentHp).toBe(long.maxHp)
     expect(long.tempHp).toBe(0)
-    expect(long.hitDiceUsed).toBe(1) // spent 3, regain 2 at level 5
+    expect(long.hitDiceUsed).toBe(0) // D&D 5e 2024: Long Rest regains all spent Hit Dice
     expect(long.features[0].usesRemaining).toBe(1)
     expect(long.features[1].usesRemaining).toBe(1)
     expect(long.deathSavesSuccesses).toBe(0)
@@ -132,6 +132,6 @@ describe('Rules Engine (D&D 5e 2024)', () => {
     expect(levelForExperience(0)).toBe(1)
     expect(levelForExperience(299)).toBe(1)
     expect(levelForExperience(300)).toBe(2)
-    expect(levelForExperience(50000)).toBe(20)
+    expect(levelForExperience(355000)).toBe(20)
   })
 })

@@ -30,7 +30,7 @@ export const SPECIES: readonly SpeciesDefinition[] = [
     id: 'dwarf',
     name: 'Dwarf',
     size: 'Medium',
-    speed: 25,
+    speed: 30,
     languages: ['Common', 'Dwarvish'],
     traits: [
       { name: 'Darkvision', description: 'See in dim light within 120 feet as if it were bright light.' },
