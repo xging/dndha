@@ -290,25 +290,25 @@ describe('DiceRoller UI', () => {
       await openSkins()
 
       const diceSelect = screen.getByRole('combobox', { name: 'Dice' })
-      expect(diceSelect).toHaveValue('default')
-      fireEvent.change(diceSelect, { target: { value: 'rust' } })
+      expect(diceSelect).toHaveValue('hellforged')
+      fireEvent.change(diceSelect, { target: { value: 'iceforged' } })
 
-      await waitFor(() => expect(diceSelect).toHaveValue('rust'))
-      expect(adapter.setTheme).toHaveBeenCalledWith('rust')
-      expect(screen.getByRole('combobox', { name: 'Dice' })).toHaveValue('rust')
+      await waitFor(() => expect(diceSelect).toHaveValue('iceforged'))
+      expect(adapter.setTheme).toHaveBeenCalledWith('iceforged')
+      expect(screen.getByRole('combobox', { name: 'Dice' })).toHaveValue('iceforged')
     })
 
     it('blocks Roll Dice while the new theme loads and re-enables it afterwards', async () => {
       let finishTheme: (() => void) | undefined
       const adapter = createAdapter()
-      vi.mocked(adapter.setTheme).mockImplementation(() => new Promise<void>((resolve) => {
-        finishTheme = resolve
-      }))
       render(<DiceRoller adapter={adapter} />)
       await openSkins()
+      vi.mocked(adapter.setTheme).mockImplementationOnce(() => new Promise<void>((resolve) => {
+        finishTheme = resolve
+      }))
       fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))
 
-      fireEvent.change(screen.getByRole('combobox', { name: 'Dice' }), { target: { value: 'gemstone' } })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Dice' }), { target: { value: 'iceforged' } })
       expect(screen.getByRole('combobox', { name: 'Dice' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeDisabled()
 
@@ -318,15 +318,15 @@ describe('DiceRoller UI', () => {
 
     it('keeps the previous theme and shows an error when the theme fails to load', async () => {
       const adapter = createAdapter()
-      vi.mocked(adapter.setTheme).mockRejectedValueOnce(new Error('Dice theme "rust" is unavailable'))
       render(<DiceRoller adapter={adapter} />)
       await openSkins()
+      vi.mocked(adapter.setTheme).mockRejectedValueOnce(new Error('Dice theme "iceforged" is unavailable'))
       fireEvent.click(screen.getByRole('button', { name: 'Add d6' }))
 
-      fireEvent.change(screen.getByRole('combobox', { name: 'Dice' }), { target: { value: 'rust' } })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Dice' }), { target: { value: 'iceforged' } })
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Dice theme "rust" is unavailable')
-      expect(screen.getByRole('combobox', { name: 'Dice' })).toHaveValue('default')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Dice theme "iceforged" is unavailable')
+      expect(screen.getByRole('combobox', { name: 'Dice' })).toHaveValue('hellforged')
       expect(screen.getByRole('combobox', { name: 'Dice' })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'Roll Dice' })).toBeEnabled()
     })
@@ -335,6 +335,7 @@ describe('DiceRoller UI', () => {
       const adapter = createAdapter()
       render(<DiceRoller adapter={adapter} />)
       await openSkins()
+      vi.mocked(adapter.setTheme).mockClear()
 
       const arena = document.getElementById('dice-arena')
       expect(arena).toHaveClass('dice-arena-field-plain')
@@ -415,6 +416,7 @@ describe('UI skins', () => {
 
     const root = screen.getByRole('main', { name: 'Dice Roller' })
     const uiSelect = screen.getByRole('combobox', { name: 'UI' })
+    vi.mocked(adapter.setTheme).mockClear()
     for (const theme of themes) {
       fireEvent.change(uiSelect, { target: { value: theme.id } })
       expect(root).toHaveClass(`dice-roller--${theme.id}`)

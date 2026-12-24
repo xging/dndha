@@ -3,10 +3,10 @@
 // one entry here. Labels, picker options, validation, and the DiceThemeName
 // type all derive from this list.
 export const DICE_THEME_DEFINITIONS = [
-  { id: 'default', label: 'Classic', enabled: true },
-  { id: 'rust', label: 'Rust', enabled: true },
-  { id: 'gemstone', label: 'Gemstone', enabled: true },
-  { id: 'diceOfRolling', label: 'Dice of Rolling', enabled: true },
+  { id: 'default', label: 'Classic', enabled: false },
+  { id: 'rust', label: 'Rust', enabled: false },
+  { id: 'gemstone', label: 'Gemstone', enabled: false },
+  { id: 'diceOfRolling', label: 'Dice of Rolling', enabled: false },
   { id: 'hellforged', label: 'Hellforged', enabled: true },
   { id: 'iceforged', label: 'Iceforged', enabled: true },
   { id: 'color-pop', label: 'Color Pop', enabled: true },
