@@ -46,6 +46,7 @@ describe('Character Sheet persistence flow', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Decrease HP by 5' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Backstory' }), {
       target: { value: 'Saved after a reload.' },
     })
@@ -71,6 +72,7 @@ describe('Character Sheet persistence flow', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'Kaelen' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     expect(screen.getByRole('textbox', { name: 'Backstory' })).toHaveValue(
       'Saved after a reload.',
     )

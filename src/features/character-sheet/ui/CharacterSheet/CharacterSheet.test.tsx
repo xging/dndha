@@ -118,6 +118,7 @@ describe('CharacterSheet', () => {
       />,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Spells' }))
     const spellSelect = screen.getByRole('combobox', { name: 'Add spell' })
     fireEvent.change(spellSelect, { target: { value: 'magic-missile' } })
     fireEvent.click(screen.getByRole('button', { name: 'Prepare Magic Missile' }))
@@ -145,6 +146,7 @@ describe('CharacterSheet', () => {
       />,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Gear' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Add inventory item' }), {
       target: { value: 'chain-mail' },
     })
@@ -182,6 +184,7 @@ describe('CharacterSheet', () => {
       />,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Backstory' }), {
       target: { value: 'Lyra guarded the northern roads.' },
     })

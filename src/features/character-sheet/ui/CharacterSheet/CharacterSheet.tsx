@@ -57,6 +57,8 @@ export type CharacterSheetProps = {
   onSaved?: (saved: CharacterRecord) => void
 }
 
+type SheetTab = 'core' | 'spells' | 'gear' | 'details'
+
 export function CharacterSheet({
   character: initialCharacter,
   repository,
@@ -83,6 +85,7 @@ export function CharacterSheet({
   const [levelUpAsiB, setLevelUpAsiB] = useState<AbilityId>('str')
   const [levelUpFeatId, setLevelUpFeatId] = useState(FEATS[0]?.id ?? '')
   const [levelUpSpellId, setLevelUpSpellId] = useState('')
+  const [activeTab, setActiveTab] = useState<SheetTab>('core')
 
   const species = getSpecies(character.speciesId)
   const cls = getClass(character.classId)
@@ -833,6 +836,48 @@ export function CharacterSheet({
           </div>
         </section>
 
+        <nav className="sheet-tabs" aria-label="Character sheet sections">
+          <button
+            type="button"
+            className={`sheet-tab${activeTab === 'core' ? ' is-active' : ''}`}
+            aria-current={activeTab === 'core' ? 'page' : undefined}
+            onClick={() => setActiveTab('core')}
+          >
+            <span aria-hidden="true">◆</span>
+            Core
+          </button>
+          {canCastSpells && (
+            <button
+              type="button"
+              className={`sheet-tab${activeTab === 'spells' ? ' is-active' : ''}`}
+              aria-current={activeTab === 'spells' ? 'page' : undefined}
+              onClick={() => setActiveTab('spells')}
+            >
+              <span aria-hidden="true">✦</span>
+              Spells
+            </button>
+          )}
+          <button
+            type="button"
+            className={`sheet-tab${activeTab === 'gear' ? ' is-active' : ''}`}
+            aria-current={activeTab === 'gear' ? 'page' : undefined}
+            onClick={() => setActiveTab('gear')}
+          >
+            <span aria-hidden="true">▣</span>
+            Gear
+          </button>
+          <button
+            type="button"
+            className={`sheet-tab${activeTab === 'details' ? ' is-active' : ''}`}
+            aria-current={activeTab === 'details' ? 'page' : undefined}
+            onClick={() => setActiveTab('details')}
+          >
+            <span aria-hidden="true">≡</span>
+            Details
+          </button>
+        </nav>
+
+        {activeTab === 'core' && (
         <section aria-label="Ability scores">
           <h2 className="sheet-section-title">Ability Scores</h2>
           <div className="sheet-abilities-grid">
@@ -854,7 +899,9 @@ export function CharacterSheet({
             })}
           </div>
         </section>
+        )}
 
+        {activeTab === 'core' && (
         <div className="sheet-columns">
           <section aria-label="Saving throws">
             <h2 className="sheet-section-title">Saving Throws</h2>
@@ -953,8 +1000,9 @@ export function CharacterSheet({
             </ul>
           </section>
         </div>
+        )}
 
-        {canCastSpells && (
+        {activeTab === 'spells' && canCastSpells && (
           <section aria-label="Spellbook">
             <h2 className="sheet-section-title">Spellbook</h2>
             <div className="sheet-spell-summary">
@@ -1096,7 +1144,8 @@ export function CharacterSheet({
           </section>
         )}
 
-        <section aria-label="Inventory and equipment">
+        {activeTab === 'gear' && (
+          <section aria-label="Inventory and equipment">
           <h2 className="sheet-section-title">Inventory &amp; Equipment</h2>
           <div className="sheet-currency-grid">
             {(['cp', 'sp', 'ep', 'gp', 'pp'] as const).map((coin) => (
@@ -1330,9 +1379,11 @@ export function CharacterSheet({
               </strong>
             </div>
           </div>
-        </section>
+          </section>
+        )}
 
-        <section aria-label="Character details">
+        {activeTab === 'details' && (
+          <section aria-label="Character details">
           <h2 className="sheet-section-title">Character Details</h2>
           <div className="sheet-details-grid">
             {(
@@ -1357,8 +1408,10 @@ export function CharacterSheet({
               </label>
             ))}
           </div>
-        </section>
+          </section>
+        )}
 
+        {activeTab === 'core' && (
         <section aria-label="Abilities and features">
           <h2 className="sheet-section-title">Abilities &amp; Features</h2>
           {character.features.length === 0 ? (
@@ -1422,6 +1475,7 @@ export function CharacterSheet({
             </ul>
           )}
         </section>
+        )}
       </div>
 
       {levelUpModal && (
