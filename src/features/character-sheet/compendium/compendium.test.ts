@@ -51,7 +51,12 @@ describe('compendium (SRD 5.2, D&D 5e 2024)', () => {
   it('covers all 12 classes and the core SRD spell set', () => {
     expect(CLASSES).toHaveLength(12)
     expect(SPECIES.length).toBeGreaterThanOrEqual(9)
-    expect(BACKGROUNDS.length).toBeGreaterThanOrEqual(16)
+    expect(BACKGROUNDS.map((background) => background.id).sort()).toEqual([
+      'acolyte',
+      'criminal',
+      'sage',
+      'soldier',
+    ])
     expect(SPELLS.some((spell) => spell.id === 'fireball')).toBe(true)
     expect(ITEMS.some((item) => item.id === 'longsword')).toBe(true)
   })

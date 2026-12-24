@@ -70,8 +70,9 @@ export const SPECIES: readonly SpeciesDefinition[] = [
     speed: 35,
     languages: ['Common', 'Giant'],
     traits: [
-      { name: 'Giant Ancestry', description: 'Choose a benefit from giant kin: including the ability to carry heavy loads or reduce falling damage.' },
-      { name: 'Powerful Build', description: 'You count as one size larger when determining your carrying capacity and the weight you can push, drag, or lift.' },
+      { name: 'Giant Ancestry', description: 'Choose Cloud Jaunt, Fire Burn, Frost Chill, Hill Topple, Stone Endurance or Storm Thunder. Each chosen benefit can be used a number of times equal to your Proficiency Bonus per Long Rest.' },
+      { name: 'Large Form', description: 'From 5th level, you can use a Bonus Action to become Large for up to 10 minutes, and you regain this use after a Long Rest.' },
+      { name: 'Powerful Build', description: 'You have Advantage on saving throws to end the Grappled condition and count as Large when determining carrying capacity.' },
     ],
   },
   {
@@ -106,7 +107,7 @@ export const SPECIES: readonly SpeciesDefinition[] = [
     languages: ['Common', 'Orcish'],
     traits: [
       { name: 'Darkvision', description: 'See in dim light within 120 feet as if it were bright light.' },
-      { name: 'Adrenaline Rush', description: 'Bonus action to Dash or gain temporary Hit Points equal to your Proficiency Bonus. After use, Constitution modifier times per Long Rest.' },
+      { name: 'Adrenaline Rush', description: 'Take a Bonus Action to Dash and gain Temporary Hit Points equal to your Proficiency Bonus. You can use this trait a number of times equal to your Proficiency Bonus per Long Rest.' },
       { name: 'Relentless Endurance', description: 'When reduced to 0 Hit Points but not killed outright, drop to 1 Hit Point instead (once per Long Rest).' },
       { name: 'Powerful Build', description: 'You count as one size larger when determining carrying capacity and related weight limits.' },
     ],

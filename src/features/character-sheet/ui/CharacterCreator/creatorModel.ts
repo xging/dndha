@@ -119,7 +119,7 @@ export function createInitialDraft(existing?: CharacterRecord): CreatorDraft {
     portraitDataUrl: null,
     appearance: '',
     alignment: '',
-    backgroundId: BACKGROUNDS[13]?.id ?? BACKGROUNDS[0].id, // Soldier
+    backgroundId: getBackground('soldier')?.id ?? BACKGROUNDS[0].id,
     speciesId: SPECIES[6]?.id ?? SPECIES[0].id, // Human
     classId: defaultClassId,
     subclassId: null,

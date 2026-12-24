@@ -1,6 +1,7 @@
+import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { createCharacterRecord } from '../domain/character'
-import { InMemoryCharacterRepository } from './characterRepository'
+import { IndexedDbCharacterRepository, InMemoryCharacterRepository } from './characterRepository'
 
 function makeCharacter(name = 'Aria') {
   return createCharacterRecord({
@@ -50,5 +51,21 @@ describe('InMemoryCharacterRepository', () => {
 
     await expect(repo.save(invalid)).rejects.toThrow(/Invalid character record/)
     expect(await repo.list()).toEqual([])
+  })
+})
+
+describe('IndexedDbCharacterRepository', () => {
+  it('persists, restores, lists and deletes a character', async () => {
+    const dbName = `dnd-character-sheet-test-${Date.now()}`
+    const repo = new IndexedDbCharacterRepository(dbName)
+    const character = makeCharacter('Persisted Aria')
+
+    await repo.save(character)
+
+    expect((await repo.get(character.id))?.name).toBe('Persisted Aria')
+    expect((await repo.list()).map((record) => record.name)).toContain('Persisted Aria')
+
+    await repo.delete(character.id)
+    expect(await repo.get(character.id)).toBeNull()
   })
 })

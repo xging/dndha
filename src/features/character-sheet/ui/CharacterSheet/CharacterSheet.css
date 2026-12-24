@@ -497,14 +497,19 @@
     gap: 6px;
   }
 
+  .sheet-btn,
+  .sheet-chip-btn {
+    min-height: 44px;
+  }
+
   .sheet-topbar-right {
     gap: 4px;
   }
 
   .sheet-topbar-icon-btn {
-    width: 38px;
-    min-width: 38px;
-    height: 38px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
     padding: 0;
   }
 
@@ -513,9 +518,33 @@
   }
 
   .sheet-save-status {
-    max-width: 56px;
+    max-width: 32px;
     overflow: hidden;
     white-space: nowrap;
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 420px) {
+  .sheet-currency-grid {
+    gap: 4px;
+  }
+
+  .sheet-inventory-grid,
+  .sheet-equipment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sheet-custom-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet-level-up-asi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet-spell-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -8,10 +8,10 @@
 ## Этап 2. Foundation (модели, справочники, Rules Engine, IndexedDB)
 - [x] Создать `domain/` типы (`CharacterRecord`, `schemaVersion`, валидация) и `CharacterRepository` с IndexedDB-адаптером
 - [x] Создать структуру и черновое наполнение `compendium/`: Species, Classes, Subclasses, Backgrounds, Skills, Feats, Spells, Items/Weapons/Armor
-- [ ] Сверить `compendium/`, пороги XP и Long Rest с текстом SRD 5.2: в черновике есть правила 2014 года и контент вне SRD
+- [x] Сверить `compendium/`, пороги XP и Long Rest с текстом SRD 5.2: в черновике есть правила 2014 года и контент вне SRD
 - [x] Реализовать чистый `rules/` Game Rules Engine (модификаторы, PB, спасброски, навыки, AC, HP, инициатива, магия, слоты, отдых, level up, overrides)
 - [x] Написать unit-тесты для Rules Engine и in-memory репозитория
-- [ ] Написать автотесты для IndexedDB persistence-адаптера
+- [x] Написать автотесты для IndexedDB persistence-адаптера
 - [x] Добавить `playground.html`, `playground.tsx` и npm-скрипт `character-sheet`
 
 ## Этап 3. Character List & Character Creator
@@ -39,6 +39,6 @@
 - [x] Реализовать пошаговый `Level Up` с проверкой уровня, выбором HP/ASI/Feats/заклинаний и пересчётом параметров
 
 ## Этап 8. Persistence, Responsive QA & Verification
-- [ ] Проверить полный E2E-сценарий (создание → редактирование → перезагрузка → восстановление)
-- [ ] Проверить адаптивность на Desktop, Tablet и Mobile (320px+, touch targets, без горизонтального скролла)
-- [ ] Прогнать `npm test`, `npm run build`, `npm run lint` и `npx openspec validate`
+- [x] Проверить полный E2E-сценарий (создание → редактирование → перезагрузка → восстановление)
+- [x] Проверить адаптивность на Desktop, Tablet и Mobile (320px+, touch targets, без горизонтального скролла)
+- [x] Прогнать `npm test`, `npm run build`, `npm run lint` и `npx openspec validate`

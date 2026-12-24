@@ -474,7 +474,7 @@ export function CharacterSheet({
     }))
   }
 
-  const useInventoryItem = (itemId: string) => {
+  const consumeInventoryItem = (itemId: string) => {
     updateCharacter((current) => {
       const inventoryItem = current.inventory.find((item) => item.id === itemId)
       if (!inventoryItem) return current
@@ -1245,7 +1245,7 @@ export function CharacterSheet({
                             type="button"
                             className="sheet-chip-btn"
                             aria-label={`Use ${name}`}
-                            onClick={() => useInventoryItem(item.id)}
+                            onClick={() => consumeInventoryItem(item.id)}
                           >
                             Use
                           </button>
