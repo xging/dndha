@@ -36,7 +36,7 @@
 ## Этап 7. Details, Rest & Level Up
 - [x] Реализовать `CharacterDetails` (Backstory, Personality Traits, Ideals, Bonds, Flaws, Appearance, Additional Notes)
 - [x] Реализовать `Short Rest` и `Long Rest` с превью восстанавливаемых ресурсов и выбором Hit Dice
-- [ ] Реализовать пошаговый `Level Up` с проверкой уровня, выбором HP/ASI/Feats/заклинаний и пересчётом параметров
+- [x] Реализовать пошаговый `Level Up` с проверкой уровня, выбором HP/ASI/Feats/заклинаний и пересчётом параметров
 
 ## Этап 8. Persistence, Responsive QA & Verification
 - [ ] Проверить полный E2E-сценарий (создание → редактирование → перезагрузка → восстановление)

@@ -68,6 +68,20 @@
   touch-action: manipulation;
 }
 
+.sheet-topbar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sheet-topbar-icon {
+  display: inline-grid;
+  place-items: center;
+  font-size: 17px;
+  line-height: 1;
+}
+
 .sheet-save-status {
   padding: 4px 10px;
   border-radius: 999px;
@@ -478,6 +492,33 @@
   text-transform: capitalize;
 }
 
+@media (max-width: 767px) {
+  .sheet-topbar {
+    gap: 6px;
+  }
+
+  .sheet-topbar-right {
+    gap: 4px;
+  }
+
+  .sheet-topbar-icon-btn {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0;
+  }
+
+  .sheet-topbar-label {
+    display: none;
+  }
+
+  .sheet-save-status {
+    max-width: 56px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+
 .sheet-feature-uses {
   display: flex;
   align-items: center;
@@ -799,6 +840,56 @@
   min-height: 44px;
   background: var(--sheet-accent);
   border-color: var(--sheet-accent);
+}
+
+.sheet-level-up-modal {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.sheet-level-up-choices,
+.sheet-level-up-asi,
+.sheet-level-up-feat {
+  display: grid;
+  gap: 8px;
+}
+
+.sheet-level-up-choices label,
+.sheet-level-up-feat {
+  color: var(--sheet-text);
+  font-size: 14px;
+}
+
+.sheet-level-up-asi {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 8px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 10px;
+}
+
+.sheet-level-up-asi label,
+.sheet-level-up-feat {
+  color: var(--sheet-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sheet-level-up-asi select,
+.sheet-level-up-feat select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 10px;
+  background: var(--sheet-elevated);
+  color: var(--sheet-text);
+  font: inherit;
+}
+
+.sheet-level-up-feat small {
+  color: var(--sheet-muted);
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .sheet-empty {

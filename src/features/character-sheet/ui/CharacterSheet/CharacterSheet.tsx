@@ -9,6 +9,7 @@ import {
   SPELLS,
   SKILLS,
 } from '../../compendium'
+import { FEATS, getFeat } from '../../compendium/feats'
 import {
   ABILITY_IDS,
   type AbilityId,
@@ -25,6 +26,7 @@ import {
   armorClass,
   averageHitDie,
   effectiveAbilities,
+  hpGainForLevel,
   initiativeBonus,
   proficiencyBonus,
   savingThrowBonus,
@@ -75,6 +77,12 @@ export function CharacterSheet({
   const [inventoryError, setInventoryError] = useState<string | null>(null)
   const [restModal, setRestModal] = useState<'short' | 'long' | null>(null)
   const [hitDiceToSpend, setHitDiceToSpend] = useState(1)
+  const [levelUpModal, setLevelUpModal] = useState(false)
+  const [levelUpChoice, setLevelUpChoice] = useState<'asi' | 'feat'>('asi')
+  const [levelUpAsiA, setLevelUpAsiA] = useState<AbilityId>('str')
+  const [levelUpAsiB, setLevelUpAsiB] = useState<AbilityId>('str')
+  const [levelUpFeatId, setLevelUpFeatId] = useState(FEATS[0]?.id ?? '')
+  const [levelUpSpellId, setLevelUpSpellId] = useState('')
 
   const species = getSpecies(character.speciesId)
   const cls = getClass(character.classId)
@@ -321,6 +329,83 @@ export function CharacterSheet({
     setRestModal(null)
   }
 
+  const openLevelUp = () => {
+    if (character.level >= 20) return
+    setLevelUpChoice([4, 8, 12, 16, 19].includes(character.level + 1) ? 'asi' : 'feat')
+    setLevelUpAsiA('str')
+    setLevelUpAsiB('str')
+    setLevelUpFeatId(FEATS[0]?.id ?? '')
+    setLevelUpSpellId('')
+    setLevelUpModal(true)
+  }
+
+  const confirmLevelUp = () => {
+    updateCharacter((current) => {
+      const nextLevel = Math.min(20, current.level + 1)
+      const nextAbilities = { ...current.abilities }
+      let featFeature: CharacterRecord['features'][number] | null = null
+      let toughBonus = 0
+
+      if ([4, 8, 12, 16, 19].includes(nextLevel) && levelUpChoice === 'asi') {
+        nextAbilities[levelUpAsiA] = Math.min(20, nextAbilities[levelUpAsiA] + 1)
+        nextAbilities[levelUpAsiB] = Math.min(20, nextAbilities[levelUpAsiB] + 1)
+      }
+
+      if (levelUpChoice === 'feat') {
+        const feat = getFeat(levelUpFeatId)
+        if (feat) {
+          featFeature = {
+            id: `feat-${feat.id}`,
+            source: 'feat',
+            name: feat.name,
+            description: feat.description,
+            usesRemaining: null,
+            maxUses: null,
+            recharge: null,
+          }
+          if (feat.id === 'tough') toughBonus = 2
+          if (feat.id === 'keen-mind') {
+            nextAbilities.int = Math.min(20, nextAbilities.int + 1)
+          }
+        }
+      }
+
+      const hpGain =
+        hpGainForLevel({
+          hitDie: cls?.hitDie ?? 8,
+          conScore: current.abilityOverrides.con ?? nextAbilities.con,
+        }) + toughBonus
+      const nextMaxHp = current.maxHp + hpGain
+      const abilityOverrides = { ...current.abilityOverrides }
+      for (const ability of ABILITY_IDS) {
+        if (abilityOverrides[ability] === current.abilities[ability]) {
+          delete abilityOverrides[ability]
+        }
+      }
+
+      return {
+        ...current,
+        level: nextLevel,
+        abilities: nextAbilities,
+        abilityOverrides,
+        maxHp: nextMaxHp,
+        currentHp: Math.min(nextMaxHp, current.currentHp + hpGain),
+        hitDiceUsed: Math.min(nextLevel, current.hitDiceUsed),
+        features:
+          featFeature && !current.features.some((feature) => feature.id === featFeature?.id)
+            ? [...current.features, featFeature]
+            : current.features,
+        spells:
+          levelUpSpellId &&
+          !current.spells.some((spell) => spell.spellId === levelUpSpellId)
+            ? [...current.spells, { spellId: levelUpSpellId, prepared: true }]
+            : current.spells,
+        updatedAt: Date.now(),
+      }
+    })
+    setLevelUpModal(false)
+  }
+
   const removeInventoryItem = (itemId: string) => {
     updateCharacter((current) => ({
       ...current,
@@ -535,8 +620,9 @@ export function CharacterSheet({
     <main className="sheet-shell">
       <div className="sheet-inner">
         <nav className="sheet-topbar" aria-label="Character sheet navigation">
-          <button type="button" className="sheet-btn" onClick={onBack}>
-            ← Characters
+          <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Back to characters" onClick={onBack}>
+            <span className="sheet-topbar-icon" aria-hidden="true">←</span>
+            <span className="sheet-topbar-label">Characters</span>
           </button>
           <div className="sheet-topbar-right">
             {saveStatus === 'saving' && (
@@ -560,15 +646,24 @@ export function CharacterSheet({
                 Save failed · Retry
               </button>
             )}
-            <button type="button" className="sheet-btn" onClick={() => onEdit(character)}>
-              Edit
+            <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Edit character" onClick={() => onEdit(character)}>
+              <span className="sheet-topbar-icon" aria-hidden="true">✎</span>
+              <span className="sheet-topbar-label">Edit</span>
             </button>
-            <button type="button" className="sheet-btn" onClick={openShortRest}>
-              Short Rest
+            <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Short Rest" title="Short Rest" onClick={openShortRest}>
+              <span className="sheet-topbar-icon" aria-hidden="true">☾</span>
+              <span className="sheet-topbar-label">Short Rest</span>
             </button>
-            <button type="button" className="sheet-btn" onClick={() => setRestModal('long')}>
-              Long Rest
+            <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Long Rest" title="Long Rest" onClick={() => setRestModal('long')}>
+              <span className="sheet-topbar-icon" aria-hidden="true">☀</span>
+              <span className="sheet-topbar-label">Long Rest</span>
             </button>
+            {character.level < 20 && (
+              <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Level Up" title="Level Up" onClick={openLevelUp}>
+                <span className="sheet-topbar-icon" aria-hidden="true">↑</span>
+                <span className="sheet-topbar-label">Level Up</span>
+              </button>
+            )}
           </div>
         </nav>
 
@@ -1328,6 +1423,133 @@ export function CharacterSheet({
           )}
         </section>
       </div>
+
+      {levelUpModal && (
+        <div className="sheet-rest-backdrop" role="presentation">
+          <section
+            className="sheet-rest-modal sheet-level-up-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Level Up"
+          >
+            <div className="sheet-rest-head">
+              <div>
+                <span className="sheet-kicker">Level Up</span>
+                <h2>Level {character.level + 1}</h2>
+              </div>
+              <button
+                type="button"
+                className="sheet-chip-btn"
+                aria-label="Close level up"
+                onClick={() => setLevelUpModal(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <ul className="sheet-rest-preview">
+              <li>
+                HP gain: {hpGainForLevel({
+                  hitDie: cls?.hitDie ?? 8,
+                  conScore: character.abilityOverrides.con ?? abilities.con,
+                })}
+              </li>
+              <li>Proficiency Bonus: {formatSigned(proficiencyBonus(character.level + 1))}</li>
+              <li>Hit Dice: {character.level + 1} available</li>
+            </ul>
+
+            {[4, 8, 12, 16, 19].includes(character.level + 1) && (
+              <div className="sheet-level-up-choices">
+                <span className="sheet-kicker">Choose improvement</span>
+                <label>
+                  <input
+                    type="radio"
+                    name="level-up-choice"
+                    checked={levelUpChoice === 'asi'}
+                    onChange={() => setLevelUpChoice('asi')}
+                  />
+                  Ability Score Increase
+                </label>
+                {levelUpChoice === 'asi' && (
+                  <div className="sheet-level-up-asi">
+                    {[
+                      ['First ability', levelUpAsiA, (value: AbilityId) => setLevelUpAsiA(value)],
+                      ['Second ability', levelUpAsiB, (value: AbilityId) => setLevelUpAsiB(value)],
+                    ].map(([label, value, setter]) => (
+                      <label key={label as string}>
+                        <span>{label as string}</span>
+                        <select
+                          aria-label={label as string}
+                          value={value as AbilityId}
+                          onChange={(event) => (setter as (value: AbilityId) => void)(event.target.value as AbilityId)}
+                        >
+                          {ABILITY_IDS.map((ability) => (
+                            <option value={ability} key={ability}>
+                              {ABILITY_LABELS[ability]} ({character.abilities[ability]})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <label>
+                  <input
+                    type="radio"
+                    name="level-up-choice"
+                    checked={levelUpChoice === 'feat'}
+                    onChange={() => setLevelUpChoice('feat')}
+                  />
+                  Take a feat
+                </label>
+                {levelUpChoice === 'feat' && (
+                  <label className="sheet-level-up-feat">
+                    <span>Feat</span>
+                    <select
+                      aria-label="Level up feat"
+                      value={levelUpFeatId}
+                      onChange={(event) => setLevelUpFeatId(event.target.value)}
+                    >
+                      {FEATS.map((feat) => (
+                        <option value={feat.id} key={feat.id}>
+                          {feat.name}
+                        </option>
+                      ))}
+                    </select>
+                    {getFeat(levelUpFeatId) && (
+                      <small>{getFeat(levelUpFeatId)?.description}</small>
+                    )}
+                  </label>
+                )}
+              </div>
+            )}
+
+            {canCastSpells && (
+              <label className="sheet-level-up-feat">
+                <span>Optional new spell</span>
+                <select
+                  aria-label="Level up spell"
+                  value={levelUpSpellId}
+                  onChange={(event) => setLevelUpSpellId(event.target.value)}
+                >
+                  <option value="">No spell</option>
+                  {SPELLS.filter(
+                    (spell) => !character.spells.some((known) => known.spellId === spell.id),
+                  ).map((spell) => (
+                    <option value={spell.id} key={spell.id}>
+                      {spell.level === 0 ? 'Cantrip · ' : `Level ${spell.level} · `}{spell.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <button type="button" className="sheet-btn sheet-rest-confirm" onClick={confirmLevelUp}>
+              Confirm Level Up
+            </button>
+          </section>
+        </div>
+      )}
 
       {restModal && (
         <div className="sheet-rest-backdrop" role="presentation">

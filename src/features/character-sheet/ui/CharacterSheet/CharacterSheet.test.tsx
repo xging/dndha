@@ -239,4 +239,31 @@ describe('CharacterSheet', () => {
     expect(persisted?.hitDiceUsed).toBe(0)
     expect(persisted?.spellSlotOverrides).toBeNull()
   })
+
+  it('levels up with an ASI and recalculates HP', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const hero = await repo.save(makeHero())
+
+    render(
+      <CharacterSheet
+        character={hero}
+        repository={repo}
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Level Up' }))
+    expect(screen.getByRole('dialog', { name: 'Level Up' })).toHaveTextContent('Level 4')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Level Up' }))
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
+      timeout: 2000,
+    })
+
+    const persisted = await repo.get(hero.id)
+    expect(persisted?.level).toBe(4)
+    expect(persisted?.abilities.str).toBe(18)
+    expect(persisted?.maxHp).toBeGreaterThan(hero.maxHp)
+  })
 })
