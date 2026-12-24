@@ -1,0 +1,43 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { createCharacterRecord } from '../../domain/character'
+import { CharacterList } from './CharacterList'
+
+const aria = {
+  ...createCharacterRecord({
+    name: 'Aria',
+    speciesId: 'elf',
+    classId: 'wizard',
+    subclassId: 'evoker',
+    backgroundId: 'sage',
+    level: 3,
+    abilities: { str: 8, dex: 14, con: 12, int: 17, wis: 10, cha: 12 },
+    maxHp: 17,
+  }),
+  currentHp: 9,
+}
+
+describe('CharacterList', () => {
+  it('shows who the character is and their hit points', () => {
+    render(<CharacterList characters={[aria]} error={null} onRetry={vi.fn()} />)
+    const row = screen.getByRole('listitem')
+    expect(row).toHaveTextContent('Aria')
+    expect(row).toHaveTextContent('Level 3 Elf Wizard')
+    expect(row).toHaveTextContent('9/17 HP')
+  })
+
+  it('tells loading and empty states apart', () => {
+    const { rerender } = render(<CharacterList characters={null} error={null} onRetry={vi.fn()} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading characters')
+    rerender(<CharacterList characters={[]} error={null} onRetry={vi.fn()} />)
+    expect(screen.getByRole('heading', { name: 'No characters yet' })).toBeInTheDocument()
+  })
+
+  it('explains a failure and lets the user retry', () => {
+    const onRetry = vi.fn()
+    render(<CharacterList characters={null} error="Storage is blocked" onRetry={onRetry} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Storage is blocked')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+})
