@@ -110,6 +110,49 @@ describe('createWebAudioDiceSound', () => {
     expect(fake.startNoise).toHaveBeenCalledTimes(1)
   })
 
+  it('plays a cue for every grade except normal', async () => {
+    const fake = createFakeAudioContext('running')
+    stubAudioContext(fake)
+    const player = createWebAudioDiceSound(true)
+
+    player.playRollGrade?.('normal')
+    expect(fake.startOsc).not.toHaveBeenCalled()
+
+    for (const grade of ['crit-fail', 'low', 'high', 'crit-success'] as const) {
+      fake.startOsc.mockClear()
+      player.playRollGrade?.(grade)
+      await Promise.resolve()
+      expect(fake.startOsc).toHaveBeenCalled()
+    }
+  })
+
+  it('plays the recorded audio clip for crit-success when decoded', async () => {
+    const fake = createFakeAudioContext('running')
+    const decodedBuffer = { duration: 1.2 } as AudioBuffer
+    const ctxWithDecode = {
+      ...fake.ctx,
+      decodeAudioData: vi.fn(async () => decodedBuffer),
+    }
+    vi.stubGlobal(
+      'AudioContext',
+      vi.fn(function AudioContextMock() {
+        return ctxWithDecode
+      }),
+    )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(8),
+      })),
+    )
+
+    const player = createWebAudioDiceSound(true)
+    player.playRollGrade?.('crit-success')
+    await vi.waitFor(() => expect(fake.startNoise).toHaveBeenCalledTimes(1))
+    expect(fake.startOsc).not.toHaveBeenCalled()
+  })
+
   it('skips creating or playing audio when disabled', () => {
     const ctor = vi.fn()
     vi.stubGlobal('AudioContext', ctor)
@@ -118,6 +161,7 @@ describe('createWebAudioDiceSound', () => {
     player.unlock?.()
     player.playRollStart({ diceCount: 1, surface: 'plain' })
     player.playDieSettled({ surface: 'plain' })
+    player.playRollGrade?.('crit-success')
 
     expect(ctor).not.toHaveBeenCalled()
   })

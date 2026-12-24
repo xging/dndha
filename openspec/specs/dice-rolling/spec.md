@@ -122,6 +122,42 @@ The system SHALL reveal the final total over the center of the Dice Arena after 
 - **THEN** итоговая сумма появляется без существенного перемещения или overshoot
 - **AND** результат по-прежнему появляется только после завершения физической симуляции
 
+### Requirement: Грейды результата броска
+The system SHALL grade a completed roll as crit-fail, low, normal, high or crit-success using a per-die rule table in which every supported die has a rule and an `enabled` flag. Only the D20 SHALL be enabled for now; the other dice are prepared for the future and SHALL NOT affect the grade while disabled.
+
+#### Scenario: Бросок одного D20
+- **WHEN** в броске один D20
+- **THEN** значение 1 даёт crit-fail, 2–5 — low, 6–15 — normal, 16–19 — high, 20 — crit-success
+
+#### Scenario: D20 вместе с другими кубиками
+- **WHEN** в броске есть D20 и кубики с выключенным правилом
+- **THEN** грейд определяется только значением D20, а не общей суммой
+
+#### Scenario: Несколько D20
+- **WHEN** в броске несколько D20
+- **THEN** критический результат одного вида определяет грейд броска
+- **AND** одновременные 1 и 20 дают normal
+- **AND** low и high не присваиваются
+
+#### Scenario: Бросок без оцениваемых кубиков
+- **WHEN** в броске нет кубиков с включённым правилом
+- **THEN** грейд не присваивается и результат показывается как обычно
+
+#### Scenario: Критический результат
+- **WHEN** результат с грейдом crit-fail или crit-success появляется в центре Dice Arena
+- **THEN** он выделяется собственным цветом, фоном, подписью и анимацией и остаётся на экране дольше обычного
+- **AND** воспроизводится соответствующий звук, если звук включён, и вибрация, если устройство её поддерживает
+- **AND** запись в истории бросков отмечается цветом и текстом
+
+#### Scenario: Low и high
+- **WHEN** результат получает грейд low или high
+- **THEN** меняется подпись результата и звучит тихий сигнал, если звук включён
+- **AND** вибрация и отметка в истории отсутствуют
+
+#### Scenario: Уменьшение движения для критического результата
+- **WHEN** пользователь включил `prefers-reduced-motion`
+- **THEN** критический результат сохраняет цвет, фон и подпись, но показывается без анимации
+
 ### Requirement: Переход к следующему броску
 The system SHALL dismiss the prior result reveal before starting a subsequent physical roll.
 

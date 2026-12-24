@@ -1,3 +1,5 @@
+import type { RollGrade } from '../../domain/rollGrade'
+
 // Every UI skin is one of these ids. Adding a skin means: add the id here,
 // add a config file next to this one, and register it in ./index.ts (the
 // runtime UI_SKIN_IDS list is derived from the registered configs there).
@@ -10,6 +12,8 @@ export type DiceRollerLabels = {
   rolling: string
   clear: string
   resultLabel: string
+  // null keeps resultLabel for grades that need no name of their own.
+  grades: Record<RollGrade, string | null>
   history: string
   historyEmpty: string
   historyClear: string

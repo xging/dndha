@@ -1,3 +1,5 @@
+import type { RollGrade } from '../../domain/rollGrade'
+
 export type ResultRevealPhase = 'hidden' | 'revealing' | 'visible' | 'hiding'
 
 export type ResultOverlayProps = {
@@ -6,6 +8,9 @@ export type ResultOverlayProps = {
   phase: ResultRevealPhase
   label: string
   dismissLabel: string
+  grade?: RollGrade | null
+  // Replaces the default label when the grade is worth naming.
+  gradeLabel?: string | null
   onDismiss?: () => void
 }
 
@@ -15,6 +20,8 @@ export function ResultOverlay({
   phase,
   label,
   dismissLabel,
+  grade,
+  gradeLabel,
   onDismiss,
 }: ResultOverlayProps) {
   if (total === null) return null
@@ -24,14 +31,14 @@ export function ResultOverlay({
   return (
     <button
       type="button"
-      className={`dice-result-reveal is-${phase}`}
+      className={`dice-result-reveal is-${phase}${grade ? ` is-grade-${grade}` : ''}`}
       aria-hidden={phase !== 'visible'}
-      aria-label={`${dismissLabel}, total ${total}`}
+      aria-label={`${dismissLabel}, total ${total}${gradeLabel ? `, ${gradeLabel}` : ''}`}
       tabIndex={phase === 'visible' ? 0 : -1}
       onClick={phase === 'visible' ? onDismiss : undefined}
     >
       <span className="dice-result-content" aria-live="polite">
-        <span className="dice-result-label">{label}</span>
+        <span className="dice-result-label">{gradeLabel ?? label}</span>
         <span className="dice-result-total-row">
           <span className="dice-result-flourish" aria-hidden="true" />
           <strong className="dice-result-total">{total}</strong>
