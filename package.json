@@ -13,6 +13,7 @@
     "dice-roller:host": "vite --host 0.0.0.0 --mode dice-roller --open /",
     "dice-roller:https": "vite --host 0.0.0.0 --mode dice-roller-https",
     "build": "tsc -b && vite build",
+    "assets:webp": "node scripts/convert-assets-to-webp.mjs",
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
     "android:run": "npm run android:sync && cap run android",
@@ -40,6 +41,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
     "oxlint": "^1.97.0",
+    "sharp": "^0.35.6",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"

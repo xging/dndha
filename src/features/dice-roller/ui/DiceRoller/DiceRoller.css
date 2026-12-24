@@ -77,72 +77,25 @@
   inset: 0;
 }
 
-/* Table presets: applied on the full-screen root so the table spans behind arena and dock. */
-
-.dice-arena-field-plain {
-  background: var(--dice-bg);
-}
-
-.dice-arena-field-felt {
-  background: radial-gradient(ellipse at center, #1f4a38 0%, #173a2c 60%, #102a20 100%);
-}
-
-.dice-arena-field-wood {
-  background-color: #382015;
-  background-image: url('/assets/dice-fields/wood.png');
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-
-.dice-arena-field-lava {
-  background-color: #160b1d;
-  background-image: url('/assets/dice-fields/lava.png');
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-
-.dice-arena-field-dragon-lair {
-  background-color: #1b100d;
-  background-image: url('/assets/dice-fields/dragon-lair.png');
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-
-.dice-arena-field-wilderness {
-  background-color: #3b3521;
-  background-image: url('/assets/dice-fields/wilderness.png');
+/* Table background comes from TABLE_FIELD_DEFINITIONS (ui/diceSkins.ts) via
+   --dice-field-* custom properties set on the root in DiceRoller.tsx, so new
+   fields need no CSS here. Applied on the full-screen root, so the table
+   spans behind arena and dock. */
+.dice-roller {
+  background-color: var(--dice-field-bg-color, var(--dice-bg));
+  background-image: var(--dice-field-bg, none);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
 }
 
 @media (orientation: portrait), (max-width: 768px) {
-  .dice-arena-field-wood {
-    background-image: url('/assets/dice-fields/wood-mobile.png');
-  }
-
-  .dice-arena-field-lava {
-    background-image: url('/assets/dice-fields/lava-mobile.png');
-  }
-
-  .dice-arena-field-dragon-lair {
-    background-image: url('/assets/dice-fields/dragon-lair-mobile.png');
-  }
-
-  .dice-arena-field-wilderness {
-    background-image: url('/assets/dice-fields/wilderness-mobile.png');
+  .dice-roller {
+    background-image: var(--dice-field-bg-mobile, var(--dice-field-bg, none));
   }
 }
 
-.dice-arena.dice-arena-field-plain,
-.dice-arena.dice-arena-field-felt,
-.dice-arena.dice-arena-field-wood,
-.dice-arena.dice-arena-field-lava,
-.dice-arena.dice-arena-field-dragon-lair,
-.dice-arena.dice-arena-field-wilderness {
+.dice-arena {
   background: transparent;
 }
 
