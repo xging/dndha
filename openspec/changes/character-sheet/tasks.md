@@ -3,7 +3,7 @@
 ## Этап 1. Audit & OpenSpec (текущий)
 - [x] Аудит репозитория и согласование редакции (D&D 5e 2024 / SRD 5.2), языка (EN) и точки входа (playground)
 - [x] Подготовить OpenSpec Proposal (`proposal.md`, `design.md`, `tasks.md`, `specs/character-sheet/spec.md`)
-- [ ] Согласовать Proposal с пользователем перед началом реализации
+- [x] Согласовать Proposal с пользователем перед началом реализации
 
 ## Этап 2. Foundation (модели, справочники, Rules Engine, IndexedDB)
 - [x] Создать `domain/` типы (`CharacterRecord`, `schemaVersion`, валидация) и `CharacterRepository` с IndexedDB-адаптером
