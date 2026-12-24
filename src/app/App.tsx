@@ -1,5 +1,25 @@
+import {
+  CompanionSettingsControl,
+  CompanionSnackbar,
+  useCompanions,
+} from '../features/companions'
 import { DiceRoller } from '../features/dice-roller/ui/DiceRoller'
 
 export function App() {
-  return <DiceRoller />
+  const { settings, activeMessage, phase, emit, setFrequency } = useCompanions()
+
+  return (
+    <>
+      <DiceRoller
+        onRollCompleted={(payload) => emit({ type: 'ROLL_COMPLETED', payload })}
+        extraSettingsSlot={
+          <CompanionSettingsControl
+            frequency={settings.frequency}
+            onFrequencyChange={setFrequency}
+          />
+        }
+      />
+      <CompanionSnackbar message={activeMessage} phase={phase} />
+    </>
+  )
 }

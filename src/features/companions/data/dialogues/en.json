@@ -1,0 +1,86 @@
+[
+  { "id": "cs_bim_01", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "NAT TWENTY! I knew you had magic in those fingers!" },
+  { "id": "cs_bim_02", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "WOOHOO! Frame that die and put it on the tavern wall!" },
+  { "id": "cs_bim_03", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "Pure perfection! Even the dungeon master is sweating now!" },
+  { "id": "cs_bim_04", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "Oh! Look at that shiny twenty! You're unstoppable today!" },
+  { "id": "cs_bim_05", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "Bards are gonna write three songs about that roll!" },
+  { "id": "cs_bim_06", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "uncommon", "weight": 7, "text": "Did you see how it bounced?! That was destiny, friend!" },
+  { "id": "cs_bim_07", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "rare", "weight": 4, "text": "Bom is literally chewing his horn in jealousy right now!" },
+
+  { "id": "cs_bom_01", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "A twenty? Ugh. Disgusting. Who rigged this table?" },
+  { "id": "cs_bom_02", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "Great, now you're gonna be insufferable for the rest of the session." },
+  { "id": "cs_bom_03", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "Enjoy your fluke, princess. Next roll's gonna humble you." },
+  { "id": "cs_bom_04", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "common", "weight": 10, "text": "Twenty. Wow. Even a blind goblin hits the bullseye once a century." },
+  { "id": "cs_bom_05", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_success", "rarity": "uncommon", "weight": 7, "text": "Check the die. I don't buy this nonsense for a second." },
+
+  { "id": "cf_bom_01", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "NAT ONE! Haha! Pack it up, you absolute disaster." },
+  { "id": "cf_bom_02", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "Pathetic. Honestly, just hand the dice to a goblin." },
+  { "id": "cf_bom_03", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "Oh, that was ugly. I love watching you suffer." },
+  { "id": "cf_bom_04", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "A one! Did you drop it with your elbows or what?" },
+  { "id": "cf_bom_05", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "Start rolling a new character sheet, genius." },
+  { "id": "cf_bom_06", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "uncommon", "weight": 7, "text": "I'd say 'better luck next time' but we both know you won't." },
+  { "id": "cf_bom_07", "character": "bom", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "rare", "weight": 4, "text": "Masterpiece of incompetence. Truly breathtaking." },
+
+  { "id": "cf_bim_01", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "Hey, it's okay! Every great hero trips on a pebble sometimes!" },
+  { "id": "cf_bim_02", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "At least the die rolled really gracefully! That counts, right?" },
+  { "id": "cf_bim_03", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "Look on the bright side: you got the bad luck out of the way!" },
+  { "id": "cf_bim_04", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "common", "weight": 10, "text": "Oh no! Quick, blame the table! It's definitely tilted!" },
+  { "id": "cf_bim_05", "character": "bim", "event": "ROLL_COMPLETED", "category": "critical_failure", "rarity": "uncommon", "weight": 7, "text": "Funny failures make the best campfire stories! You've got this!" },
+
+  { "id": "hi_bim_01", "character": "bim", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "Ooh, strong roll! That's gonna leave a mark!" },
+  { "id": "hi_bim_02", "character": "bim", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "Nice one! You're really warming up now!" },
+  { "id": "hi_bim_03", "character": "bim", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "So close to a twenty! Still super impressive!" },
+  { "id": "hi_bim_04", "character": "bim", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "Yes! That's the heroic energy I love to see!" },
+  { "id": "hi_bim_05", "character": "bim", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "Clean, crisp, and mighty! High five!" },
+
+  { "id": "hi_bom_01", "character": "bom", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "Not a twenty. Don't expect applause from me." },
+  { "id": "hi_bom_02", "character": "bom", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "Tch. Barely decent. Don't let it go to your head." },
+  { "id": "hi_bom_03", "character": "bom", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "Lucky. Annoyingly lucky." },
+  { "id": "hi_bom_04", "character": "bom", "event": "ROLL_COMPLETED", "category": "high_roll", "rarity": "common", "weight": 10, "text": "Fine, you didn't embarrass yourself this time. Happy?" },
+
+  { "id": "lo_bom_01", "character": "bom", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "Ew. That roll smells like wet goblin socks." },
+  { "id": "lo_bom_02", "character": "bom", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "Why do you even bother rolling? Just say 'I fail' and save us time." },
+  { "id": "lo_bom_03", "character": "bom", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "Garbage roll. Truly fitting for you." },
+  { "id": "lo_bom_04", "character": "bom", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "Oof. Even my pet rock rolls higher than that." },
+  { "id": "lo_bom_05", "character": "bom", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "Embarrassing. Do it again, maybe try using your eyes." },
+
+  { "id": "lo_bim_01", "character": "bim", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "Aw, a little shy, but the next one will be huge!" },
+  { "id": "lo_bim_02", "character": "bim", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "Don't worry! Maybe your modifier will save the day!" },
+  { "id": "lo_bim_03", "character": "bim", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "Hey, at least it wasn't a one! Progress!" },
+  { "id": "lo_bim_04", "character": "bim", "event": "ROLL_COMPLETED", "category": "low_roll", "rarity": "common", "weight": 10, "text": "The die is just resting its legs for a big jump!" },
+
+  { "id": "nm_bim_01", "character": "bim", "event": "ROLL_COMPLETED", "category": "normal_roll", "rarity": "common", "weight": 10, "text": "Solid, honest roll! Nothing wrong with steady!" },
+  { "id": "nm_bim_02", "character": "bim", "event": "ROLL_COMPLETED", "category": "normal_roll", "rarity": "common", "weight": 10, "text": "Right down the middle! Very balanced!" },
+  { "id": "nm_bim_03", "character": "bim", "event": "ROLL_COMPLETED", "category": "normal_roll", "rarity": "common", "weight": 10, "text": "Ooh, I love the clack-clack sound when you throw!" },
+  { "id": "nm_bim_04", "character": "bim", "event": "ROLL_COMPLETED", "category": "normal_roll", "rarity": "common", "weight": 10, "text": "Steady wins the dungeon!" },
+
+  { "id": "nm_bom_01", "character": "bom", "event": "ROLL_COMPLETED", "category": "normal_roll", "rarity": "common", "weight": 10, "text": "Boring. Wake me up when something actually breaks." },
+  { "id": "nm_bom_02", "character": "bom", "event": "ROLL_COMPLETED", "category": "normal_roll", "rarity": "common", "weight": 10, "text": "Aggressively mediocre. Just like I expected." },
+  { "id": "nm_bom_03", "character": "bom", "event": "ROLL_COMPLETED", "category": "normal_roll", "rarity": "common", "weight": 10, "text": "Yawn. Is this a dungeon crawl or a nap?" },
+  { "id": "nm_bom_04", "character": "bom", "event": "ROLL_COMPLETED", "category": "normal_roll", "rarity": "common", "weight": 10, "text": "Neither heroic nor funny. Complete waste of my time." },
+
+  { "id": "ws_bim_01", "character": "bim", "event": "ROLL_COMPLETED", "category": "win_streak", "rarity": "common", "weight": 10, "text": "Three hot rolls in a row?! You're on absolute fire!" },
+  { "id": "ws_bim_02", "character": "bim", "event": "ROLL_COMPLETED", "category": "win_streak", "rarity": "common", "weight": 10, "text": "Unbelievable streak! Teach me your wrist flick!" },
+  { "id": "ws_bim_03", "character": "bim", "event": "ROLL_COMPLETED", "category": "win_streak", "rarity": "common", "weight": 10, "text": "The dice gods are literally cheering for you right now!" },
+
+  { "id": "ws_bom_01", "character": "bom", "event": "ROLL_COMPLETED", "category": "win_streak", "rarity": "common", "weight": 10, "text": "Three good rolls in a row? Yeah, I'm calling the dice police." },
+  { "id": "ws_bom_02", "character": "bom", "event": "ROLL_COMPLETED", "category": "win_streak", "rarity": "common", "weight": 10, "text": "Stop showing off, it's making me nauseous." },
+  { "id": "ws_bom_03", "character": "bom", "event": "ROLL_COMPLETED", "category": "win_streak", "rarity": "common", "weight": 10, "text": "Oh, a streak. Cute. Can't wait for the inevitable crash." },
+
+  { "id": "fs_bom_01", "character": "bom", "event": "ROLL_COMPLETED", "category": "fail_streak", "rarity": "common", "weight": 10, "text": "Three terrible rolls in a row! Are you cursed or just bad?" },
+  { "id": "fs_bom_02", "character": "bom", "event": "ROLL_COMPLETED", "category": "fail_streak", "rarity": "common", "weight": 10, "text": "This losing streak is the best comedy I've seen all week." },
+  { "id": "fs_bom_03", "character": "bom", "event": "ROLL_COMPLETED", "category": "fail_streak", "rarity": "common", "weight": 10, "text": "Throw those dice in a volcano and yourself right after." },
+  { "id": "fs_bom_04", "character": "bom", "event": "ROLL_COMPLETED", "category": "fail_streak", "rarity": "uncommon", "weight": 7, "text": "Statistically impressive how consistently awful you are." },
+
+  { "id": "fs_bim_01", "character": "bim", "event": "ROLL_COMPLETED", "category": "fail_streak", "rarity": "common", "weight": 10, "text": "Three rough ones... hang in there! Your comeback is gonna be legendary!" },
+  { "id": "fs_bim_02", "character": "bim", "event": "ROLL_COMPLETED", "category": "fail_streak", "rarity": "common", "weight": 10, "text": "Don't give up! Maybe blow on the dice for good luck?" },
+  { "id": "fs_bim_03", "character": "bim", "event": "ROLL_COMPLETED", "category": "fail_streak", "rarity": "common", "weight": 10, "text": "That's a tough streak, buddy. Sending you extra troll luck!" },
+
+  { "id": "bp_bim_01", "character": "bim", "event": "ROLL_COMPLETED", "category": "big_pool", "rarity": "common", "weight": 10, "text": "Whoa, look at all those dice! Smells like Fireball!" },
+  { "id": "bp_bim_02", "character": "bim", "event": "ROLL_COMPLETED", "category": "big_pool", "rarity": "common", "weight": 10, "text": "A whole avalanche of math rocks! I love it!" },
+  { "id": "bp_bim_03", "character": "bim", "event": "ROLL_COMPLETED", "category": "big_pool", "rarity": "common", "weight": 10, "text": "That's a LOT of dice! Whatever you hit is definitely feeling it!" },
+
+  { "id": "bp_bom_01", "character": "bom", "event": "ROLL_COMPLETED", "category": "big_pool", "rarity": "common", "weight": 10, "text": "Throwing a bucket of dice won't fix your terrible aim." },
+  { "id": "bp_bom_02", "character": "bom", "event": "ROLL_COMPLETED", "category": "big_pool", "rarity": "common", "weight": 10, "text": "Great, now I have to listen to all that clattering. Shut up." },
+  { "id": "bp_bom_03", "character": "bom", "event": "ROLL_COMPLETED", "category": "big_pool", "rarity": "common", "weight": 10, "text": "Compensating for something with that many dice?" }
+]
