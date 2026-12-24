@@ -286,6 +286,13 @@ export function CharacterSheet({
     }))
   }
 
+  const setNote = (field: keyof CharacterRecord['notes'], value: string) => {
+    updateCharacter((current) => ({
+      ...current,
+      notes: { ...current.notes, [field]: value },
+    }))
+  }
+
   const removeInventoryItem = (itemId: string) => {
     updateCharacter((current) => ({
       ...current,
@@ -1193,6 +1200,33 @@ export function CharacterSheet({
                   .join(', ') || 'Empty'}
               </strong>
             </div>
+          </div>
+        </section>
+
+        <section aria-label="Character details">
+          <h2 className="sheet-section-title">Character Details</h2>
+          <div className="sheet-details-grid">
+            {(
+              [
+                ['Backstory', 'backstory'],
+                ['Personality Traits', 'personalityTraits'],
+                ['Ideals', 'ideals'],
+                ['Bonds', 'bonds'],
+                ['Flaws', 'flaws'],
+                ['Appearance', 'appearance'],
+                ['Additional Notes', 'additionalNotes'],
+              ] as const
+            ).map(([label, field]) => (
+              <label className="sheet-detail-field" key={field}>
+                <span>{label}</span>
+                <textarea
+                  aria-label={label}
+                  rows={field === 'backstory' || field === 'additionalNotes' ? 5 : 3}
+                  value={character.notes[field]}
+                  onChange={(event) => setNote(field, event.target.value)}
+                />
+              </label>
+            ))}
           </div>
         </section>
 

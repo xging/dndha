@@ -168,4 +168,33 @@ describe('CharacterSheet', () => {
     persisted = await repo.get(hero.id)
     expect(persisted?.equipment.armorItemInstanceId).toBe(persisted?.inventory[0].id)
   })
+
+  it('autosaves character detail notes', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const hero = await repo.save(makeHero())
+
+    render(
+      <CharacterSheet
+        character={hero}
+        repository={repo}
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Backstory' }), {
+      target: { value: 'Lyra guarded the northern roads.' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ideals' }), {
+      target: { value: 'Duty before glory.' },
+    })
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
+      timeout: 2000,
+    })
+
+    const persisted = await repo.get(hero.id)
+    expect(persisted?.notes.backstory).toBe('Lyra guarded the northern roads.')
+    expect(persisted?.notes.ideals).toBe('Duty before glory.')
+  })
 })

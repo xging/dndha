@@ -34,7 +34,7 @@
 - [x] Реализовать `Equipment` (слоты Main Hand, Off Hand, Armor, Shield, Accessories, проверка совместимости/владений, автопересчёт AC и атак)
 
 ## Этап 7. Details, Rest & Level Up
-- [ ] Реализовать `CharacterDetails` (Backstory, Personality Traits, Ideals, Bonds, Flaws, Appearance, Additional Notes)
+- [x] Реализовать `CharacterDetails` (Backstory, Personality Traits, Ideals, Bonds, Flaws, Appearance, Additional Notes)
 - [ ] Реализовать `Short Rest` и `Long Rest` с превью восстанавливаемых ресурсов и выбором Hit Dice
 - [ ] Реализовать пошаговый `Level Up` с проверкой уровня, выбором HP/ASI/Feats/заклинаний и пересчётом параметров
 
