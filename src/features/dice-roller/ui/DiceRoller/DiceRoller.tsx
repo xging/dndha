@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MAX_DICE_COUNT, getSelectedDiceCount, type DiceType } from '../../domain/dice'
 import { calculateTotal, selectionToEngineRollObjects } from '../../domain/roll'
 import { gradeRoll, isCriticalGrade, type RollGrade } from '../../domain/rollGrade'
@@ -46,6 +46,13 @@ export type DiceRollerProps = {
   skinStorage?: SkinPreferencesStorage
   historyStorage?: RollHistoryStorage
   soundPlayer?: DiceSoundPlayer
+  onRollCompleted?: (payload: {
+    dice: DiceType[]
+    results: number[]
+    total: number
+    grade: RollGrade | null
+  }) => void
+  extraSettingsSlot?: ReactNode
 }
 
 export function DiceRoller({
@@ -53,6 +60,8 @@ export function DiceRoller({
   skinStorage: injectedSkinStorage,
   historyStorage: injectedHistoryStorage,
   soundPlayer: injectedSoundPlayer,
+  onRollCompleted,
+  extraSettingsSlot,
 }: DiceRollerProps) {
   const skinStorage = useMemo(
     () => injectedSkinStorage ?? createCookieSkinStorage(),
@@ -170,6 +179,12 @@ export function DiceRoller({
       revealTimerRef.current = setTimeout(() => {
         revealTimerRef.current = null
         setResultReveal('visible')
+        onRollCompleted?.({
+          dice: results.map((item) => item.type),
+          results: results.map((item) => item.value),
+          total: rollTotal,
+          grade,
+        })
         if (grade) {
           soundPlayer.playRollGrade?.(grade)
           const vibration = GRADE_VIBRATION[grade]
@@ -466,6 +481,7 @@ export function DiceRoller({
               onUiSkinSelect={handleUiSkinSelect}
               onSoundToggle={handleSoundToggle}
               onShakeToggle={(next) => void handleShakeToggle(next)}
+              extraSettingsSlot={extraSettingsSlot}
             />
           )}
           onAdd={handleAddDie}

@@ -1,8 +1,8 @@
 import { createRoot } from 'react-dom/client'
-import { DiceRoller } from './ui/DiceRoller'
+import { App } from '../../app/App'
 
 export function DiceRollerPlayground() {
-  return <DiceRoller />
+  return <App />
 }
 
 createRoot(document.getElementById('root')!).render(

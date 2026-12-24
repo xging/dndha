@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { DiceThemeName } from '../../engine/diceEngineTypes'
 import { DICE_THEME_OPTIONS, TABLE_FIELD_OPTIONS, type TableField } from '../diceSkins'
@@ -20,6 +20,7 @@ export type DiceSkinPickerProps = {
   onUiSkinSelect: (uiSkin: UiSkin) => void
   onSoundToggle: (enabled: boolean) => void
   onShakeToggle: (enabled: boolean) => void
+  extraSettingsSlot?: ReactNode
 }
 
 export function DiceSkinPicker({
@@ -37,6 +38,7 @@ export function DiceSkinPicker({
   onUiSkinSelect,
   onSoundToggle,
   onShakeToggle,
+  extraSettingsSlot,
 }: DiceSkinPickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [portalTarget, setPortalTarget] = useState<Element | null>(null)
@@ -189,6 +191,8 @@ export function DiceSkinPicker({
             </svg>
           </button>
         </div>
+
+        {extraSettingsSlot}
 
         {error && (
           <p className="dice-skins-error" role="alert">
