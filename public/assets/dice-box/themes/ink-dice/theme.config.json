@@ -1,28 +1,28 @@
 {
-  "name": "Ink Dice",
-  "systemName": "ink-dice",
-  "author": "Frank Ali (original mesh and UV); Color Pop adaptation",
-  "version": 1.0,
-  "meshFile": "default.json",
-  "material": {
-    "type": "color",
-    "diffuseTexture": {
-      "light": "diffuse-light.png",
-      "dark": "diffuse-dark.png"
-    },
-    "diffuseLevel": 1,
-    "bumpTexture": "normal.png",
-    "bumpLevel": 0,
-    "specularTexture": "specular.jpg",
-    "specularPower": 1
-  },
-  "diceAvailable": [
-    "d4",
-    "d6",
-    "d8",
-    "d10",
-    "d12",
-    "d20",
-    "d100"
-  ]
+	"name": "Ink Dice",
+	"systemName": "ink-dice",
+	"author": "Frank Ali (original mesh and UV); Color Pop adaptation",
+	"version": 1,
+	"meshFile": "default.json",
+	"material": {
+		"type": "color",
+		"diffuseTexture": {
+			"light": "diffuse-light.webp",
+			"dark": "diffuse-dark.webp"
+		},
+		"diffuseLevel": 1,
+		"bumpTexture": "normal.webp",
+		"bumpLevel": 0,
+		"specularTexture": "specular.webp",
+		"specularPower": 1
+	},
+	"diceAvailable": [
+		"d4",
+		"d6",
+		"d8",
+		"d10",
+		"d12",
+		"d20",
+		"d100"
+	]
 }

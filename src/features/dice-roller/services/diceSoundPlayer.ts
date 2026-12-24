@@ -1,4 +1,4 @@
-import type { TableField } from '../ui/diceSkins'
+import { TABLE_FIELD_DEFINITIONS, type SurfaceAcoustics, type TableField } from '../ui/diceSkins'
 
 export type RollSoundProfile = {
   diceCount: number
@@ -19,23 +19,12 @@ export type DiceSoundPlayer = {
   setEnabled: (enabled: boolean) => void
 }
 
-type SurfaceAcoustics = {
-  filterFreq: number
-  filterQ: number
-  toneFreq: number
-  decay: number
-  gainScale: number
-}
-
-// Wood is bright and sharp, felt absorbs highs and sounds soft.
-const SURFACE_ACOUSTICS: Record<TableField, SurfaceAcoustics> = {
-  plain: { filterFreq: 1800, filterQ: 1.6, toneFreq: 340, decay: 0.05, gainScale: 1 },
-  wood: { filterFreq: 2100, filterQ: 1.4, toneFreq: 380, decay: 0.045, gainScale: 1.05 },
-  felt: { filterFreq: 950, filterQ: 2.4, toneFreq: 220, decay: 0.08, gainScale: 0.6 },
-  lava: { filterFreq: 1600, filterQ: 1.8, toneFreq: 300, decay: 0.06, gainScale: 0.95 },
-  'dragon-lair': { filterFreq: 2100, filterQ: 1.4, toneFreq: 380, decay: 0.045, gainScale: 1.05 },
-  wilderness: { filterFreq: 1800, filterQ: 1.6, toneFreq: 340, decay: 0.05, gainScale: 1 },
-}
+// Acoustics live with the table-field definitions (ui/diceSkins.ts), so a new
+// surface only needs one registry entry. Wood is bright and sharp, felt
+// absorbs highs and sounds soft.
+const SURFACE_ACOUSTICS = Object.fromEntries(
+  TABLE_FIELD_DEFINITIONS.map((field) => [field.id, field.acoustics]),
+) as Record<TableField, SurfaceAcoustics>
 
 const MAX_IMPACTS = 28
 const FIRST_IMPACT_DELAY = 0.16

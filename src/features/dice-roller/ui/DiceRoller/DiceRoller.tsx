@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { MAX_DICE_COUNT, getSelectedDiceCount, type DiceType } from '../../domain/dice'
 import { calculateTotal, selectionToEngineRollObjects } from '../../domain/roll'
 import { createInitialDiceRollerState, diceRollerReducer } from '../../model/diceRollerReducer'
@@ -20,7 +20,7 @@ import {
   type SkinPreferencesStorage,
 } from '../../services/skinPreferencesStorage'
 import { formatDiceSelection, getDiceBoxScale } from '../diceRollerPresentation'
-import { DEFAULT_DICE_THEME, type TableField } from '../diceSkins'
+import { DEFAULT_DICE_THEME, getTableFieldDefinition, type TableField } from '../diceSkins'
 import { DiceArena } from '../DiceArena'
 import { DiceDock } from '../DiceDock'
 import { DiceSkinPicker } from '../DiceSkinPicker'
@@ -378,10 +378,18 @@ export function DiceRoller({
     }
   }, [shakeEnabled, rollDisabled, selectedCount, soundPlayer])
 
+  const fieldDefinition = getTableFieldDefinition(preferences.tableField)
+
   return (
     <main
       className={`dice-roller dice-roller--${skin.id} dice-arena-field-${preferences.tableField}`}
-      style={skinStyle(skin)}
+      style={{
+        ...skinStyle(skin),
+        '--dice-field-bg-color': 'backgroundColor' in fieldDefinition ? fieldDefinition.backgroundColor : undefined,
+        '--dice-field-bg': 'backgroundImage' in fieldDefinition ? fieldDefinition.backgroundImage : undefined,
+        '--dice-field-bg-mobile':
+          'backgroundImageMobile' in fieldDefinition ? fieldDefinition.backgroundImageMobile : undefined,
+      } as CSSProperties}
       aria-label="Dice Roller"
     >
       <DiceArena
