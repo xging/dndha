@@ -5,7 +5,6 @@ import {
   getSpecies,
   getSpell,
   getSubclass,
-  ITEMS,
   SPELLS,
   SKILLS,
 } from '../../compendium'
@@ -37,7 +36,10 @@ import {
 } from '../../rules/engine'
 import type { CharacterRepository } from '../../services/characterRepository'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
+import { CharacterShortView } from '../CharacterShortView/CharacterShortView'
 import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
+import { InventoryGrid } from '../Inventory/InventoryGrid'
+import type { RpgIconId } from '../Inventory/RpgIcons'
 import './CharacterSheet.css'
 
 const ABILITY_DESCRIPTIONS: Record<AbilityId, string> = {
@@ -52,6 +54,7 @@ const ABILITY_DESCRIPTIONS: Record<AbilityId, string> = {
 export type CharacterSheetProps = {
   character: CharacterRecord
   repository: CharacterRepository
+  initialViewMode?: 'short' | 'full'
   onBack: () => void
   onEdit: (character: CharacterRecord) => void
   onSaved?: (saved: CharacterRecord) => void
@@ -62,6 +65,7 @@ type SheetTab = 'core' | 'spells' | 'gear' | 'details'
 export function CharacterSheet({
   character: initialCharacter,
   repository,
+  initialViewMode = 'full',
   onBack,
   onEdit,
   onSaved,
@@ -71,10 +75,9 @@ export function CharacterSheet({
     repository,
     onSaved,
   )
+  const [viewMode, setViewMode] = useState<'short' | 'full'>(initialViewMode)
   const [hpInput, setHpInput] = useState('')
   const [info, setInfo] = useState<InfoPanelContent | null>(null)
-  const [customItemName, setCustomItemName] = useState('')
-  const [customItemDescription, setCustomItemDescription] = useState('')
   const [equipmentError, setEquipmentError] = useState<string | null>(null)
   const [inventoryError, setInventoryError] = useState<string | null>(null)
   const [restModal, setRestModal] = useState<'short' | 'long' | null>(null)
@@ -255,8 +258,13 @@ export function CharacterSheet({
     })
   }
 
-  const addCustomItem = () => {
-    const name = customItemName.trim()
+  const addCustomItem = (input: {
+    name: string
+    iconId: RpgIconId
+    description: string
+    quantity: number
+  }) => {
+    const name = input.name.trim()
     if (!name) return
     updateCharacter((current) => {
       const occupied = new Set(
@@ -280,15 +288,41 @@ export function CharacterSheet({
             id: createInventoryId(),
             catalogItemId: null,
             customName: name,
-            description: customItemDescription.trim() || null,
-            quantity: 1,
+            customIconId: input.iconId,
+            description: input.description.trim() || null,
+            quantity: Math.max(1, input.quantity),
             slotIndex,
           },
         ],
       }
     })
-    setCustomItemName('')
-    setCustomItemDescription('')
+  }
+
+  const editCustomItem = (
+    itemId: string,
+    updates: { name: string; iconId: RpgIconId; description: string; quantity: number },
+  ) => {
+    updateCharacter((current) => ({
+      ...current,
+      inventory: current.inventory.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              customName: updates.name.trim(),
+              customIconId: updates.iconId,
+              description: updates.description.trim() || null,
+              quantity: Math.max(1, updates.quantity),
+            }
+          : item,
+      ),
+    }))
+  }
+
+  const setFullBodyImage = (dataUrl: string | null) => {
+    updateCharacter((current) => ({
+      ...current,
+      fullBodyImageDataUrl: dataUrl,
+    }))
   }
 
   const adjustInventoryQuantity = (itemId: string, delta: number) => {
@@ -447,9 +481,33 @@ export function CharacterSheet({
   const moveInventoryItem = (itemId: string, targetSlot: number) => {
     updateCharacter((current) => {
       if (targetSlot < 0 || targetSlot >= current.inventoryCapacitySlots) return current
-      const targetItem = current.inventory.find((item) => item.slotIndex === targetSlot)
       const sourceItem = current.inventory.find((item) => item.id === itemId)
-      if (!sourceItem) return current
+      if (!sourceItem || sourceItem.slotIndex === targetSlot) return current
+      const targetItem = current.inventory.find((item) => item.slotIndex === targetSlot)
+
+      const canStack =
+        targetItem !== undefined &&
+        targetItem.id !== sourceItem.id &&
+        ((sourceItem.catalogItemId !== null &&
+          sourceItem.catalogItemId === targetItem.catalogItemId) ||
+          (sourceItem.catalogItemId === null &&
+            targetItem.catalogItemId === null &&
+            sourceItem.customName === targetItem.customName &&
+            (sourceItem.customIconId ?? null) === (targetItem.customIconId ?? null)))
+
+      if (canStack && targetItem) {
+        return {
+          ...current,
+          inventory: current.inventory
+            .filter((item) => item.id !== sourceItem.id)
+            .map((item) =>
+              item.id === targetItem.id
+                ? { ...item, quantity: item.quantity + sourceItem.quantity }
+                : item,
+            ),
+        }
+      }
+
       return {
         ...current,
         inventory: current.inventory.map((item) => {
@@ -590,13 +648,18 @@ export function CharacterSheet({
     setEquipmentError('This item is not compatible with an equipment slot.')
   }
 
-  const unequipItem = (slot: keyof EquipmentRecord | 'accessory') => {
+  const unequipItem = (slot: keyof EquipmentRecord | 'accessory', itemId?: string) => {
     setEquipmentError(null)
     updateCharacter((current) => ({
       ...current,
       equipment:
         slot === 'accessory'
-          ? current.equipment
+          ? {
+              ...current.equipment,
+              accessoryItemInstanceIds: itemId
+                ? current.equipment.accessoryItemInstanceIds.filter((id) => id !== itemId)
+                : [],
+            }
           : { ...current.equipment, [slot]: null },
     }))
   }
@@ -619,6 +682,53 @@ export function CharacterSheet({
     })
   }
 
+  if (viewMode === 'short') {
+    return (
+      <main className="sheet-shell">
+        <div className="sheet-inner">
+          <CharacterShortView
+            character={character}
+            abilities={abilities}
+            computedAc={computedAc}
+            computedInitiative={computedInitiative}
+            computedSpeed={computedSpeed}
+            canCastSpells={canCastSpells}
+            spellSaveDC={spellSaveDC}
+            spellAttack={spellAttack}
+            spellAbility={spellAbility}
+            spellSlots={spellSlots}
+            saveStatus={saveStatus}
+            saveError={saveError}
+            inventoryError={inventoryError}
+            equipmentError={equipmentError}
+            onBack={onBack}
+            onSwitchToFullView={() => setViewMode('full')}
+            onRetrySave={retrySave}
+            onAdjustHp={adjustHp}
+            onOpenAbilityInfo={openAbilityInfo}
+            onOpenInfo={setInfo}
+            onAdjustFeatureUses={adjustFeatureUses}
+            onToggleSpellPrepared={toggleSpellPrepared}
+            onAdjustSpellSlot={adjustSpellSlot}
+            onSetFullBodyImage={setFullBodyImage}
+            onAddCatalogItem={addCatalogItem}
+            onAddCustomItem={addCustomItem}
+            onEditCustomItem={editCustomItem}
+            onAdjustQuantity={adjustInventoryQuantity}
+            onMoveOrStackItem={moveInventoryItem}
+            onAdjustCapacity={adjustCapacity}
+            onSetCurrency={setCurrency}
+            onConsumeItem={consumeInventoryItem}
+            onEquipItem={equipItem}
+            onUnequipItem={unequipItem}
+            onRemoveItem={removeInventoryItem}
+          />
+        </div>
+        <InfoPanel content={info} onClose={() => setInfo(null)} />
+      </main>
+    )
+  }
+
   return (
     <main className="sheet-shell">
       <div className="sheet-inner">
@@ -628,6 +738,16 @@ export function CharacterSheet({
             <span className="sheet-topbar-label">Characters</span>
           </button>
           <div className="sheet-topbar-right">
+            <button
+              type="button"
+              className="sheet-btn sheet-topbar-icon-btn"
+              aria-label="Short View"
+              title="Short View"
+              onClick={() => setViewMode('short')}
+            >
+              <span className="sheet-topbar-icon" aria-hidden="true">◫</span>
+              <span className="sheet-topbar-label">Short View</span>
+            </button>
             {saveStatus === 'saving' && (
               <span className="sheet-save-status" role="status">
                 Saving…
@@ -1147,199 +1267,22 @@ export function CharacterSheet({
         {activeTab === 'gear' && (
           <section aria-label="Inventory and equipment">
           <h2 className="sheet-section-title">Inventory &amp; Equipment</h2>
-          <div className="sheet-currency-grid">
-            {(['cp', 'sp', 'ep', 'gp', 'pp'] as const).map((coin) => (
-              <label className="sheet-currency-field" key={coin}>
-                <span>{coin.toUpperCase()}</span>
-                <input
-                  type="number"
-                  min={0}
-                  aria-label={`${coin.toUpperCase()} currency`}
-                  value={character.currency[coin]}
-                  onChange={(event) => setCurrency(coin, event.target.value)}
-                />
-              </label>
-            ))}
-          </div>
-
-          {inventoryError && <p className="sheet-inline-error" role="alert">{inventoryError}</p>}
-          {equipmentError && <p className="sheet-inline-error" role="alert">{equipmentError}</p>}
-
-          <div className="sheet-inventory-controls">
-            <label className="sheet-spell-add">
-              <span>Add catalog item</span>
-              <select
-                aria-label="Add inventory item"
-                defaultValue=""
-                onChange={(event) => {
-                  addCatalogItem(event.target.value)
-                  event.target.value = ''
-                }}
-              >
-                <option value="">Choose an item…</option>
-                {ITEMS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} · {item.category}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="sheet-custom-item">
-              <input
-                type="text"
-                aria-label="Custom item name"
-                placeholder="Custom item name"
-                value={customItemName}
-                onChange={(event) => setCustomItemName(event.target.value)}
-              />
-              <input
-                type="text"
-                aria-label="Custom item description"
-                placeholder="Description"
-                value={customItemDescription}
-                onChange={(event) => setCustomItemDescription(event.target.value)}
-              />
-              <button type="button" className="sheet-chip-btn" onClick={addCustomItem}>
-                Add custom
-              </button>
-            </div>
-          </div>
-
-          <div className="sheet-inventory-head">
-            <span>{character.inventory.length}/{character.inventoryCapacitySlots} occupied</span>
-            <div className="sheet-feature-uses">
-              <button
-                type="button"
-                className="sheet-chip-btn"
-                aria-label="Decrease inventory capacity"
-                disabled={character.inventoryCapacitySlots <= 1}
-                onClick={() => adjustCapacity(-1)}
-              >
-                −
-              </button>
-              <span>{character.inventoryCapacitySlots} slots</span>
-              <button
-                type="button"
-                className="sheet-chip-btn"
-                aria-label="Increase inventory capacity"
-                disabled={character.inventoryCapacitySlots >= 100}
-                onClick={() => adjustCapacity(1)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          <div className="sheet-inventory-grid">
-            {Array.from({ length: character.inventoryCapacitySlots }, (_, slotIndex) => {
-              const item = character.inventory.find((inventoryItem) => inventoryItem.slotIndex === slotIndex)
-              const catalogItem = item?.catalogItemId ? getItem(item.catalogItemId) : null
-              const name = item?.customName ?? catalogItem?.name ?? 'Empty slot'
-              return (
-                <div className={`sheet-inventory-slot${item ? '' : ' is-empty'}`} key={slotIndex}>
-                  {item ? (
-                    <>
-                      <button
-                        type="button"
-                        className="sheet-inventory-main"
-                        onClick={() =>
-                          setInfo({
-                            title: name,
-                            subtitle: catalogItem?.category ?? 'Custom Item',
-                            description: item.description ?? catalogItem?.description ?? 'No description provided.',
-                            details: [
-                              { label: 'Quantity', value: String(item.quantity) },
-                              ...(catalogItem
-                                ? [
-                                    { label: 'Weight', value: `${catalogItem.weight} lb` },
-                                    { label: 'Cost', value: catalogItem.cost },
-                                  ]
-                                : []),
-                            ],
-                          })
-                        }
-                      >
-                        <strong>{name}</strong>
-                        <span>{catalogItem?.category ?? 'Custom'} · ×{item.quantity}</span>
-                      </button>
-                      <div className="sheet-inventory-actions">
-                        <button
-                          type="button"
-                          className="sheet-chip-btn"
-                          aria-label={`Decrease quantity of ${name}`}
-                          onClick={() => adjustInventoryQuantity(item.id, -1)}
-                        >
-                          −
-                        </button>
-                        <select
-                          aria-label={`Move ${name} to slot`}
-                          value={slotIndex}
-                          onChange={(event) => moveInventoryItem(item.id, Number(event.target.value))}
-                        >
-                          {Array.from({ length: character.inventoryCapacitySlots }, (_, targetIndex) => (
-                            <option value={targetIndex} key={targetIndex}>Slot {targetIndex + 1}</option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          className="sheet-chip-btn"
-                          aria-label={`Increase quantity of ${name}`}
-                          onClick={() => adjustInventoryQuantity(item.id, 1)}
-                        >
-                          +
-                        </button>
-                        {(catalogItem?.category === 'Consumables' || catalogItem?.category === 'Potions') && (
-                          <button
-                            type="button"
-                            className="sheet-chip-btn"
-                            aria-label={`Use ${name}`}
-                            onClick={() => consumeInventoryItem(item.id)}
-                          >
-                            Use
-                          </button>
-                        )}
-                        {catalogItem?.category === 'Weapons' && (
-                          <>
-                            <button type="button" className="sheet-chip-btn" onClick={() => equipItem(item.id, 'main')}>
-                              Main
-                            </button>
-                            <button type="button" className="sheet-chip-btn" onClick={() => equipItem(item.id, 'off')}>
-                              Off
-                            </button>
-                          </>
-                        )}
-                        {catalogItem?.category === 'Armor' && (
-                          <button
-                            type="button"
-                            className="sheet-chip-btn"
-                            onClick={() => equipItem(item.id)}
-                          >
-                            Equip
-                          </button>
-                        )}
-                        {catalogItem && catalogItem.category !== 'Weapons' && catalogItem.category !== 'Armor' && (
-                          <button type="button" className="sheet-chip-btn" onClick={() => equipItem(item.id, 'accessory')}>
-                            Accessory
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="sheet-chip-btn is-danger"
-                          aria-label={`Remove ${name}`}
-                          onClick={() => removeInventoryItem(item.id)}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <span>Empty</span>
-                  )}
-                </div>
-              )
-            })}
-          </div>
+          <InventoryGrid
+            character={character}
+            inventoryError={inventoryError}
+            equipmentError={equipmentError}
+            onAddCatalogItem={addCatalogItem}
+            onAddCustomItem={addCustomItem}
+            onEditCustomItem={editCustomItem}
+            onAdjustQuantity={adjustInventoryQuantity}
+            onMoveOrStackItem={moveInventoryItem}
+            onAdjustCapacity={adjustCapacity}
+            onSetCurrency={setCurrency}
+            onConsumeItem={consumeInventoryItem}
+            onEquipItem={equipItem}
+            onUnequipItem={unequipItem}
+            onRemoveItem={removeInventoryItem}
+          />
 
           <div className="sheet-equipment-grid">
             {(

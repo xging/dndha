@@ -147,9 +147,8 @@ describe('CharacterSheet', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Gear' }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Add inventory item' }), {
-      target: { value: 'chain-mail' },
-    })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Item' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Chain Mail' }))
     fireEvent.change(screen.getByRole('spinbutton', { name: 'GP currency' }), {
       target: { value: '25' },
     })
@@ -162,6 +161,7 @@ describe('CharacterSheet', () => {
     expect(persisted?.inventory).toHaveLength(1)
     expect(persisted?.currency.gp).toBe(25)
 
+    fireEvent.click(screen.getByRole('button', { name: /Chain Mail, slot 1/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Equip' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
       timeout: 2000,

@@ -74,6 +74,7 @@ export function CharacterSheetPlayground() {
         key={view.character.id}
         character={view.character}
         repository={repository}
+        initialViewMode="short"
         onBack={() => {
           load()
           setView({ kind: 'list' })
