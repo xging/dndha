@@ -6,6 +6,13 @@ export const ENGLISH_LABELS: DiceRollerLabels = {
   rolling: 'Rolling…',
   clear: 'Clear Selection',
   resultLabel: 'Total result',
+  grades: {
+    'crit-fail': 'Critical fail',
+    low: 'Low roll',
+    normal: null,
+    high: 'High roll',
+    'crit-success': 'Critical success',
+  },
   history: 'History',
   historyEmpty: 'No rolls yet',
   historyClear: 'Clear history',

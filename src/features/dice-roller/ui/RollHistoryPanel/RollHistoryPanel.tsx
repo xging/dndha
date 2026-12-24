@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { isCriticalGrade } from '../../domain/rollGrade'
 import type { RollHistoryEntry } from '../../services/rollHistoryStorage'
 import type { DiceRollerLabels } from '../skins'
 import { useModalFocus } from '../useModalFocus'
@@ -132,8 +133,13 @@ export function RollHistoryPanel({
                     const breakdown =
                       entry.values && entry.values.length > 1 ? entry.values.join(' + ') : null
                     const time = formatTime(entry.timestamp)
+                    // Only criticals stand out in the list; low and high would turn it into noise.
+                    const criticalGrade = entry.grade && isCriticalGrade(entry.grade) ? entry.grade : null
                     return (
-                      <li className="dice-history-item" key={entry.id}>
+                      <li
+                        className={`dice-history-item${criticalGrade ? ` is-grade-${criticalGrade}` : ''}`}
+                        key={entry.id}
+                      >
                         <span className="dice-history-die" aria-hidden="true">
                           <svg viewBox="0 0 24 24" className="dice-history-die-svg">
                             <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" />
@@ -144,6 +150,9 @@ export function RollHistoryPanel({
                         <span className="dice-history-details">
                           <span className="dice-history-notation">{entry.notation}</span>
                           <span className="dice-history-sub">
+                            {criticalGrade && (
+                              <span className="dice-history-grade">{labels.grades[criticalGrade]}</span>
+                            )}
                             {breakdown ? `${breakdown} · ` : ''}
                             <time className="dice-history-time">{time}</time>
                           </span>

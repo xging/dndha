@@ -681,6 +681,157 @@
   letter-spacing: 0.04em;
 }
 
+/* Roll grades. Low and high only name the roll in the skin's own colors.
+   Criticals bring their own dark backdrop, so gold and red stay readable on light skins too. */
+
+.dice-result-reveal.is-grade-low .dice-result-label {
+  color: var(--dice-muted);
+}
+
+.dice-result-reveal.is-grade-crit-success {
+  --dice-grade-color: #ffd877;
+  --dice-grade-glow: rgb(255 190 70 / 70%);
+  background: radial-gradient(
+    ellipse at center,
+    rgb(66 40 5 / 86%) 0%,
+    rgb(24 15 4 / 90%) 58%,
+    rgb(10 7 3 / 94%) 100%
+  );
+}
+
+.dice-result-reveal.is-grade-crit-fail {
+  --dice-grade-color: #ff6b5e;
+  --dice-grade-glow: rgb(200 20 20 / 75%);
+  background: radial-gradient(
+    ellipse at center,
+    rgb(14 5 6 / 86%) 0%,
+    rgb(40 5 8 / 90%) 62%,
+    rgb(110 10 14 / 94%) 100%
+  );
+}
+
+.dice-result-reveal:is(.is-grade-crit-success, .is-grade-crit-fail) .dice-result-label {
+  color: var(--dice-grade-color);
+  font-size: clamp(20px, 6vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.dice-result-reveal:is(.is-grade-crit-success, .is-grade-crit-fail) .dice-result-total {
+  color: var(--dice-grade-color);
+  font-size: clamp(96px, 28vw, 184px);
+  font-weight: 700;
+  text-shadow: 0 0 42px var(--dice-grade-glow);
+  /* Skin 6 pulses its total in neon cyan and pink, which would muddy the grade color. */
+  animation: none;
+}
+
+.dice-result-reveal:is(.is-grade-crit-success, .is-grade-crit-fail) .dice-result-flourish {
+  background: linear-gradient(90deg, transparent, var(--dice-grade-color), transparent);
+}
+
+.dice-result-reveal:is(.is-grade-crit-success, .is-grade-crit-fail) .dice-result-breakdown {
+  color: rgb(255 255 255 / 78%);
+}
+
+/* Shockwave behind the number; it exists only while the animation runs. */
+.dice-result-reveal.is-grade-crit-success::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(70vmin, 420px);
+  aspect-ratio: 1;
+  border: 3px solid var(--dice-grade-color);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+  pointer-events: none;
+}
+
+@keyframes dice-crit-shockwave {
+  from {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7);
+  }
+}
+
+@keyframes dice-crit-slam {
+  0% {
+    transform: scale(1.7);
+  }
+  55% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dice-crit-shudder {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  15% {
+    transform: translate(-12px, 3px) rotate(-3deg);
+  }
+  30% {
+    transform: translate(11px, -3px) rotate(2.5deg);
+  }
+  50% {
+    transform: translate(-8px, 2px) rotate(-1.5deg);
+  }
+  70% {
+    transform: translate(5px, -1px) rotate(1deg);
+  }
+  85% {
+    transform: translate(-2px, 0) rotate(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dice-result-reveal.is-grade-crit-success.is-visible::before {
+    animation: dice-crit-shockwave 900ms cubic-bezier(0.15, 0.7, 0.3, 1) 200ms;
+  }
+
+  .dice-result-reveal.is-grade-crit-success.is-visible .dice-result-total {
+    animation: dice-crit-slam 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms backwards;
+  }
+
+  .dice-result-reveal.is-grade-crit-fail.is-visible .dice-result-total {
+    animation: dice-crit-shudder 480ms linear 260ms;
+  }
+}
+
+/* History rows mark criticals with text as well as color. */
+.dice-history-item.is-grade-crit-success {
+  --dice-grade-color: #bd8210;
+}
+
+.dice-history-item.is-grade-crit-fail {
+  --dice-grade-color: #e5484d;
+}
+
+.dice-history-item:is(.is-grade-crit-success, .is-grade-crit-fail) {
+  border-color: var(--dice-grade-color);
+}
+
+.dice-history-item:is(.is-grade-crit-success, .is-grade-crit-fail) :is(.dice-history-die, .dice-history-total) {
+  color: var(--dice-grade-color);
+}
+
+.dice-history-grade {
+  margin-right: 6px;
+  color: var(--dice-text);
+  font-weight: 600;
+}
+
 /* Visual feedback while rattling the phone in "dice cup" mode. */
 .dice-cup-indicator {
   position: absolute;

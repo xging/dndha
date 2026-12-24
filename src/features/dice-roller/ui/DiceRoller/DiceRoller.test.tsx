@@ -378,6 +378,77 @@ describe('DiceRoller UI', () => {
   })
 })
 
+describe('roll grades', () => {
+  async function rollD20(value: number) {
+    const adapter = createAdapter()
+    vi.mocked(adapter.roll).mockResolvedValue([{ type: 'd20', value }])
+    const soundPlayer = {
+      playRollStart: vi.fn(),
+      playDieSettled: vi.fn(),
+      playRollGrade: vi.fn(),
+      isEnabled: vi.fn(() => true),
+      setEnabled: vi.fn(),
+    }
+    const vibrate = vi.fn()
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true })
+    render(<DiceRoller adapter={adapter} soundPlayer={soundPlayer} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add d20' })).toBeEnabled())
+
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'Add d20' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Dice' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(249)
+    })
+    // Nothing may give the result away before the reveal.
+    expect(soundPlayer.playRollGrade).not.toHaveBeenCalled()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    return { soundPlayer, vibrate, reveal: document.querySelector('.dice-result-reveal') }
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'vibrate')
+  })
+
+  it.each([
+    [20, 'crit-success', 'Critical success'],
+    [1, 'crit-fail', 'Critical fail'],
+  ] as const)('celebrates a natural %i and marks it in history', async (value, grade, label) => {
+    const { soundPlayer, vibrate, reveal } = await rollD20(value)
+
+    expect(reveal).toHaveClass('is-visible', `is-grade-${grade}`)
+    expect(reveal).toHaveAccessibleName(`Dismiss result, total ${value}, ${label}`)
+    expect(soundPlayer.playRollGrade).toHaveBeenCalledExactlyOnceWith(grade)
+    expect(vibrate).toHaveBeenCalledTimes(1)
+
+    // Criticals outlive the ordinary two-second reveal.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3199)
+    })
+    expect(reveal).toHaveClass('is-visible')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    expect(reveal).toHaveClass('is-hidden')
+
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByRole('group', { name: 'Roll history' })).toHaveTextContent(label)
+  })
+
+  it('names a high roll quietly, without vibration or a history mark', async () => {
+    const { vibrate, reveal } = await rollD20(18)
+
+    expect(reveal).toHaveClass('is-grade-high')
+    expect(reveal).toHaveTextContent('High roll')
+    expect(vibrate).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByRole('group', { name: 'Roll history' })).not.toHaveTextContent('High roll')
+  })
+})
+
 describe('UI skins', () => {
   async function openSkinPanel() {
     await waitFor(() => {

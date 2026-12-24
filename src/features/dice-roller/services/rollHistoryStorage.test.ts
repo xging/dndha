@@ -28,4 +28,19 @@ describe('localRollHistoryStorage', () => {
     storage.clear()
     expect(storage.load()).toEqual([])
   })
+
+  it('keeps known grades and drops unknown ones without losing the entry', () => {
+    const base = { timestamp: 100, notation: '1d20', total: 20 }
+    window.localStorage.setItem(TEST_KEY, JSON.stringify([
+      { ...base, id: 'graded', grade: 'crit-success' },
+      { ...base, id: 'unknown', grade: 'legendary' },
+      { ...base, id: 'old' },
+    ]))
+
+    expect(createLocalRollHistoryStorage(5, TEST_KEY).load()).toEqual([
+      { ...base, id: 'graded', grade: 'crit-success' },
+      { ...base, id: 'unknown' },
+      { ...base, id: 'old' },
+    ])
+  })
 })

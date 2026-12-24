@@ -1,9 +1,13 @@
+import { isRollGrade, type RollGrade } from '../domain/rollGrade'
+
 export type RollHistoryEntry = {
   id: string
   timestamp: number
   notation: string
   total: number
   values?: number[]
+  // Missing for rolls without graded dice and for entries saved before grades existed.
+  grade?: RollGrade
 }
 
 export type RollHistoryStorage = {
@@ -28,6 +32,13 @@ function isValidEntry(value: unknown): value is RollHistoryEntry {
   )
 }
 
+// An unknown grade must not cost the user the whole entry.
+function dropUnknownGrade(entry: RollHistoryEntry): RollHistoryEntry {
+  if (entry.grade === undefined || isRollGrade(entry.grade)) return entry
+  const { grade: _grade, ...rest } = entry
+  return rest
+}
+
 export function createLocalRollHistoryStorage(
   maxEntries = DEFAULT_MAX_ENTRIES,
   storageKey = STORAGE_KEY,
@@ -39,7 +50,7 @@ export function createLocalRollHistoryStorage(
       if (!raw) return []
       const parsed = JSON.parse(raw) as unknown
       if (!Array.isArray(parsed)) return []
-      return parsed.filter(isValidEntry).slice(0, maxEntries)
+      return parsed.filter(isValidEntry).slice(0, maxEntries).map(dropUnknownGrade)
     } catch {
       return []
     }

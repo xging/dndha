@@ -1,3 +1,4 @@
+import type { RollGrade } from '../domain/rollGrade'
 import { TABLE_FIELD_DEFINITIONS, type SurfaceAcoustics, type TableField } from '../ui/diceSkins'
 
 export type RollSoundProfile = {
@@ -15,6 +16,8 @@ export type DiceSoundPlayer = {
   playDieCollision?: (profile: { force: number; surface: TableField }) => void
   // Short rattle cluster while shaking dice in a virtual cup.
   playCupRattle?: (profile: { diceCount: number; intensity: number }) => void
+  // Short cue for the revealed result; a normal roll stays silent.
+  playRollGrade?: (grade: RollGrade) => void
   isEnabled: () => boolean
   setEnabled: (enabled: boolean) => void
 }
@@ -25,6 +28,49 @@ export type DiceSoundPlayer = {
 const SURFACE_ACOUSTICS = Object.fromEntries(
   TABLE_FIELD_DEFINITIONS.map((field) => [field.id, field.acoustics]),
 ) as Record<TableField, SurfaceAcoustics>
+
+type GradeNote = {
+  wave: OscillatorType
+  // Seconds from the start of the cue.
+  at: number
+  duration: number
+  from: number
+  // End pitch of a glide; the note is steady without it.
+  to?: number
+  gain: number
+}
+
+// Optional recorded audio files per grade; falls back to GRADE_CUES if unavailable.
+const GRADE_AUDIO_FILES: Partial<Record<RollGrade, string>> = {
+  'crit-success': '/assets/sounds/crit-success.mp3',
+}
+
+// Success is a rising major arpeggio with a ringing top, fail is a low falling groan.
+// Low and high are quiet two-note hints that must not compete with the criticals.
+const GRADE_CUES: Record<RollGrade, readonly GradeNote[]> = {
+  'crit-success': [
+    { wave: 'triangle', at: 0, duration: 0.35, from: 523.25, gain: 0.2 },
+    { wave: 'triangle', at: 0.09, duration: 0.35, from: 659.25, gain: 0.2 },
+    { wave: 'triangle', at: 0.18, duration: 0.4, from: 783.99, gain: 0.2 },
+    { wave: 'triangle', at: 0.27, duration: 1.1, from: 1046.5, gain: 0.24 },
+    { wave: 'sine', at: 0.27, duration: 1.3, from: 2093, gain: 0.07 },
+  ],
+  high: [
+    { wave: 'sine', at: 0, duration: 0.16, from: 587.33, gain: 0.08 },
+    { wave: 'sine', at: 0.08, duration: 0.26, from: 783.99, gain: 0.08 },
+  ],
+  normal: [],
+  low: [
+    { wave: 'sine', at: 0, duration: 0.16, from: 392, gain: 0.08 },
+    { wave: 'sine', at: 0.09, duration: 0.26, from: 311.13, gain: 0.08 },
+  ],
+  // Pitched so that phone speakers, which cut deep bass, still reproduce it.
+  'crit-fail': [
+    { wave: 'sawtooth', at: 0, duration: 0.9, from: 220, to: 98, gain: 0.13 },
+    { wave: 'sawtooth', at: 0, duration: 0.9, from: 233.08, to: 103.83, gain: 0.1 },
+    { wave: 'triangle', at: 0, duration: 0.3, from: 130, to: 60, gain: 0.3 },
+  ],
+}
 
 const MAX_IMPACTS = 28
 const FIRST_IMPACT_DELAY = 0.16
@@ -74,6 +120,56 @@ export function createWebAudioDiceSound(initialEnabled = true): DiceSoundPlayer 
   let enabled = initialEnabled
   let context: AudioContext | null = null
   let noiseBuffer: AudioBuffer | null = null
+  const gradeBuffers = new Map<RollGrade, AudioBuffer>()
+  const gradeBufferLoads = new Map<RollGrade, Promise<AudioBuffer | null>>()
+
+  const loadGradeBuffer = (ctx: AudioContext, grade: RollGrade): Promise<AudioBuffer | null> => {
+    const cached = gradeBuffers.get(grade)
+    if (cached) return Promise.resolve(cached)
+    const pending = gradeBufferLoads.get(grade)
+    if (pending) return pending
+
+    const url = GRADE_AUDIO_FILES[grade]
+    if (!url || typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') {
+      return Promise.resolve(null)
+    }
+
+    const promise = fetch(url)
+      .then((response) => (response.ok ? response.arrayBuffer() : null))
+      .then((data) => (data ? ctx.decodeAudioData(data) : null))
+      .then((buffer) => {
+        if (buffer) gradeBuffers.set(grade, buffer)
+        return buffer
+      })
+      .catch(() => null)
+      .finally(() => {
+        gradeBufferLoads.delete(grade)
+      })
+
+    gradeBufferLoads.set(grade, promise)
+    return promise
+  }
+
+  const playSynthesizedGrade = (ctx: AudioContext, grade: RollGrade): void => {
+    const notes = GRADE_CUES[grade]
+    for (const note of notes) {
+      const start = ctx.currentTime + note.at
+      const end = start + note.duration
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = note.wave
+      osc.frequency.setValueAtTime(note.from, start)
+      if (note.to !== undefined) osc.frequency.exponentialRampToValueAtTime(note.to, end)
+      // The short attack avoids a click at the start of the note.
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.exponentialRampToValueAtTime(note.gain, start + 0.012)
+      gain.gain.exponentialRampToValueAtTime(0.0001, end)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(start)
+      osc.stop(end + 0.01)
+    }
+  }
 
   const getOrCreateContext = (): AudioContext | null => {
     if (!enabled) return null
@@ -166,6 +262,10 @@ export function createWebAudioDiceSound(initialEnabled = true): DiceSoundPlayer 
         source.buffer = silent
         source.connect(ctx.destination)
         source.start(0)
+        // Warm up recorded grade clips so they are ready when a critical lands.
+        for (const grade of Object.keys(GRADE_AUDIO_FILES) as RollGrade[]) {
+          void loadGradeBuffer(ctx, grade)
+        }
       } catch {
         // Ignore audio errors.
       }
@@ -212,6 +312,42 @@ export function createWebAudioDiceSound(initialEnabled = true): DiceSoundPlayer 
         for (let i = 0; i < taps; i++) {
           scheduleImpact(ctx, origin + i * 0.032, baseGain * (1 - i * 0.18), acoustics)
         }
+      })
+    },
+
+    playRollGrade(grade: RollGrade): void {
+      const hasFile = Boolean(GRADE_AUDIO_FILES[grade])
+      const notes = GRADE_CUES[grade]
+      if (!hasFile && notes.length === 0) return
+
+      withRunningContext((ctx) => {
+        if (!hasFile) {
+          playSynthesizedGrade(ctx, grade)
+          return
+        }
+
+        const playBuffer = (buffer: AudioBuffer) => {
+          if (!enabled) return
+          const source = ctx.createBufferSource()
+          source.buffer = buffer
+          source.connect(ctx.destination)
+          source.start(ctx.currentTime)
+        }
+
+        const cached = gradeBuffers.get(grade)
+        if (cached) {
+          playBuffer(cached)
+          return
+        }
+
+        void loadGradeBuffer(ctx, grade).then((buffer) => {
+          if (!enabled) return
+          if (buffer) {
+            playBuffer(buffer)
+          } else {
+            playSynthesizedGrade(ctx, grade)
+          }
+        })
       })
     },
 

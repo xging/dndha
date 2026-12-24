@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { MAX_DICE_COUNT, getSelectedDiceCount, type DiceType } from '../../domain/dice'
 import { calculateTotal, selectionToEngineRollObjects } from '../../domain/roll'
+import { gradeRoll, isCriticalGrade, type RollGrade } from '../../domain/rollGrade'
 import { createInitialDiceRollerState, diceRollerReducer } from '../../model/diceRollerReducer'
 import type { DiceEngineAdapter, DiceThemeName } from '../../engine/diceEngineTypes'
 import { useDiceEngine } from '../../hooks/useDiceEngine'
@@ -32,6 +33,13 @@ import './DiceRoller.css'
 const RESULT_REVEAL_DELAY = 250
 const RESULT_DISMISS_DELAY = 300
 const RESULT_AUTO_DISMISS_DELAY = 2000
+// A critical is the moment to enjoy (or mourn), so it stays longer.
+const CRITICAL_AUTO_DISMISS_DELAY = 3200
+
+const GRADE_VIBRATION: Partial<Record<RollGrade, number[]>> = {
+  'crit-success': [35, 50, 35, 50, 90],
+  'crit-fail': [220],
+}
 
 export type DiceRollerProps = {
   adapter?: DiceEngineAdapter
@@ -147,12 +155,14 @@ export function DiceRoller({
         ? await adapter.roll(selectionToEngineRollObjects(state.selection), { throwVector })
         : await adapter.roll(selectionToEngineRollObjects(state.selection))
       const rollTotal = calculateTotal(results)
+      const grade = gradeRoll(results)
       const nextHistory = historyStorage.append({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         timestamp: Date.now(),
         notation,
         total: rollTotal,
         values: results.map((item) => item.value),
+        ...(grade ? { grade } : {}),
       })
       setHistory(nextHistory)
       dispatch({ type: 'completed', results })
@@ -160,10 +170,17 @@ export function DiceRoller({
       revealTimerRef.current = setTimeout(() => {
         revealTimerRef.current = null
         setResultReveal('visible')
+        if (grade) {
+          soundPlayer.playRollGrade?.(grade)
+          const vibration = GRADE_VIBRATION[grade]
+          if (vibration && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(vibration)
+          }
+        }
         autoDismissTimerRef.current = setTimeout(() => {
           autoDismissTimerRef.current = null
           setResultReveal('hidden')
-        }, RESULT_AUTO_DISMISS_DELAY)
+        }, isCriticalGrade(grade) ? CRITICAL_AUTO_DISMISS_DELAY : RESULT_AUTO_DISMISS_DELAY)
       }, RESULT_REVEAL_DELAY)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Dice roll failed'
@@ -284,6 +301,7 @@ export function DiceRoller({
 
   const total = state.results.length > 0 ? calculateTotal(state.results) : null
   const resultValues = useMemo(() => state.results.map((item) => item.value), [state.results])
+  const resultGrade = useMemo(() => gradeRoll(state.results), [state.results])
   const selectionSummary = formatDiceSelection(state.selection)
   const atLimit = selectedCount >= MAX_DICE_COUNT
   const isRollingNow = state.rollState === 'Rolling' || isPreparingRoll
@@ -404,6 +422,8 @@ export function DiceRoller({
           phase={resultReveal}
           label={labels.resultLabel}
           dismissLabel={labels.dismissResult}
+          grade={resultGrade}
+          gradeLabel={resultGrade ? labels.grades[resultGrade] : null}
           onDismiss={() => {
             if (autoDismissTimerRef.current !== null) {
               clearTimeout(autoDismissTimerRef.current)
