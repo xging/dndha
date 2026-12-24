@@ -11,8 +11,10 @@
   --character-error: #ff8a80;
 
   box-sizing: border-box;
+  width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
+  overflow-x: clip;
   padding:
     calc(16px + env(safe-area-inset-top, 0px))
     calc(16px + env(safe-area-inset-right, 0px))
@@ -34,6 +36,7 @@
   max-width: 720px;
   margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -96,6 +99,7 @@
 
 .creator-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
