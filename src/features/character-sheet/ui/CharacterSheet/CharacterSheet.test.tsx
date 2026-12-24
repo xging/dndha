@@ -131,4 +131,41 @@ describe('CharacterSheet', () => {
     expect(persisted?.spells).toContainEqual({ spellId: 'magic-missile', prepared: true })
     expect(persisted?.spellSlotOverrides?.['0']).toBe(1)
   })
+
+  it('adds inventory items, currency and equips compatible armor', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const hero = await repo.save(makeHero())
+
+    render(
+      <CharacterSheet
+        character={hero}
+        repository={repo}
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Add inventory item' }), {
+      target: { value: 'chain-mail' },
+    })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'GP currency' }), {
+      target: { value: '25' },
+    })
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
+      timeout: 2000,
+    })
+
+    let persisted = await repo.get(hero.id)
+    expect(persisted?.inventory).toHaveLength(1)
+    expect(persisted?.currency.gp).toBe(25)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Equip' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
+      timeout: 2000,
+    })
+
+    persisted = await repo.get(hero.id)
+    expect(persisted?.equipment.armorItemInstanceId).toBe(persisted?.inventory[0].id)
+  })
 })

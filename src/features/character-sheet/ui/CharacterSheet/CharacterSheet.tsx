@@ -5,10 +5,16 @@ import {
   getSpecies,
   getSpell,
   getSubclass,
+  ITEMS,
   SPELLS,
   SKILLS,
 } from '../../compendium'
-import { ABILITY_IDS, type AbilityId, type CharacterRecord } from '../../domain/character'
+import {
+  ABILITY_IDS,
+  type AbilityId,
+  type CharacterRecord,
+  type EquipmentRecord,
+} from '../../domain/character'
 import { useCharacterSheet } from '../../hooks/useCharacterSheet'
 import {
   abilityModifier,
@@ -60,6 +66,10 @@ export function CharacterSheet({
   )
   const [hpInput, setHpInput] = useState('')
   const [info, setInfo] = useState<InfoPanelContent | null>(null)
+  const [customItemName, setCustomItemName] = useState('')
+  const [customItemDescription, setCustomItemDescription] = useState('')
+  const [equipmentError, setEquipmentError] = useState<string | null>(null)
+  const [inventoryError, setInventoryError] = useState<string | null>(null)
 
   const species = getSpecies(character.speciesId)
   const cls = getClass(character.classId)
@@ -188,6 +198,284 @@ export function CharacterSheet({
         },
       }
     })
+  }
+
+  const createInventoryId = () =>
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+
+  const addCatalogItem = (catalogItemId: string) => {
+    const item = getItem(catalogItemId)
+    if (!item) return
+    updateCharacter((current) => {
+      const occupied = new Set(
+        current.inventory
+          .map((inventoryItem) => inventoryItem.slotIndex)
+          .filter((slotIndex): slotIndex is number => slotIndex !== null),
+      )
+      const slotIndex = Array.from({ length: current.inventoryCapacitySlots }, (_, index) => index).find(
+        (index) => !occupied.has(index),
+      )
+      if (slotIndex === undefined) {
+        setInventoryError('Inventory is full. Increase capacity or remove an item.')
+        return current
+      }
+      setInventoryError(null)
+      return {
+        ...current,
+        inventory: [
+          ...current.inventory,
+          {
+            id: createInventoryId(),
+            catalogItemId,
+            customName: null,
+            description: null,
+            quantity: 1,
+            slotIndex,
+          },
+        ],
+      }
+    })
+  }
+
+  const addCustomItem = () => {
+    const name = customItemName.trim()
+    if (!name) return
+    updateCharacter((current) => {
+      const occupied = new Set(
+        current.inventory
+          .map((inventoryItem) => inventoryItem.slotIndex)
+          .filter((slotIndex): slotIndex is number => slotIndex !== null),
+      )
+      const slotIndex = Array.from({ length: current.inventoryCapacitySlots }, (_, index) => index).find(
+        (index) => !occupied.has(index),
+      )
+      if (slotIndex === undefined) {
+        setInventoryError('Inventory is full. Increase capacity or remove an item.')
+        return current
+      }
+      setInventoryError(null)
+      return {
+        ...current,
+        inventory: [
+          ...current.inventory,
+          {
+            id: createInventoryId(),
+            catalogItemId: null,
+            customName: name,
+            description: customItemDescription.trim() || null,
+            quantity: 1,
+            slotIndex,
+          },
+        ],
+      }
+    })
+    setCustomItemName('')
+    setCustomItemDescription('')
+  }
+
+  const adjustInventoryQuantity = (itemId: string, delta: number) => {
+    updateCharacter((current) => ({
+      ...current,
+      inventory: current.inventory
+        .map((item) =>
+          item.id === itemId ? { ...item, quantity: Math.max(0, item.quantity + delta) } : item,
+        )
+        .filter((item) => item.quantity > 0),
+    }))
+  }
+
+  const removeInventoryItem = (itemId: string) => {
+    updateCharacter((current) => ({
+      ...current,
+      equipment:
+        current.equipment.mainHandItemInstanceId === itemId ||
+        current.equipment.offHandItemInstanceId === itemId ||
+        current.equipment.armorItemInstanceId === itemId ||
+        current.equipment.shieldItemInstanceId === itemId ||
+        current.equipment.accessoryItemInstanceIds.includes(itemId)
+          ? {
+              mainHandItemInstanceId:
+                current.equipment.mainHandItemInstanceId === itemId
+                  ? null
+                  : current.equipment.mainHandItemInstanceId,
+              offHandItemInstanceId:
+                current.equipment.offHandItemInstanceId === itemId
+                  ? null
+                  : current.equipment.offHandItemInstanceId,
+              armorItemInstanceId:
+                current.equipment.armorItemInstanceId === itemId
+                  ? null
+                  : current.equipment.armorItemInstanceId,
+              shieldItemInstanceId:
+                current.equipment.shieldItemInstanceId === itemId
+                  ? null
+                  : current.equipment.shieldItemInstanceId,
+              accessoryItemInstanceIds: current.equipment.accessoryItemInstanceIds.filter(
+                (accessoryId) => accessoryId !== itemId,
+              ),
+            }
+          : current.equipment,
+      inventory: current.inventory.filter((item) => item.id !== itemId),
+    }))
+  }
+
+  const moveInventoryItem = (itemId: string, targetSlot: number) => {
+    updateCharacter((current) => {
+      if (targetSlot < 0 || targetSlot >= current.inventoryCapacitySlots) return current
+      const targetItem = current.inventory.find((item) => item.slotIndex === targetSlot)
+      const sourceItem = current.inventory.find((item) => item.id === itemId)
+      if (!sourceItem) return current
+      return {
+        ...current,
+        inventory: current.inventory.map((item) => {
+          if (item.id === itemId) return { ...item, slotIndex: targetSlot }
+          if (targetItem && item.id === targetItem.id) return { ...item, slotIndex: sourceItem.slotIndex }
+          return item
+        }),
+      }
+    })
+  }
+
+  const adjustCapacity = (delta: number) => {
+    updateCharacter((current) => {
+      const nextCapacity = Math.min(100, Math.max(1, current.inventoryCapacitySlots + delta))
+      return { ...current, inventoryCapacitySlots: nextCapacity }
+    })
+  }
+
+  const setCurrency = (coin: keyof CharacterRecord['currency'], raw: string) => {
+    const value = raw === '' ? 0 : Number.parseInt(raw, 10)
+    if (Number.isNaN(value) || value < 0) return
+    updateCharacter((current) => ({
+      ...current,
+      currency: { ...current.currency, [coin]: value },
+    }))
+  }
+
+  const useInventoryItem = (itemId: string) => {
+    updateCharacter((current) => {
+      const inventoryItem = current.inventory.find((item) => item.id === itemId)
+      if (!inventoryItem) return current
+      let next = current
+      if (inventoryItem.catalogItemId === 'potion-of-healing') {
+        next = { ...current, currentHp: Math.min(current.maxHp, current.currentHp + 7) }
+      } else if (inventoryItem.catalogItemId === 'potion-of-greater-healing') {
+        next = { ...current, currentHp: Math.min(current.maxHp, current.currentHp + 14) }
+      }
+      const nextQuantity = inventoryItem.quantity - 1
+      return {
+        ...next,
+        inventory:
+          nextQuantity > 0
+            ? next.inventory.map((item) =>
+                item.id === itemId ? { ...item, quantity: nextQuantity } : item,
+              )
+            : next.inventory.filter((item) => item.id !== itemId),
+      }
+    })
+  }
+
+  const equipItem = (itemId: string, requestedSlot?: 'main' | 'off' | 'accessory') => {
+    const inventoryItem = character.inventory.find((item) => item.id === itemId)
+    if (!inventoryItem) return
+    const item = inventoryItem.catalogItemId ? getItem(inventoryItem.catalogItemId) : null
+    if (!item) {
+      setEquipmentError('Custom items cannot be equipped.')
+      return
+    }
+
+    if (item.category === 'Weapons') {
+      const isMartial = item.type.toLowerCase().includes('martial')
+      const hasWeaponProficiency =
+        cls?.weaponProficiencies.some((proficiency) =>
+          isMartial
+            ? proficiency === 'Martial weapons'
+            : proficiency === 'Simple weapons' || item.name === proficiency,
+        ) ?? false
+      if (!hasWeaponProficiency) {
+        setEquipmentError(`${cls?.name ?? 'This character'} does not have proficiency with ${item.name}.`)
+        return
+      }
+      setEquipmentError(null)
+      updateCharacter((current) => ({
+        ...current,
+        equipment:
+          requestedSlot === 'off'
+            ? { ...current.equipment, offHandItemInstanceId: itemId }
+            : { ...current.equipment, mainHandItemInstanceId: itemId },
+      }))
+      return
+    }
+
+    if (item.category === 'Armor') {
+      if (item.type === 'Shield') {
+        const canUseShield =
+          cls?.armorProficiencies.some((proficiency) =>
+            proficiency === 'Shields' || proficiency === 'All armor',
+          ) ?? false
+        if (!canUseShield) {
+          setEquipmentError(`${cls?.name ?? 'This character'} does not have Shield proficiency.`)
+          return
+        }
+        setEquipmentError(null)
+        updateCharacter((current) => ({
+          ...current,
+          equipment: { ...current.equipment, shieldItemInstanceId: itemId },
+        }))
+        return
+      }
+
+      const armorType = item.type.toLowerCase()
+      const hasArmorProficiency =
+        cls?.armorProficiencies.some((proficiency) => {
+          const normalized = proficiency.toLowerCase()
+          return (
+            normalized === 'all armor' ||
+            (armorType.includes('light') && normalized.includes('light armor')) ||
+            (armorType.includes('medium') && normalized.includes('medium armor')) ||
+            (armorType.includes('heavy') && normalized.includes('heavy armor'))
+          )
+        }) ?? false
+      if (!hasArmorProficiency) {
+        setEquipmentError(`${cls?.name ?? 'This character'} does not have proficiency with ${item.type}.`)
+        return
+      }
+      setEquipmentError(null)
+      updateCharacter((current) => ({
+        ...current,
+        equipment: { ...current.equipment, armorItemInstanceId: itemId },
+      }))
+      return
+    }
+
+    if (requestedSlot === 'accessory') {
+      setEquipmentError(null)
+      updateCharacter((current) => ({
+        ...current,
+        equipment: {
+          ...current.equipment,
+          accessoryItemInstanceIds: current.equipment.accessoryItemInstanceIds.includes(itemId)
+            ? current.equipment.accessoryItemInstanceIds
+            : [...current.equipment.accessoryItemInstanceIds, itemId],
+        },
+      }))
+      return
+    }
+
+    setEquipmentError('This item is not compatible with an equipment slot.')
+  }
+
+  const unequipItem = (slot: keyof EquipmentRecord | 'accessory') => {
+    setEquipmentError(null)
+    updateCharacter((current) => ({
+      ...current,
+      equipment:
+        slot === 'accessory'
+          ? current.equipment
+          : { ...current.equipment, [slot]: null },
+    }))
   }
 
   const openAbilityInfo = (ability: AbilityId) => {
@@ -671,6 +959,242 @@ export function CharacterSheet({
             })}
           </section>
         )}
+
+        <section aria-label="Inventory and equipment">
+          <h2 className="sheet-section-title">Inventory &amp; Equipment</h2>
+          <div className="sheet-currency-grid">
+            {(['cp', 'sp', 'ep', 'gp', 'pp'] as const).map((coin) => (
+              <label className="sheet-currency-field" key={coin}>
+                <span>{coin.toUpperCase()}</span>
+                <input
+                  type="number"
+                  min={0}
+                  aria-label={`${coin.toUpperCase()} currency`}
+                  value={character.currency[coin]}
+                  onChange={(event) => setCurrency(coin, event.target.value)}
+                />
+              </label>
+            ))}
+          </div>
+
+          {inventoryError && <p className="sheet-inline-error" role="alert">{inventoryError}</p>}
+          {equipmentError && <p className="sheet-inline-error" role="alert">{equipmentError}</p>}
+
+          <div className="sheet-inventory-controls">
+            <label className="sheet-spell-add">
+              <span>Add catalog item</span>
+              <select
+                aria-label="Add inventory item"
+                defaultValue=""
+                onChange={(event) => {
+                  addCatalogItem(event.target.value)
+                  event.target.value = ''
+                }}
+              >
+                <option value="">Choose an item…</option>
+                {ITEMS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {item.category}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="sheet-custom-item">
+              <input
+                type="text"
+                aria-label="Custom item name"
+                placeholder="Custom item name"
+                value={customItemName}
+                onChange={(event) => setCustomItemName(event.target.value)}
+              />
+              <input
+                type="text"
+                aria-label="Custom item description"
+                placeholder="Description"
+                value={customItemDescription}
+                onChange={(event) => setCustomItemDescription(event.target.value)}
+              />
+              <button type="button" className="sheet-chip-btn" onClick={addCustomItem}>
+                Add custom
+              </button>
+            </div>
+          </div>
+
+          <div className="sheet-inventory-head">
+            <span>{character.inventory.length}/{character.inventoryCapacitySlots} occupied</span>
+            <div className="sheet-feature-uses">
+              <button
+                type="button"
+                className="sheet-chip-btn"
+                aria-label="Decrease inventory capacity"
+                disabled={character.inventoryCapacitySlots <= 1}
+                onClick={() => adjustCapacity(-1)}
+              >
+                −
+              </button>
+              <span>{character.inventoryCapacitySlots} slots</span>
+              <button
+                type="button"
+                className="sheet-chip-btn"
+                aria-label="Increase inventory capacity"
+                disabled={character.inventoryCapacitySlots >= 100}
+                onClick={() => adjustCapacity(1)}
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="sheet-inventory-grid">
+            {Array.from({ length: character.inventoryCapacitySlots }, (_, slotIndex) => {
+              const item = character.inventory.find((inventoryItem) => inventoryItem.slotIndex === slotIndex)
+              const catalogItem = item?.catalogItemId ? getItem(item.catalogItemId) : null
+              const name = item?.customName ?? catalogItem?.name ?? 'Empty slot'
+              return (
+                <div className={`sheet-inventory-slot${item ? '' : ' is-empty'}`} key={slotIndex}>
+                  {item ? (
+                    <>
+                      <button
+                        type="button"
+                        className="sheet-inventory-main"
+                        onClick={() =>
+                          setInfo({
+                            title: name,
+                            subtitle: catalogItem?.category ?? 'Custom Item',
+                            description: item.description ?? catalogItem?.description ?? 'No description provided.',
+                            details: [
+                              { label: 'Quantity', value: String(item.quantity) },
+                              ...(catalogItem
+                                ? [
+                                    { label: 'Weight', value: `${catalogItem.weight} lb` },
+                                    { label: 'Cost', value: catalogItem.cost },
+                                  ]
+                                : []),
+                            ],
+                          })
+                        }
+                      >
+                        <strong>{name}</strong>
+                        <span>{catalogItem?.category ?? 'Custom'} · ×{item.quantity}</span>
+                      </button>
+                      <div className="sheet-inventory-actions">
+                        <button
+                          type="button"
+                          className="sheet-chip-btn"
+                          aria-label={`Decrease quantity of ${name}`}
+                          onClick={() => adjustInventoryQuantity(item.id, -1)}
+                        >
+                          −
+                        </button>
+                        <select
+                          aria-label={`Move ${name} to slot`}
+                          value={slotIndex}
+                          onChange={(event) => moveInventoryItem(item.id, Number(event.target.value))}
+                        >
+                          {Array.from({ length: character.inventoryCapacitySlots }, (_, targetIndex) => (
+                            <option value={targetIndex} key={targetIndex}>Slot {targetIndex + 1}</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="sheet-chip-btn"
+                          aria-label={`Increase quantity of ${name}`}
+                          onClick={() => adjustInventoryQuantity(item.id, 1)}
+                        >
+                          +
+                        </button>
+                        {(catalogItem?.category === 'Consumables' || catalogItem?.category === 'Potions') && (
+                          <button
+                            type="button"
+                            className="sheet-chip-btn"
+                            aria-label={`Use ${name}`}
+                            onClick={() => useInventoryItem(item.id)}
+                          >
+                            Use
+                          </button>
+                        )}
+                        {catalogItem?.category === 'Weapons' && (
+                          <>
+                            <button type="button" className="sheet-chip-btn" onClick={() => equipItem(item.id, 'main')}>
+                              Main
+                            </button>
+                            <button type="button" className="sheet-chip-btn" onClick={() => equipItem(item.id, 'off')}>
+                              Off
+                            </button>
+                          </>
+                        )}
+                        {catalogItem?.category === 'Armor' && (
+                          <button
+                            type="button"
+                            className="sheet-chip-btn"
+                            onClick={() => equipItem(item.id)}
+                          >
+                            Equip
+                          </button>
+                        )}
+                        {catalogItem && catalogItem.category !== 'Weapons' && catalogItem.category !== 'Armor' && (
+                          <button type="button" className="sheet-chip-btn" onClick={() => equipItem(item.id, 'accessory')}>
+                            Accessory
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="sheet-chip-btn is-danger"
+                          aria-label={`Remove ${name}`}
+                          onClick={() => removeInventoryItem(item.id)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <span>Empty</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="sheet-equipment-grid">
+            {(
+              [
+                ['Main Hand', 'mainHandItemInstanceId'],
+                ['Off Hand', 'offHandItemInstanceId'],
+                ['Armor', 'armorItemInstanceId'],
+                ['Shield', 'shieldItemInstanceId'],
+              ] as const
+            ).map(([label, slot]) => {
+              const itemId = character.equipment[slot]
+              const item = itemId ? character.inventory.find((inventoryItem) => inventoryItem.id === itemId) : null
+              const catalogItem = item?.catalogItemId ? getItem(item.catalogItemId) : null
+              const name = item?.customName ?? catalogItem?.name
+              return (
+                <div className="sheet-equipment-slot" key={slot}>
+                  <span>{label}</span>
+                  <strong>{name ?? 'Empty'}</strong>
+                  {itemId && (
+                    <button type="button" className="sheet-chip-btn" onClick={() => unequipItem(slot)}>
+                      Unequip
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+            <div className="sheet-equipment-slot">
+              <span>Accessories</span>
+              <strong>
+                {character.equipment.accessoryItemInstanceIds
+                  .map((itemId) => {
+                    const item = character.inventory.find((inventoryItem) => inventoryItem.id === itemId)
+                    return item?.customName ?? (item?.catalogItemId ? getItem(item.catalogItemId)?.name : null)
+                  })
+                  .filter(Boolean)
+                  .join(', ') || 'Empty'}
+              </strong>
+            </div>
+          </div>
+        </section>
 
         <section aria-label="Abilities and features">
           <h2 className="sheet-section-title">Abilities &amp; Features</h2>

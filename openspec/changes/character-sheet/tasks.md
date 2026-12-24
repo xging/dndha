@@ -30,8 +30,8 @@
 - [x] Скрывать/не перегружать интерфейс для классов без магии
 
 ## Этап 6. Inventory & Equipment
-- [ ] Реализовать `Inventory` (сетка слотов, перемещение, количество, использование, каталог SRD, Custom Items, управляемая вместимость слотов, валюта CP/SP/EP/GP/PP)
-- [ ] Реализовать `Equipment` (слоты Main Hand, Off Hand, Armor, Shield, Accessories, проверка совместимости/владений, автопересчёт AC и атак)
+- [x] Реализовать `Inventory` (сетка слотов, перемещение, количество, использование, каталог SRD, Custom Items, управляемая вместимость слотов, валюта CP/SP/EP/GP/PP)
+- [x] Реализовать `Equipment` (слоты Main Hand, Off Hand, Armor, Shield, Accessories, проверка совместимости/владений, автопересчёт AC и атак)
 
 ## Этап 7. Details, Rest & Level Up
 - [ ] Реализовать `CharacterDetails` (Backstory, Personality Traits, Ideals, Bonds, Flaws, Appearance, Additional Notes)
