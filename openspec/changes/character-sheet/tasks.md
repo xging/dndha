@@ -20,10 +20,10 @@
 - [x] Написать интеграционные тесты создания, валидации и сохранения персонажа
 
 ## Этап 4. Character Sheet (основной лист)
-- [ ] Реализовать Header/Profile и Combat Overview (HP +/-/ручной ввод, Temp HP, AC, Initiative, Speed, Hit Dice, Death Saves)
-- [ ] Реализовать Ability Scores, Saving Throws, Skills (с proficiency/expertise) и Abilities & Features (со счётчиками применений)
-- [ ] Реализовать единый `InfoPanel` (Popover/Side Panel на Desktop, Bottom Sheet на Mobile) для подсказок из справочника
-- [ ] Подключить autosave с индикатором `Saving` / `Saved` / `Error`
+- [x] Реализовать Header/Profile и Combat Overview (HP +/-/ручной ввод, Temp HP, AC, Initiative, Speed, Hit Dice, Death Saves)
+- [x] Реализовать Ability Scores, Saving Throws, Skills (с proficiency/expertise) и Abilities & Features (со счётчиками применений)
+- [x] Реализовать единый `InfoPanel` (Popover/Side Panel на Desktop, Bottom Sheet на Mobile) для подсказок из справочника
+- [x] Подключить autosave с индикатором `Saving` / `Saved` / `Error`
 
 ## Этап 5. Spellbook
 - [ ] Реализовать раздел `Spellbook` (группировка по уровням, известные/подготовленные, добавление/удаление, детали заклинаний, Spell Slots, Spell Save DC и Spell Attack Bonus)

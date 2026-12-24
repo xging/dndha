@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { getClass, getSpecies } from './compendium'
 import type { CharacterRecord } from './domain/character'
 import { createCharacterRepository } from './services/characterRepository'
 import { CharacterCreator } from './ui/CharacterCreator/CharacterCreator'
 import { CharacterList } from './ui/CharacterList/CharacterList'
+import { CharacterSheet } from './ui/CharacterSheet/CharacterSheet'
 
 const repository = createCharacterRepository()
 
@@ -63,37 +63,24 @@ export function CharacterSheetPlayground() {
       <CharacterCreator
         existing={view.character}
         onSave={handleSave}
-        onCancel={() => setView({ kind: 'list' })}
+        onCancel={() => setView({ kind: 'sheet', character: view.character })}
       />
     )
   }
 
   if (view.kind === 'sheet') {
-    const { character } = view
-    const species = getSpecies(character.speciesId)?.name ?? character.speciesId
-    const cls = getClass(character.classId)?.name ?? character.classId
     return (
-      <main className="character-list">
-        <header className="character-list-header">
-          <h1 className="character-list-title">{character.name}</h1>
-          <button
-            type="button"
-            className="character-action-btn"
-            onClick={() => setView({ kind: 'list' })}
-          >
-            All Characters
-          </button>
-        </header>
-        <div className="character-notice">
-          <h2>
-            Level {character.level} {species} {cls}
-          </h2>
-          <p>
-            HP: {character.currentHp}/{character.maxHp} · Interactive Character Sheet arrives in
-            Stage 4.
-          </p>
-        </div>
-      </main>
+      <CharacterSheet
+        key={view.character.id}
+        character={view.character}
+        repository={repository}
+        onBack={() => {
+          load()
+          setView({ kind: 'list' })
+        }}
+        onEdit={(character) => setView({ kind: 'edit', character })}
+        onSaved={() => load()}
+      />
     )
   }
 
