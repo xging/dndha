@@ -81,4 +81,54 @@ describe('CharacterSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+
+  it('manages spells, preparation, slots, and hides Spellbook for non-casters', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const fighter = await repo.save(makeHero())
+
+    const fighterView = render(
+      <CharacterSheet
+        character={fighter}
+        repository={repo}
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+    expect(screen.queryByRole('region', { name: 'Spellbook' })).not.toBeInTheDocument()
+    fighterView.unmount()
+
+    const wizard = await repo.save({
+      ...createCharacterRecord({
+        name: 'Mira',
+        speciesId: 'elf',
+        classId: 'wizard',
+        backgroundId: 'sage',
+        level: 3,
+        abilities: { str: 8, dex: 14, con: 12, int: 16, wis: 12, cha: 10 },
+        maxHp: 20,
+      }),
+    })
+
+    render(
+      <CharacterSheet
+        character={wizard}
+        repository={repo}
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    const spellSelect = screen.getByRole('combobox', { name: 'Add spell' })
+    fireEvent.change(spellSelect, { target: { value: 'magic-missile' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare Magic Missile' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use 1-level spell slot' }))
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
+      timeout: 2000,
+    })
+
+    const persisted = await repo.get(wizard.id)
+    expect(persisted?.spells).toContainEqual({ spellId: 'magic-missile', prepared: true })
+    expect(persisted?.spellSlotOverrides?.['0']).toBe(1)
+  })
 })

@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { getClass, getItem, getSpecies, getSubclass, SKILLS } from '../../compendium'
+import {
+  getClass,
+  getItem,
+  getSpecies,
+  getSpell,
+  getSubclass,
+  SPELLS,
+  SKILLS,
+} from '../../compendium'
 import { ABILITY_IDS, type AbilityId, type CharacterRecord } from '../../domain/character'
 import { useCharacterSheet } from '../../hooks/useCharacterSheet'
 import {
@@ -12,6 +20,9 @@ import {
   proficiencyBonus,
   savingThrowBonus,
   skillBonus,
+  spellAttackBonus,
+  spellSaveDc,
+  spellSlotsForLevel,
 } from '../../rules/engine'
 import type { CharacterRepository } from '../../services/characterRepository'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
@@ -80,6 +91,18 @@ export function CharacterSheet({
   const computedSpeed = character.speedOverride ?? species?.speed ?? 30
   const hitDiceRemaining = Math.max(0, character.level - character.hitDiceUsed)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
+  const canCastSpells = cls?.spellcasting !== undefined && cls.spellcasting !== 'none'
+  const spellAbility = cls?.spellcastingAbility
+  const spellAbilityScore = spellAbility ? abilities[spellAbility] : 10
+  const spellSaveDC = canCastSpells
+    ? spellSaveDc({ castingAbilityScore: spellAbilityScore, level: character.level })
+    : null
+  const spellAttack = canCastSpells
+    ? spellAttackBonus({ castingAbilityScore: spellAbilityScore, level: character.level })
+    : null
+  const spellSlots = canCastSpells
+    ? spellSlotsForLevel(character.level, cls?.spellcasting ?? 'none')
+    : []
 
   const adjustHp = (delta: number) => {
     updateCharacter((current) => {
@@ -125,6 +148,46 @@ export function CharacterSheet({
         return { ...feature, usesRemaining: nextUses }
       }),
     }))
+  }
+
+  const addSpell = (spellId: string) => {
+    if (!spellId || character.spells.some((spell) => spell.spellId === spellId)) return
+    updateCharacter((current) => ({
+      ...current,
+      spells: [...current.spells, { spellId, prepared: false }],
+    }))
+  }
+
+  const removeSpell = (spellId: string) => {
+    updateCharacter((current) => ({
+      ...current,
+      spells: current.spells.filter((spell) => spell.spellId !== spellId),
+    }))
+  }
+
+  const toggleSpellPrepared = (spellId: string) => {
+    updateCharacter((current) => ({
+      ...current,
+      spells: current.spells.map((spell) =>
+        spell.spellId === spellId ? { ...spell, prepared: !spell.prepared } : spell,
+      ),
+    }))
+  }
+
+  const adjustSpellSlot = (levelIndex: number, delta: number) => {
+    const maxSlots = spellSlots[levelIndex] ?? 0
+    if (maxSlots <= 0) return
+    updateCharacter((current) => {
+      const spent = current.spellSlotOverrides?.[String(levelIndex)] ?? 0
+      const nextSpent = Math.min(maxSlots, Math.max(0, spent + delta))
+      return {
+        ...current,
+        spellSlotOverrides: {
+          ...(current.spellSlotOverrides ?? {}),
+          [String(levelIndex)]: nextSpent,
+        },
+      }
+    })
   }
 
   const openAbilityInfo = (ability: AbilityId) => {
@@ -466,6 +529,148 @@ export function CharacterSheet({
             </ul>
           </section>
         </div>
+
+        {canCastSpells && (
+          <section aria-label="Spellbook">
+            <h2 className="sheet-section-title">Spellbook</h2>
+            <div className="sheet-spell-summary">
+              <div className="sheet-stat-tile">
+                <span className="sheet-kicker">Spell Save DC</span>
+                <strong>{spellSaveDC}</strong>
+              </div>
+              <div className="sheet-stat-tile">
+                <span className="sheet-kicker">Spell Attack</span>
+                <strong>{spellAttack !== null ? formatSigned(spellAttack) : '+0'}</strong>
+              </div>
+              {spellAbility && (
+                <div className="sheet-stat-tile">
+                  <span className="sheet-kicker">Spellcasting Ability</span>
+                  <strong>{ABILITY_LABELS[spellAbility]}</strong>
+                </div>
+              )}
+            </div>
+
+            <div className="sheet-spell-slots" aria-label="Spell slots">
+              {spellSlots.map((maxSlots, levelIndex) => {
+                const spent = character.spellSlotOverrides?.[String(levelIndex)] ?? 0
+                const remaining = Math.max(0, maxSlots - spent)
+                return (
+                  <div className="sheet-spell-slot-row" key={levelIndex}>
+                    <span>{levelIndex === 0 ? '1st-level' : `${levelIndex + 1}-level`} slots</span>
+                    <div className="sheet-feature-uses">
+                      <button
+                        type="button"
+                        className="sheet-chip-btn"
+                        aria-label={`Restore ${levelIndex + 1}-level spell slot`}
+                        disabled={spent <= 0}
+                        onClick={() => adjustSpellSlot(levelIndex, -1)}
+                      >
+                        +
+                      </button>
+                      <span>{remaining}/{maxSlots}</span>
+                      <button
+                        type="button"
+                        className="sheet-chip-btn"
+                        aria-label={`Use ${levelIndex + 1}-level spell slot`}
+                        disabled={remaining <= 0}
+                        onClick={() => adjustSpellSlot(levelIndex, 1)}
+                      >
+                        −
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <label className="sheet-spell-add">
+              <span>Add spell</span>
+              <select
+                aria-label="Add spell"
+                defaultValue=""
+                onChange={(event) => {
+                  addSpell(event.target.value)
+                  event.target.value = ''
+                }}
+              >
+                <option value="">Choose a spell…</option>
+                {SPELLS.filter(
+                  (spell) => !character.spells.some((known) => known.spellId === spell.id),
+                ).map((spell) => (
+                  <option key={spell.id} value={spell.id}>
+                    {spell.level === 0 ? 'Cantrip · ' : `Level ${spell.level} · `}{spell.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => {
+              const spells = character.spells
+                .map((known) => ({ known, spell: getSpell(known.spellId) }))
+                .filter(({ spell }) => spell?.level === level)
+              if (spells.length === 0) return null
+              return (
+                <div className="sheet-spell-level" key={level}>
+                  <h3>{level === 0 ? 'Cantrips' : `Level ${level}`}</h3>
+                  <ul className="sheet-feature-list">
+                    {spells.map(({ known, spell }) =>
+                      spell ? (
+                        <li className="sheet-spell-item" key={spell.id}>
+                          <button
+                            type="button"
+                            className="sheet-feature-main"
+                            onClick={() =>
+                              setInfo({
+                                title: spell.name,
+                                subtitle: `${spell.school} · ${level === 0 ? 'Cantrip' : `Level ${level}`}`,
+                                description: spell.description,
+                                details: [
+                                  { label: 'Casting time', value: spell.castingTime },
+                                  { label: 'Range', value: spell.range },
+                                  { label: 'Components', value: spell.components },
+                                  { label: 'Duration', value: spell.duration },
+                                  ...(spell.higherLevel
+                                    ? [{ label: 'At higher levels', value: spell.higherLevel }]
+                                    : []),
+                                ],
+                              })
+                            }
+                          >
+                            <span className="sheet-feature-name">{spell.name}</span>
+                            <span className="sheet-feature-source">
+                              {known.prepared ? 'Prepared' : 'Known'}
+                              {spell.concentration ? ' · Concentration' : ''}
+                              {spell.ritual ? ' · Ritual' : ''}
+                            </span>
+                          </button>
+                          {level > 0 && (
+                            <button
+                              type="button"
+                              className="sheet-chip-btn"
+                              aria-label={`${known.prepared ? 'Unprepare' : 'Prepare'} ${spell.name}`}
+                              aria-pressed={known.prepared}
+                              onClick={() => toggleSpellPrepared(spell.id)}
+                            >
+                              {known.prepared ? 'Prepared' : 'Prepare'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="sheet-chip-btn is-danger"
+                            aria-label={`Remove ${spell.name}`}
+                            onClick={() => removeSpell(spell.id)}
+                          >
+                            ×
+                          </button>
+                        </li>
+                      ) : null,
+                    )}
+                  </ul>
+                </div>
+              )
+            })}
+          </section>
+        )}
 
         <section aria-label="Abilities and features">
           <h2 className="sheet-section-title">Abilities &amp; Features</h2>

@@ -485,6 +485,76 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sheet-spell-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sheet-spell-slots {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 12px;
+  background: var(--sheet-surface);
+}
+
+.sheet-spell-slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 38px;
+  font-size: 14px;
+}
+
+.sheet-spell-add {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: var(--sheet-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sheet-spell-add select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 10px;
+  background: var(--sheet-elevated);
+  color: var(--sheet-text);
+  font: inherit;
+}
+
+.sheet-spell-level {
+  margin-top: 10px;
+}
+
+.sheet-spell-level h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--sheet-muted);
+}
+
+.sheet-spell-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 10px;
+  background: var(--sheet-surface);
+}
+
+.sheet-spell-item .sheet-feature-main {
+  flex: 1 1 auto;
+}
+
 .sheet-empty {
   margin: 0;
   color: var(--sheet-muted);
