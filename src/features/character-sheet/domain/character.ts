@@ -41,6 +41,7 @@ export type InventoryItemRecord = {
   id: string
   catalogItemId: string | null
   customName: string | null
+  customIconId?: string | null
   description: string | null
   quantity: number
   slotIndex: number | null
@@ -72,6 +73,7 @@ export type CharacterRecord = {
   updatedAt: number
   name: string
   portraitDataUrl: string | null
+  fullBodyImageDataUrl?: string | null
   speciesId: string
   classId: string
   subclassId: string | null
@@ -154,6 +156,7 @@ export function createCharacterRecord(input: CreateCharacterInput): CharacterRec
     updatedAt: now,
     name: input.name,
     portraitDataUrl: input.portraitDataUrl ?? null,
+    fullBodyImageDataUrl: null,
     speciesId: input.speciesId,
     classId: input.classId,
     subclassId: input.subclassId ?? null,

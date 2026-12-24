@@ -1,0 +1,377 @@
+.short-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.short-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.short-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.short-full-btn {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.short-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.short-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.short-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  background: rgba(212, 175, 55, 0.14);
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.short-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.short-identity-meta {
+  min-width: 0;
+}
+
+.short-name {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.short-sub {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: rgba(244, 241, 234, 0.68);
+}
+
+.short-hp-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.short-hp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.short-hp-label {
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.short-hp-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.short-combat-badges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.short-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(10, 11, 16, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.short-badge span {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(244, 241, 234, 0.58);
+}
+
+.short-badge strong {
+  font-size: 1rem;
+}
+
+/* 4 Icon Tabs */
+.short-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.short-tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(244, 241, 234, 0.68);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.short-tab-btn.is-active {
+  border-color: rgba(212, 175, 55, 0.65);
+  background: rgba(212, 175, 55, 0.14);
+  color: #fde68a;
+}
+
+.short-tab-svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Combats-style Paperdoll */
+.short-character-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.short-paperdoll {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  gap: 12px;
+  align-items: center;
+}
+
+.short-equip-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.short-equip-slot {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.short-equip-btn {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 16, 22, 0.85);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  cursor: pointer;
+  color: rgba(244, 241, 234, 0.45);
+}
+
+.short-equip-slot.has-item .short-equip-btn {
+  border-color: rgba(212, 175, 55, 0.55);
+  background: radial-gradient(circle at 50% 35%, rgba(44, 40, 52, 0.9), rgba(18, 19, 26, 0.95));
+}
+
+.short-equip-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.short-equip-placeholder {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.short-equip-unequip {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #1f202a;
+  color: #f8fafc;
+  font-size: 0.78rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.short-figure-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.short-figure-frame {
+  width: 100%;
+  max-width: 280px;
+  height: 320px;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  background: radial-gradient(circle at 50% 30%, rgba(35, 34, 44, 0.8), rgba(12, 13, 18, 0.95));
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.short-figure-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.short-figure-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.short-file-input {
+  display: none;
+}
+
+.short-abilities-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.short-ability-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+  color: #f4f1ea;
+  cursor: pointer;
+}
+
+.short-ability-pill:hover,
+.short-ability-pill:focus-visible {
+  border-color: rgba(212, 175, 55, 0.6);
+  outline: none;
+}
+
+.short-ability-code {
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  color: rgba(244, 241, 234, 0.6);
+}
+
+.short-ability-mod {
+  font-size: 1rem;
+  color: #fde68a;
+}
+
+.short-ability-score {
+  font-size: 0.72rem;
+  color: rgba(244, 241, 234, 0.75);
+}
+
+.short-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.short-spell-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.short-spell-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.short-spell-group h3 {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(244, 241, 234, 0.65);
+}
+
+.short-empty-state {
+  padding: 28px 16px;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  color: rgba(244, 241, 234, 0.65);
+  font-size: 0.9rem;
+}
+
+.short-section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .short-paperdoll {
+    grid-template-columns: 54px minmax(0, 1fr) 54px;
+    gap: 8px;
+  }
+
+  .short-equip-slot {
+    width: 54px;
+    height: 54px;
+  }
+
+  .short-figure-frame {
+    height: 250px;
+  }
+
+  .short-abilities-strip {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
