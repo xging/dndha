@@ -197,4 +197,46 @@ describe('CharacterSheet', () => {
     expect(persisted?.notes.backstory).toBe('Lyra guarded the northern roads.')
     expect(persisted?.notes.ideals).toBe('Duty before glory.')
   })
+
+  it('previews and applies Short Rest and Long Rest', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const hero = await repo.save({
+      ...makeHero(),
+      hitDiceUsed: 1,
+      spellSlotOverrides: { '0': 1 },
+    })
+
+    render(
+      <CharacterSheet
+        character={hero}
+        repository={repo}
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Short Rest' }))
+    expect(screen.getByRole('dialog', { name: 'Short Rest' })).toHaveTextContent('Hit Dice spent')
+    fireEvent.click(screen.getByRole('button', { name: 'Take Short Rest' }))
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
+      timeout: 2000,
+    })
+
+    let persisted = await repo.get(hero.id)
+    expect(persisted?.hitDiceUsed).toBe(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Long Rest' }))
+    expect(screen.getByRole('dialog', { name: 'Long Rest' })).toHaveTextContent('Spell slots restored')
+    fireEvent.click(screen.getByRole('button', { name: 'Take Long Rest' }))
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
+      timeout: 2000,
+    })
+
+    persisted = await repo.get(hero.id)
+    expect(persisted?.currentHp).toBe(persisted?.maxHp)
+    expect(persisted?.hitDiceUsed).toBe(0)
+    expect(persisted?.spellSlotOverrides).toBeNull()
+  })
 })

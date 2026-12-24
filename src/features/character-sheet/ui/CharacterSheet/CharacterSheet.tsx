@@ -18,9 +18,12 @@ import {
 import { useCharacterSheet } from '../../hooks/useCharacterSheet'
 import {
   abilityModifier,
+  applyLongRest,
   applyDamage,
   applyHealing,
+  applyShortRest,
   armorClass,
+  averageHitDie,
   effectiveAbilities,
   initiativeBonus,
   proficiencyBonus,
@@ -70,6 +73,8 @@ export function CharacterSheet({
   const [customItemDescription, setCustomItemDescription] = useState('')
   const [equipmentError, setEquipmentError] = useState<string | null>(null)
   const [inventoryError, setInventoryError] = useState<string | null>(null)
+  const [restModal, setRestModal] = useState<'short' | 'long' | null>(null)
+  const [hitDiceToSpend, setHitDiceToSpend] = useState(1)
 
   const species = getSpecies(character.speciesId)
   const cls = getClass(character.classId)
@@ -291,6 +296,29 @@ export function CharacterSheet({
       ...current,
       notes: { ...current.notes, [field]: value },
     }))
+  }
+
+  const openShortRest = () => {
+    setHitDiceToSpend(1)
+    setRestModal('short')
+  }
+
+  const confirmShortRest = () => {
+    const hitDie = cls?.hitDie ?? 8
+    const conModifier = abilityModifier(abilities.con)
+    const healingPerDie = Math.max(1, averageHitDie(hitDie) + conModifier)
+    updateCharacter((current) =>
+      applyShortRest(current, {
+        hitDiceToSpend,
+        healingAmount: hitDiceToSpend * healingPerDie,
+      }),
+    )
+    setRestModal(null)
+  }
+
+  const confirmLongRest = () => {
+    updateCharacter((current) => applyLongRest(current))
+    setRestModal(null)
   }
 
   const removeInventoryItem = (itemId: string) => {
@@ -534,6 +562,12 @@ export function CharacterSheet({
             )}
             <button type="button" className="sheet-btn" onClick={() => onEdit(character)}>
               Edit
+            </button>
+            <button type="button" className="sheet-btn" onClick={openShortRest}>
+              Short Rest
+            </button>
+            <button type="button" className="sheet-btn" onClick={() => setRestModal('long')}>
+              Long Rest
             </button>
           </div>
         </nav>
@@ -1294,6 +1328,100 @@ export function CharacterSheet({
           )}
         </section>
       </div>
+
+      {restModal && (
+        <div className="sheet-rest-backdrop" role="presentation">
+          <section
+            className="sheet-rest-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={restModal === 'short' ? 'Short Rest' : 'Long Rest'}
+          >
+            <div className="sheet-rest-head">
+              <div>
+                <span className="sheet-kicker">Rest</span>
+                <h2>{restModal === 'short' ? 'Short Rest' : 'Long Rest'}</h2>
+              </div>
+              <button
+                type="button"
+                className="sheet-chip-btn"
+                aria-label="Close rest preview"
+                onClick={() => setRestModal(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            {restModal === 'short' ? (
+              <>
+                <label className="sheet-rest-dice">
+                  <span>Hit Dice to spend</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={hitDiceRemaining}
+                    value={hitDiceToSpend}
+                    onChange={(event) => {
+                      const parsed = Number.parseInt(event.target.value, 10)
+                      setHitDiceToSpend(
+                        Number.isNaN(parsed)
+                          ? 0
+                          : Math.min(hitDiceRemaining, Math.max(0, parsed)),
+                      )
+                    }}
+                  />
+                </label>
+                <ul className="sheet-rest-preview">
+                  {(() => {
+                    const hitDie = cls?.hitDie ?? 8
+                    const healingPerDie = Math.max(1, averageHitDie(hitDie) + abilityModifier(abilities.con))
+                    return (
+                      <>
+                        <li>HP recovery: up to {hitDiceToSpend * healingPerDie}</li>
+                        <li>Hit Dice spent: {hitDiceToSpend}</li>
+                        <li>
+                          Restored features:{' '}
+                          {character.features.filter((feature) => feature.recharge === 'short').length > 0
+                            ? character.features
+                                .filter((feature) => feature.recharge === 'short')
+                                .map((feature) => feature.name)
+                                .join(', ')
+                            : 'None'}
+                        </li>
+                      </>
+                    )
+                  })()}
+                </ul>
+                <button
+                  type="button"
+                  className="sheet-btn sheet-rest-confirm"
+                  onClick={confirmShortRest}
+                >
+                  Take Short Rest
+                </button>
+              </>
+            ) : (
+              <>
+                <ul className="sheet-rest-preview">
+                  <li>HP restored to {character.maxHp}</li>
+                  <li>Temporary HP removed</li>
+                  <li>All spent Hit Dice restored</li>
+                  <li>Spell slots restored</li>
+                  <li>Short Rest and Long Rest features restored</li>
+                  <li>Death saving throws cleared</li>
+                </ul>
+                <button
+                  type="button"
+                  className="sheet-btn sheet-rest-confirm"
+                  onClick={confirmLongRest}
+                >
+                  Take Long Rest
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+      )}
 
       <InfoPanel content={info} onClose={() => setInfo(null)} />
     </main>

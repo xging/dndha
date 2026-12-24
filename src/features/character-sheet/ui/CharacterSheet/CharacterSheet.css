@@ -727,6 +727,80 @@
   line-height: 1.45;
 }
 
+.sheet-rest-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: end center;
+  padding:
+    16px
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
+  background: rgb(4 3 8 / 72%);
+}
+
+.sheet-rest-modal {
+  width: min(480px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 16px;
+  background: var(--sheet-surface);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+}
+
+.sheet-rest-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sheet-rest-head h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+}
+
+.sheet-rest-dice {
+  display: grid;
+  gap: 6px;
+  color: var(--sheet-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sheet-rest-dice input {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 10px;
+  background: var(--sheet-elevated);
+  color: var(--sheet-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.sheet-rest-preview {
+  margin: 0;
+  padding: 12px 12px 12px 28px;
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 10px;
+  background: var(--sheet-elevated);
+  color: var(--sheet-text);
+}
+
+.sheet-rest-confirm {
+  width: 100%;
+  min-height: 44px;
+  background: var(--sheet-accent);
+  border-color: var(--sheet-accent);
+}
+
 .sheet-empty {
   margin: 0;
   color: var(--sheet-muted);
