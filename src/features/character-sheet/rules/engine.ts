@@ -225,10 +225,8 @@ export function applyLongRest(record: CharacterRecord): CharacterRecord {
   const next = cloneCharacterRecord(record)
   next.currentHp = next.maxHp
   next.tempHp = 0
-  // Regain half of the spent Hit Dice (minimum one die), per D&D 5e resting rules.
-  const spent = next.hitDiceUsed
-  const regained = Math.min(spent, Math.max(1, Math.floor(next.level / 2)) || (spent > 0 ? 1 : 0))
-  next.hitDiceUsed = Math.max(0, spent - regained)
+  // D&D 5e 2024: Long Rest regains all spent Hit Dice.
+  next.hitDiceUsed = 0
   next.deathSavesSuccesses = 0
   next.deathSavesFailures = 0
   next.spells = next.spells.map((spell) => ({ ...spell }))
@@ -258,8 +256,8 @@ export function applyShortRest(
 }
 
 export const XP_THRESHOLDS_2024: readonly number[] = [
-  0, 300, 900, 1400, 2300, 3400, 4800, 5900, 7200, 8400, 10000, 12000, 14000, 17000, 19500, 22500,
-  26500, 30500, 35500, 50000,
+  0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000,
+  165000, 195000, 225000, 265000, 305000, 355000,
 ]
 
 export function levelForExperience(experience: number): number {

@@ -15,9 +15,9 @@
 - [x] Добавить `playground.html`, `playground.tsx` и npm-скрипт `character-sheet`
 
 ## Этап 3. Character List & Character Creator
-- [ ] Реализовать экран `CharacterList` (карточки, Empty/Loading/Error states, create/open/edit/duplicate/delete с подтверждением)
-- [ ] Реализовать пошаговый `CharacterCreator` (Profile + портрет, Species, Class/Subclass, Ability Scores: Standard Array / Point Buy / Manual, Skills & Proficiencies, Starting Equipment, Review & Create)
-- [ ] Написать интеграционные тесты создания, валидации и сохранения персонажа
+- [x] Реализовать экран `CharacterList` (карточки, Empty/Loading/Error states, create/open/edit/duplicate/delete с подтверждением)
+- [x] Реализовать пошаговый `CharacterCreator` (Profile + портрет, Species, Class/Subclass, Ability Scores: Standard Array / Point Buy / Manual, Skills & Proficiencies, Starting Equipment, Review & Create)
+- [x] Написать интеграционные тесты создания, валидации и сохранения персонажа
 
 ## Этап 4. Character Sheet (основной лист)
 - [ ] Реализовать Header/Profile и Combat Overview (HP +/-/ручной ввод, Temp HP, AC, Initiative, Speed, Hit Dice, Death Saves)
