@@ -268,7 +268,7 @@ export type CampaignPackValidationResult = {
 }
 
 const ABILITY_METHODS: readonly CampaignAbilityMethod[] = ['standard-array', 'point-buy', 'manual']
-const HIT_DIE_SIZES: readonly number[] = [4, 6, 8, 10, 12, 20]
+export const CAMPAIGN_HIT_DIE_SIZES: readonly number[] = [4, 6, 8, 10, 12, 20]
 const SPECIES_SIZES: readonly string[] = ['Small', 'Medium', 'Large']
 const PACK_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -664,7 +664,7 @@ export function validateCampaignPack(input: unknown): CampaignPackValidationResu
                 }
                 const entry: CampaignClassOverride = {}
                 if (rawOverride.hitDie !== undefined) {
-                  if (!HIT_DIE_SIZES.includes(rawOverride.hitDie as number)) {
+                  if (!CAMPAIGN_HIT_DIE_SIZES.includes(rawOverride.hitDie as number)) {
                     collector.add(`${path}.hitDie`, 'Expected a standard die size: 4, 6, 8, 10, 12 or 20.')
                   } else {
                     entry.hitDie = rawOverride.hitDie as number
@@ -819,4 +819,44 @@ export function diffCampaignPack(pack: CampaignRulesPack): string[] {
   }
 
   return lines.length > 0 ? lines : ['No differences from base 5e 2024.']
+}
+
+/** Slug id for a pack being created from a display name, e.g. "Dark North!" → "dark-north". */
+export function slugifyCampaignPackId(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return slug || 'my-campaign'
+}
+
+/**
+ * Ready-made prompt for an external AI chat: schema, valid ranges, every
+ * content id the app knows, and a complete example. The app itself never
+ * calls an AI; the answer still goes through import validation.
+ */
+export function buildCampaignPackAiPrompt(): string {
+  const lines = [
+    'You are helping a Dungeon Master create a campaign rules pack for a D&D 5e 2024 character app.',
+    'Reply with only the JSON pack — no explanations, no Markdown fences.',
+    '',
+    'Required fields: "formatVersion": 1, "id" (slug like "dark-north"), "name", "version" (positive integer), "base": "dnd-5e-2024".',
+    'Optional fields (omit any field to keep the base 5e 2024 default; include only what differs):',
+    '- "description": string.',
+    '- "creation": {"startingLevel": integer 1-20, "startingGold": integer 0-100000, "abilityMethods": array of "standard-array" | "point-buy" | "manual" (non-empty, no duplicates), "standardArray": 6 distinct integers 3-30, "pointBuy": {"budget": integer 0-500, "min": integer 1-30, "max": integer 1-30, "costs": {"8": 0, ...} — every score from min to max needs a cost}, "manual": {"min": integer 1-30, "max": integer 1-30}}.',
+    '- "progression": {"maxLevel": integer 1-20, "abilityCap": integer 1-30, "hpPerLevel": "average" | "maximum"}. creation.startingLevel must not exceed progression.maxLevel.',
+    '- "content": {"species": {"disable": [species ids], "add": [{"id", "name", "size": "Small" | "Medium" | "Large", "speed": integer 0-120, "languages": [strings], "traits": [{"name", "description"}]}]}, "classes": {"disable": [class ids], "override": {"fighter": {"hitDie": 4 | 6 | 8 | 10 | 12 | 20}}}, "backgrounds": {"disable": [background ids]}}.',
+    '',
+    `Available species ids: ${SPECIES.map((species) => species.id).join(', ')}.`,
+    `Available class ids: ${CLASSES.map((cls) => cls.id).join(', ')}.`,
+    `Available background ids: ${BACKGROUNDS.map((background) => background.id).join(', ')}.`,
+    'Do not invent ids. Added species ids must be new slugs that are not in the list above.',
+    '',
+    'Example of a complete valid pack:',
+    serializeCampaignPack(TEMPLATE_CAMPAIGN_PACK).trim(),
+    '',
+    'Now create the pack I describe next. Keep only the fields that differ from base 5e 2024.',
+  ]
+  return `${lines.join('\n')}\n`
 }

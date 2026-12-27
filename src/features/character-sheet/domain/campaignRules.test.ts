@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   BASE_CAMPAIGN_PACK,
+  buildCampaignPackAiPrompt,
   campaignPackFileName,
   diffCampaignPack,
   GRITTY_START_PACK,
@@ -9,6 +10,7 @@ import {
   perLevelHpGains,
   resolveCampaignRules,
   serializeCampaignPack,
+  slugifyCampaignPackId,
   TEMPLATE_CAMPAIGN_PACK,
   validateCampaignPack,
   type CampaignRulesPack,
@@ -225,5 +227,41 @@ describe('diffCampaignPack', () => {
 describe('campaignPackFileName', () => {
   it('builds a stable download file name', () => {
     expect(campaignPackFileName(CUSTOM_PACK)).toBe('dark-north-campaign-rules.json')
+  })
+})
+
+describe('slugifyCampaignPackId', () => {
+  it('turns display names into slug ids', () => {
+    expect(slugifyCampaignPackId('Dark North!')).toBe('dark-north')
+    expect(slugifyCampaignPackId('  My   Table  ')).toBe('my-table')
+    expect(slugifyCampaignPackId('heroic-start copy')).toBe('heroic-start-copy')
+  })
+
+  it('falls back for names without letters or digits', () => {
+    expect(slugifyCampaignPackId('')).toBe('my-campaign')
+    expect(slugifyCampaignPackId('!!!')).toBe('my-campaign')
+  })
+})
+
+describe('buildCampaignPackAiPrompt', () => {
+  it('describes the format, lists content ids and shows only-JSON instruction', () => {
+    const prompt = buildCampaignPackAiPrompt()
+    expect(prompt).toContain('Reply with only the JSON pack')
+    expect(prompt).toContain('"formatVersion": 1')
+    expect(prompt).toContain('"base": "dnd-5e-2024"')
+    expect(prompt).toContain('Available species ids:')
+    expect(prompt).toContain('dragonborn')
+    expect(prompt).toContain('Available class ids:')
+    expect(prompt).toContain('barbarian')
+    expect(prompt).toContain('Available background ids:')
+    expect(prompt).toContain('acolyte')
+    expect(prompt).toContain('"id": "my-campaign"')
+  })
+
+  it('embeds a valid example pack', () => {
+    const prompt = buildCampaignPackAiPrompt()
+    const marker = prompt.indexOf('Example of a complete valid pack:')
+    const example = prompt.slice(prompt.indexOf('{', marker), prompt.lastIndexOf('}') + 1)
+    expect(parseCampaignPackJson(example).errors).toEqual([])
   })
 })

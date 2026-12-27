@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
+  buildCampaignPackAiPrompt,
   campaignPackFileName,
   diffCampaignPack,
   parseCampaignPackJson,
@@ -11,6 +12,12 @@ import {
   downloadCampaignPack,
   downloadCampaignTemplate,
 } from '../../services/campaignRulesTransfer'
+import { CampaignPackEditor } from './CampaignPackEditor'
+import {
+  createEmptyPackDraft,
+  draftForEditingPack,
+  type CampaignPackDraft,
+} from './campaignPackEditorModel'
 import './CampaignRulesPanel.css'
 
 export type CampaignRulesPanelProps = {
@@ -46,6 +53,10 @@ export function CampaignRulesPanel({
   } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [manualCopyOpen, setManualCopyOpen] = useState(false)
+  const [promptCopyOpen, setPromptCopyOpen] = useState(false)
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [editorDraft, setEditorDraft] = useState<CampaignPackDraft | null>(null)
+  const [editorHeading, setEditorHeading] = useState('Create pack')
 
   useEffect(() => {
     const previouslyFocused =
@@ -118,6 +129,41 @@ export function CampaignRulesPanel({
 
   const previewDiff = result?.pack ? diffCampaignPack(result.pack) : []
 
+  const handleCopyPrompt = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
+      await navigator.clipboard.writeText(buildCampaignPackAiPrompt())
+      setNotice('AI prompt copied to clipboard.')
+      setPromptCopyOpen(false)
+    } catch {
+      setNotice('Copy failed. Copy the selected prompt below.')
+      setPromptCopyOpen(true)
+    }
+  }
+
+  const openCreateEditor = () => {
+    setEditorDraft(createEmptyPackDraft())
+    setEditorHeading('Create pack')
+    setNotice(null)
+    setEditorOpen(true)
+  }
+
+  const openEditEditor = () => {
+    setEditorDraft(
+      draftForEditingPack(activePack, customPackIds.includes(activePack.id)),
+    )
+    setEditorHeading(`Edit ${activePack.name}`)
+    setNotice(null)
+    setEditorOpen(true)
+  }
+
+  const handleSavePack = (pack: CampaignRulesPack) => {
+    onImport(pack)
+    setNotice(`Saved “${pack.name}”.`)
+    setEditorOpen(false)
+    setEditorDraft(null)
+  }
+
   return (
     // Closes on press, not click: selecting text in the JSON field and releasing
     // the mouse over the backdrop must not discard the pasted pack.
@@ -150,8 +196,8 @@ export function CampaignRulesPanel({
           </button>
         </header>
         <p className="campaign-panel-hint">
-          One JSON pack describes how this campaign differs from base 5e 2024. Download it, edit
-          it, and import it back — or send the file to your players.
+          Build a pack with the form below — no JSON needed. Download it or copy it to share with
+          your players, or paste one in with Import JSON.
         </p>
 
         <div className="campaign-panel-field">
@@ -187,6 +233,29 @@ export function CampaignRulesPanel({
             }}
           >
             Download JSON
+          </button>
+          <button
+            type="button"
+            className="campaign-panel-btn"
+            aria-expanded={editorOpen}
+            onClick={openCreateEditor}
+          >
+            Create pack
+          </button>
+          <button
+            type="button"
+            className="campaign-panel-btn"
+            aria-expanded={editorOpen}
+            onClick={openEditEditor}
+          >
+            Edit active pack…
+          </button>
+          <button
+            type="button"
+            className="campaign-panel-btn"
+            onClick={() => void handleCopyPrompt()}
+          >
+            Copy AI prompt
           </button>
           <button
             type="button"
@@ -248,6 +317,32 @@ export function CampaignRulesPanel({
               onFocus={(event) => event.currentTarget.select()}
             />
           </div>
+        )}
+
+        {promptCopyOpen && (
+          <div className="campaign-panel-field">
+            <label className="campaign-panel-label" htmlFor="campaign-pack-ai-prompt">
+              AI prompt to copy
+            </label>
+            <textarea
+              id="campaign-pack-ai-prompt"
+              className="campaign-panel-textarea"
+              readOnly
+              autoFocus
+              rows={8}
+              value={buildCampaignPackAiPrompt()}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          </div>
+        )}
+
+        {editorOpen && editorDraft && (
+          <CampaignPackEditor
+            initialDraft={editorDraft}
+            heading={editorHeading}
+            onSave={handleSavePack}
+            onCancel={() => setEditorOpen(false)}
+          />
         )}
 
         {importOpen && (

@@ -139,6 +139,7 @@
 }
 
 .campaign-panel-select,
+.campaign-panel-input,
 .campaign-panel-textarea {
   width: 100%;
   min-height: 44px;
@@ -194,6 +195,7 @@
 .campaign-panel-close:focus-visible,
 .campaign-panel-btn:focus-visible,
 .campaign-panel-select:focus-visible,
+.campaign-panel-input:focus-visible,
 .campaign-panel-textarea:focus-visible {
   outline: 2px solid var(--campaign-accent-strong);
   outline-offset: 2px;
@@ -242,4 +244,116 @@
   gap: 4px;
   color: var(--campaign-muted);
   font-size: 14px;
+}
+
+.campaign-editor {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--campaign-line);
+  border-radius: 14px;
+  background: var(--campaign-surface);
+}
+
+.campaign-editor-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.campaign-editor-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--campaign-line);
+  border-radius: 12px;
+}
+
+.campaign-editor-section legend {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.campaign-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.campaign-editor-grid.is-compact {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+.campaign-panel-field.is-wide {
+  grid-column: 1 / -1;
+}
+
+.campaign-checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.campaign-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.campaign-check input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--campaign-accent);
+}
+
+.campaign-checkbox-list {
+  display: grid;
+  gap: 2px;
+  max-height: 196px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--campaign-line);
+  border-radius: 10px;
+  background: var(--campaign-bg);
+}
+
+.campaign-class-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.campaign-class-row .campaign-panel-select {
+  width: auto;
+  min-height: 40px;
+}
+
+.campaign-cost-field {
+  display: grid;
+  gap: 4px;
+  color: var(--campaign-muted);
+  font-size: 13px;
+}
+
+.campaign-added-species {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--campaign-line);
+  border-radius: 10px;
+  background: var(--campaign-bg);
+}
+
+.campaign-trait-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 10px;
 }
