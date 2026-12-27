@@ -1,0 +1,245 @@
+/* Campaign rules button and its dialog, matching the character list's dark tokens. */
+.campaign-rules-button,
+.campaign-panel-backdrop {
+  --campaign-bg: #0c0a12;
+  --campaign-surface: #16121f;
+  --campaign-surface-elevated: #1e1929;
+  --campaign-text: #f3eefc;
+  --campaign-muted: #a79cc0;
+  --campaign-accent: #7a3cf0;
+  --campaign-accent-strong: #c79bff;
+  --campaign-line: #2b2440;
+  --campaign-error: #ff8a80;
+
+  box-sizing: border-box;
+}
+
+.campaign-rules-button {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--campaign-line);
+  border-radius: 10px;
+  background: var(--campaign-surface-elevated);
+  color: var(--campaign-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.campaign-rules-button:hover {
+  color: var(--campaign-text);
+}
+
+.campaign-rules-button.is-customised {
+  border-color: var(--campaign-accent-strong);
+  color: var(--campaign-accent-strong);
+}
+
+.campaign-rules-button.is-customised::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--campaign-bg);
+  border-radius: 50%;
+  background: var(--campaign-accent-strong);
+  box-sizing: content-box;
+}
+
+.campaign-panel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding:
+    calc(16px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
+  background: rgb(0 0 0 / 72%);
+}
+
+.campaign-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--campaign-line);
+  border-radius: 14px;
+  background: var(--campaign-bg);
+  color: var(--campaign-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.campaign-panel *,
+.campaign-panel *::before {
+  box-sizing: border-box;
+}
+
+.campaign-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.campaign-panel-close {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--campaign-muted);
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.campaign-panel-close:hover {
+  color: var(--campaign-text);
+}
+
+.campaign-panel-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.campaign-panel-hint {
+  margin: 0;
+  color: var(--campaign-muted);
+  font-size: 14px;
+}
+
+.campaign-panel-field {
+  display: grid;
+  gap: 6px;
+}
+
+.campaign-panel-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.campaign-panel-select,
+.campaign-panel-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--campaign-line);
+  border-radius: 10px;
+  background: var(--campaign-surface);
+  color: var(--campaign-text);
+  font: inherit;
+}
+
+.campaign-panel-textarea {
+  min-height: 120px;
+  resize: vertical;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+}
+
+.campaign-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campaign-panel-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--campaign-line);
+  border-radius: 10px;
+  background: var(--campaign-surface-elevated);
+  color: var(--campaign-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.campaign-panel-btn.is-primary {
+  border-color: transparent;
+  background: var(--campaign-accent);
+  color: #ffffff;
+}
+
+.campaign-panel-btn.is-danger {
+  border-color: rgb(255 138 128 / 45%);
+  color: var(--campaign-error);
+}
+
+.campaign-rules-button:focus-visible,
+.campaign-panel-close:focus-visible,
+.campaign-panel-btn:focus-visible,
+.campaign-panel-select:focus-visible,
+.campaign-panel-textarea:focus-visible {
+  outline: 2px solid var(--campaign-accent-strong);
+  outline-offset: 2px;
+}
+
+.campaign-panel-notice {
+  margin: 0;
+  color: var(--campaign-accent-strong);
+  font-size: 14px;
+}
+
+.campaign-panel-import {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--campaign-line);
+  border-radius: 14px;
+  background: var(--campaign-surface);
+}
+
+.campaign-panel-errors {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid rgb(255 138 128 / 45%);
+  border-radius: 12px;
+  background: rgb(255 138 128 / 10%);
+  color: var(--campaign-error);
+  font-size: 14px;
+}
+
+.campaign-panel-errors p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.campaign-panel-preview h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.campaign-panel-preview ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  color: var(--campaign-muted);
+  font-size: 14px;
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { getClass, getSpecies, getSubclass } from '../../compendium'
 import type { CharacterRecord } from '../../domain/character'
 import './CharacterList.css'
@@ -7,6 +7,8 @@ export type CharacterListProps = {
   // null while the characters are loading.
   characters: CharacterRecord[] | null
   error: string | null
+  // Extra controls shown before "New Character".
+  headerActions?: ReactNode
   onRetry: () => void
   onCreate?: () => void
   onOpen?: (character: CharacterRecord) => void
@@ -104,6 +106,7 @@ function CharacterRow({
 export function CharacterList({
   characters,
   error,
+  headerActions,
   onRetry,
   onCreate,
   onOpen,
@@ -124,11 +127,14 @@ export function CharacterList({
     <main className="character-list">
       <header className="character-list-header">
         <h1 className="character-list-title">Characters</h1>
-        {onCreate && (
-          <button type="button" className="character-button is-compact" onClick={onCreate}>
-            New Character
-          </button>
-        )}
+        <div className="character-list-header-actions">
+          {headerActions}
+          {onCreate && (
+            <button type="button" className="character-button is-compact" onClick={onCreate}>
+              New Character
+            </button>
+          )}
+        </div>
       </header>
 
       {error !== null && (

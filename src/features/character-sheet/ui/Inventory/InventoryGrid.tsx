@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { getItem } from '../../compendium'
 import type { CharacterRecord, EquipmentRecord, InventoryItemRecord } from '../../domain/character'
 import { AddItemModal } from './AddItemModal'
+import type { CustomItemInput } from './customItem'
 import { ItemDetailsPanel } from './ItemDetailsPanel'
-import { RpgItemIcon, resolveItemIconId, type RpgIconId } from './RpgIcons'
+import { RpgItemIcon, resolveItemIconId } from './RpgIcons'
 import './InventoryGrid.css'
 
 export type InventoryGridProps = {
@@ -11,16 +12,8 @@ export type InventoryGridProps = {
   inventoryError: string | null
   equipmentError: string | null
   onAddCatalogItem: (catalogItemId: string) => void
-  onAddCustomItem: (input: {
-    name: string
-    iconId: RpgIconId
-    description: string
-    quantity: number
-  }) => void
-  onEditCustomItem: (
-    itemId: string,
-    updates: { name: string; iconId: RpgIconId; description: string; quantity: number },
-  ) => void
+  onAddCustomItem: (input: CustomItemInput) => void
+  onEditCustomItem: (itemId: string, updates: CustomItemInput) => void
   onAdjustQuantity: (itemId: string, delta: number) => void
   onMoveOrStackItem: (itemId: string, targetSlot: number) => void
   onAdjustCapacity: (delta: number) => void

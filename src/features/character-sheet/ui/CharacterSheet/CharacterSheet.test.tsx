@@ -33,6 +33,36 @@ function makeHero() {
 }
 
 describe('CharacterSheet', () => {
+  it('shows the campaign line only for characters outside the base rules', () => {
+    const renderWithCampaign = (campaignId: string, campaignName: string) => {
+      const character = createCharacterRecord({
+        name: 'Bryn',
+        speciesId: 'human',
+        classId: 'fighter',
+        backgroundId: 'soldier',
+        abilities: { str: 16, dex: 12, con: 14, int: 10, wis: 12, cha: 10 },
+        maxHp: 12,
+        campaignId,
+        campaignName,
+        campaignVersion: 1,
+      })
+      render(
+        <CharacterSheet
+          character={character}
+          repository={new InMemoryCharacterRepository()}
+          onBack={vi.fn()}
+          onEdit={vi.fn()}
+        />,
+      )
+    }
+
+    renderWithCampaign('base-5e-2024', 'Base 5e 2024')
+    expect(screen.queryByText(/^Campaign:/)).not.toBeInTheDocument()
+    cleanup()
+    renderWithCampaign('heroic-start', 'Heroic Start')
+    expect(screen.getByText('Campaign: Heroic Start v1')).toBeInTheDocument()
+  })
+
   it('updates HP, death saves, feature uses, and autosaves to the repository', async () => {
     const repo = new InMemoryCharacterRepository()
     const hero = await repo.save(makeHero())

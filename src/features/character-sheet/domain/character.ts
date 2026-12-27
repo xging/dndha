@@ -37,11 +37,29 @@ export type CharacterSpellRecord = {
   prepared: boolean
 }
 
+export type CustomEquipType =
+  | 'weapon'
+  | 'light-armor'
+  | 'medium-armor'
+  | 'heavy-armor'
+  | 'shield'
+  | 'accessory'
+
 export type InventoryItemRecord = {
   id: string
   catalogItemId: string | null
   customName: string | null
   customIconId?: string | null
+  /** Free text like the catalog, e.g. "1d8 slashing". */
+  customDamage?: string | null
+  /** Free text like the catalog, e.g. "15 gp". */
+  customCost?: string | null
+  /** Pounds per single item. */
+  customWeight?: number | null
+  /** Decides the equipment slot; missing means the item cannot be equipped. */
+  customEquipType?: CustomEquipType | null
+  /** Base AC for armor types, AC bonus for shields. */
+  customArmorClass?: number | null
   description: string | null
   quantity: number
   slotIndex: number | null
@@ -101,6 +119,9 @@ export type CharacterRecord = {
   currency: Currency
   notes: CharacterNotes
   worldId?: string
+  campaignId?: string
+  campaignName?: string
+  campaignVersion?: number
 }
 
 export type CreateCharacterInput = {
@@ -114,6 +135,9 @@ export type CreateCharacterInput = {
   abilities: AbilityScores
   maxHp: number
   portraitDataUrl?: string | null
+  campaignId?: string
+  campaignName?: string
+  campaignVersion?: number
 }
 
 function createId(): string {
@@ -183,6 +207,9 @@ export function createCharacterRecord(input: CreateCharacterInput): CharacterRec
     equipment: createEmptyEquipment(),
     currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
     notes: createEmptyNotes(),
+    ...(input.campaignId ? { campaignId: input.campaignId } : {}),
+    ...(input.campaignName ? { campaignName: input.campaignName } : {}),
+    ...(input.campaignVersion ? { campaignVersion: input.campaignVersion } : {}),
   }
 }
 

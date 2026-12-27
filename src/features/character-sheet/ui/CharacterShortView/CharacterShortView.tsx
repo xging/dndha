@@ -20,6 +20,7 @@ import {
 import { FULL_BODY_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import type { InfoPanelContent } from '../InfoPanel/InfoPanel'
+import { itemStatDetails, type CustomItemInput } from '../Inventory/customItem'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
 import { RpgItemIcon, ShortTabIcon, resolveItemIconId, type RpgIconId } from '../Inventory/RpgIcons'
 import './CharacterShortView.css'
@@ -54,16 +55,8 @@ export type CharacterShortViewProps = {
   onAdjustSpellSlot: (levelIndex: number, delta: number) => void
   onSetFullBodyImage: (dataUrl: string | null) => void
   onAddCatalogItem: (catalogItemId: string) => void
-  onAddCustomItem: (input: {
-    name: string
-    iconId: RpgIconId
-    description: string
-    quantity: number
-  }) => void
-  onEditCustomItem: (
-    itemId: string,
-    updates: { name: string; iconId: RpgIconId; description: string; quantity: number },
-  ) => void
+  onAddCustomItem: (input: CustomItemInput) => void
+  onEditCustomItem: (itemId: string, updates: CustomItemInput) => void
   onAdjustQuantity: (itemId: string, delta: number) => void
   onMoveOrStackItem: (itemId: string, targetSlot: number) => void
   onAdjustCapacity: (delta: number) => void
@@ -228,15 +221,9 @@ export function CharacterShortView({
             if (item && itemName) {
               onOpenInfo({
                 title: itemName,
-                subtitle: `${def.label} · ${catalogItem?.category ?? 'Equipped'}`,
+                subtitle: `${def.label} · ${catalogItem?.category ?? 'Custom Item'}`,
                 description: item.description ?? catalogItem?.description ?? 'Equipped item.',
-                details: [
-                  ...(catalogItem?.damage ? [{ label: 'Damage', value: catalogItem.damage }] : []),
-                  ...(catalogItem?.armorBase
-                    ? [{ label: 'Base AC', value: String(catalogItem.armorBase) }]
-                    : []),
-                  ...(catalogItem ? [{ label: 'Weight', value: `${catalogItem.weight} lb` }] : []),
-                ],
+                details: itemStatDetails(item, catalogItem),
               })
             } else {
               setActiveTab('inventory')

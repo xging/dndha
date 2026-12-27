@@ -130,4 +130,157 @@ describe('CharacterShortView & RPG Inventory', () => {
       true,
     )
   })
+
+  it('equips custom weapon, armor, shield and accessory, updating AC', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const hero = await repo.save(makeFighter())
+    render(
+      <CharacterSheet
+        character={hero}
+        repository={repo}
+        initialViewMode="short"
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+    const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
+    const equipment = async () => (await repo.get(hero.id))?.equipment
+    const idOf = async (name: string) =>
+      (await repo.get(hero.id))?.inventory.find((item) => item.customName === name)?.id
+    const add = (name: string, type: string, armorClass?: string) => {
+      fireEvent.click(screen.getByRole('button', { name: '+ Add Item' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Custom Item' }))
+      fireEvent.change(screen.getByLabelText('Custom item name'), { target: { value: name } })
+      fireEvent.change(screen.getByLabelText('Custom item type'), { target: { value: type } })
+      if (armorClass) {
+        fireEvent.change(screen.getByLabelText('Custom item armor class'), {
+          target: { value: armorClass },
+        })
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Create Item' }))
+    }
+    const equip = (name: string, button: string) => {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}, slot`) }))
+      fireEvent.click(screen.getByRole('button', { name: button }))
+      fireEvent.click(screen.getByRole('button', { name: 'Close item details' }))
+    }
+
+    openTab('Inventory')
+    add('Moonblade', 'weapon')
+    add('Dusk Plate', 'medium-armor', '15')
+    add('Star Shield', 'shield', '3')
+    add('Lucky Charm', 'accessory')
+    add('Old Letter', '')
+    equip('Moonblade', 'Equip Off')
+    equip('Dusk Plate', 'Equip')
+    equip('Star Shield', 'Equip')
+    equip('Lucky Charm', 'Accessory')
+
+    // Base 15 + DEX 12 (+1) + shield 3
+    expect(screen.getByText('19')).toBeInTheDocument()
+    await waitFor(
+      async () =>
+        expect(await equipment()).toEqual({
+          mainHandItemInstanceId: null,
+          offHandItemInstanceId: await idOf('Moonblade'),
+          armorItemInstanceId: await idOf('Dusk Plate'),
+          shieldItemInstanceId: await idOf('Star Shield'),
+          accessoryItemInstanceIds: [await idOf('Lucky Charm')],
+        }),
+      { timeout: 2000 },
+    )
+
+    // Items without a type offer no equip action.
+    fireEvent.click(screen.getByRole('button', { name: /^Old Letter, slot/ }))
+    expect(screen.queryByRole('button', { name: /^(Equip|Accessory)/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close item details' }))
+
+    // Changing the type frees the old slot instead of leaving a weapon in it.
+    fireEvent.click(screen.getByRole('button', { name: /^Star Shield, slot/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText('Edit custom item armor class')).toHaveValue(3)
+    fireEvent.change(screen.getByLabelText('Edit custom item type'), { target: { value: 'weapon' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    expect(screen.getByRole('button', { name: 'Equip Main' })).toBeInTheDocument()
+    await waitFor(async () => expect((await equipment())?.shieldItemInstanceId).toBeNull(), {
+      timeout: 2000,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Close item details' }))
+
+    // Removing the last piece by quantity also unequips it.
+    fireEvent.click(screen.getByRole('button', { name: /^Dusk Plate, slot/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity of Dusk Plate' }))
+    await waitFor(async () => expect((await equipment())?.armorItemInstanceId).toBeNull(), {
+      timeout: 2000,
+    })
+  })
+
+  it('stores, shows, edits and keeps apart custom item damage, cost and weight', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const hero = await repo.save(makeFighter())
+    render(
+      <CharacterSheet
+        character={hero}
+        repository={repo}
+        initialViewMode="short"
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventory' }))
+
+    const addBlade = (stats?: { damage: string; cost: string; weight: string }) => {
+      fireEvent.click(screen.getByRole('button', { name: '+ Add Item' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Custom Item' }))
+      fireEvent.change(screen.getByLabelText('Custom item name'), { target: { value: 'Moonblade' } })
+      if (stats) {
+        fireEvent.change(screen.getByLabelText('Custom item damage'), {
+          target: { value: stats.damage },
+        })
+        fireEvent.change(screen.getByLabelText('Custom item cost'), { target: { value: stats.cost } })
+        fireEvent.change(screen.getByLabelText('Custom item weight in pounds'), {
+          target: { value: stats.weight },
+        })
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Create Item' }))
+    }
+
+    addBlade({ damage: ' 1d8 radiant ', cost: '300 gp', weight: '2.5' })
+    addBlade()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Moonblade, slot 1' }))
+    expect(screen.getByText('1d8 radiant')).toBeInTheDocument()
+    expect(screen.getByText('300 gp')).toBeInTheDocument()
+    expect(screen.getByText('2.5 lb')).toBeInTheDocument()
+
+    // Quantity changed before opening the form must survive the edit.
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity of Moonblade' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText('Edit custom item damage')).toHaveValue('1d8 radiant')
+    fireEvent.change(screen.getByLabelText('Edit custom item cost'), { target: { value: '450 gp' } })
+    fireEvent.change(screen.getByLabelText('Edit custom item weight in pounds'), {
+      target: { value: '' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    expect(screen.getByText('450 gp')).toBeInTheDocument()
+    expect(screen.queryByText('Weight')).not.toBeInTheDocument()
+
+    // Same name and icon but different stats: slots swap instead of merging.
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Moonblade, slot 2' }))
+
+    await waitFor(
+      async () => {
+        const inventory = (await repo.get(hero.id))?.inventory ?? []
+        expect(inventory).toHaveLength(2)
+        expect(inventory.find((item) => item.slotIndex === 1)).toMatchObject({
+          customDamage: '1d8 radiant',
+          customCost: '450 gp',
+          customWeight: null,
+          quantity: 2,
+        })
+      },
+      { timeout: 2000 },
+    )
+  })
 })

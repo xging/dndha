@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ITEMS, type ItemCategory } from '../../compendium'
+import { EMPTY_CUSTOM_ITEM_STATS, parseCustomItemStats, type CustomItemInput } from './customItem'
+import { CustomItemStatsFields } from './CustomItemStatsFields'
 import { RPG_ICON_OPTIONS, RpgItemIcon, resolveItemIconId, type RpgIconId } from './RpgIcons'
 
 const CATEGORIES: readonly ('All' | ItemCategory)[] = [
@@ -14,12 +16,7 @@ const CATEGORIES: readonly ('All' | ItemCategory)[] = [
 
 export type AddItemModalProps = {
   onAddCatalogItem: (catalogItemId: string) => void
-  onAddCustomItem: (input: {
-    name: string
-    iconId: RpgIconId
-    description: string
-    quantity: number
-  }) => void
+  onAddCustomItem: (input: CustomItemInput) => void
   onClose: () => void
 }
 
@@ -36,6 +33,7 @@ export function AddItemModal({
   const [customIcon, setCustomIcon] = useState<RpgIconId>('misc')
   const [customDescription, setCustomDescription] = useState('')
   const [customQuantity, setCustomQuantity] = useState(1)
+  const [customStats, setCustomStats] = useState(EMPTY_CUSTOM_ITEM_STATS)
 
   const filteredItems = ITEMS.filter((item) => {
     const matchesCategory = category === 'All' || item.category === category
@@ -57,6 +55,7 @@ export function AddItemModal({
       iconId: customIcon,
       description: customDescription.trim(),
       quantity: Math.max(1, customQuantity),
+      ...parseCustomItemStats(customStats),
     })
     onClose()
   }
@@ -221,6 +220,12 @@ export function AddItemModal({
                 }}
               />
             </label>
+
+            <CustomItemStatsFields
+              labelPrefix="Custom item"
+              value={customStats}
+              onChange={setCustomStats}
+            />
 
             <label className="inv-field">
               <span>Description</span>
