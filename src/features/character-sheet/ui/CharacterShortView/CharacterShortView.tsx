@@ -17,6 +17,7 @@ import {
   abilityModifier,
   skillBonus,
 } from '../../rules/engine'
+import { FULL_BODY_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import type { InfoPanelContent } from '../InfoPanel/InfoPanel'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
@@ -24,8 +25,6 @@ import { RpgItemIcon, ShortTabIcon, resolveItemIconId, type RpgIconId } from '..
 import './CharacterShortView.css'
 
 export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.webp'
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 type ShortTab = 'character' | 'spells' | 'skills' | 'inventory'
 
@@ -144,26 +143,16 @@ export function CharacterShortView({
     </button>
   )
 
-  const handleFullBodyUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFullBodyUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      setImageError('Please choose a JPEG, PNG, or WebP image.')
-      return
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setImageError('Image must be 2 MB or smaller.')
-      return
-    }
     setImageError(null)
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onSetFullBodyImage(reader.result)
-      }
+    try {
+      onSetFullBodyImage(await readImageAsWebp(file, FULL_BODY_MAX_SIDE))
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : 'Could not read this image.')
     }
-    reader.readAsDataURL(file)
   }
 
   const leftSlots: EquipmentSlotDef[] = [
@@ -392,7 +381,7 @@ export function CharacterShortView({
                 accept="image/jpeg,image/png,image/webp"
                 aria-label="Upload full-body character image"
                 className="short-file-input"
-                onChange={handleFullBodyUpload}
+                onChange={(event) => void handleFullBodyUpload(event)}
               />
               {character.fullBodyImageDataUrl && (
                 <button

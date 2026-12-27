@@ -14,7 +14,9 @@
 Без смены `schemaVersion` (все опциональные поля с безопасным fallback для уже
 сохранённых персонажей в IndexedDB):
 - `CharacterRecord.fullBodyImageDataUrl?: string | null` — полноразмерный арт
-  персонажа отдельно от `portraitDataUrl` (те же лимиты: JPEG/PNG/WebP ≤ 2 МБ).
+  персонажа отдельно от `portraitDataUrl` (JPEG/PNG/WebP ≤ 15 МБ).
+  Обе картинки при загрузке уменьшаются (аватар до 512 px, арт до 1600 px по
+  длинной стороне) и сохраняются в WebP.
 - `InventoryItemRecord.customIconId?: string | null` — выбранная иконка из
   единой библиотеки RPG-иконок для пользовательского предмета.
 

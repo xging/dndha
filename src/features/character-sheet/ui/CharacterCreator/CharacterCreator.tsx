@@ -20,7 +20,6 @@ import {
   CREATOR_STEPS,
   formatSigned,
   POINT_BUY_BUDGET,
-  readPortraitFile,
   STANDARD_ARRAY,
   STARTING_EQUIPMENT_PRESETS,
   totalPointBuySpent,
@@ -29,6 +28,7 @@ import {
   type CreatorDraft,
   type CreatorStepId,
 } from './creatorModel'
+import { PORTRAIT_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
 import './CharacterCreator.css'
 
 export type CharacterCreatorProps = {
@@ -61,7 +61,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
     if (!file) return
     setPortraitError(null)
     try {
-      const dataUrl = await readPortraitFile(file)
+      const dataUrl = await readImageAsWebp(file, PORTRAIT_MAX_SIDE)
       setDraft((prev) => ({ ...prev, portraitDataUrl: dataUrl }))
     } catch (error) {
       setPortraitError(error instanceof Error ? error.message : 'Could not load portrait.')

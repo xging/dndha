@@ -15,6 +15,7 @@
     "character-sheet": "vite --open /src/features/character-sheet/playground.html",
     "character-sheet:host": "vite --host 0.0.0.0 --mode character-sheet --open /",
     "character-sheet:https": "vite --host 0.0.0.0 --mode character-sheet-https",
+    "prebuild": "npm run assets:webp",
     "build": "tsc -b && vite build",
     "assets:webp": "node scripts/convert-assets-to-webp.mjs",
     "android:sync": "npm run build && cap sync android",

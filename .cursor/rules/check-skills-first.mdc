@@ -1,0 +1,20 @@
+---
+description: Always check and read relevant agent skills before starting any task
+alwaysApply: true
+---
+
+# Check Skills First
+
+Before planning, designing, or writing code for any user request:
+
+1. **Inspect available skills** — check `<available_skills>` (including project skills in `.agents/skills/` and built-in skills) for anything relevant to the task (UI/design, drag-and-drop, OpenSpec, rules, etc.).
+2. **Read matching `SKILL.md` files first** — use the `Read` tool on every relevant skill immediately as your first action, before editing files or proposing an implementation.
+3. **Follow the skill's guidance** — apply its constraints and workflow instead of falling back to generic defaults.
+
+## Example
+
+```text
+User: "Переделай экран под телефон"
+❌ BAD: Immediately edit CSS/TSX without checking UI skills.
+✅ GOOD: Read `.agents/skills/frontend-design/SKILL.md` and `.agents/skills/front-ui-skills/SKILL.md` first, then design and implement according to them.
+```

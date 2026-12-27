@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process'
+import path from 'node:path'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
@@ -21,6 +23,49 @@ function createRootRedirect(name: string, target: string): Plugin {
   }
 }
 
+/** Converts PNG/JPG files to WebP as soon as they land in public/assets. */
+function webpAssets(): Plugin {
+  return {
+    name: 'webp-assets',
+    apply: 'serve',
+    configureServer(server) {
+      if (process.env.VITEST) return
+
+      const assetsDir = path.resolve(server.config.publicDir, 'assets')
+      let timer: NodeJS.Timeout | undefined
+      let running = false
+
+      const convert = () => {
+        // Wait for the copy to finish, and never run two conversions at once.
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+          if (running) {
+            convert()
+            return
+          }
+          running = true
+          execFile(
+            process.execPath,
+            ['scripts/convert-assets-to-webp.mjs'],
+            { cwd: server.config.root },
+            (error, stdout, stderr) => {
+              running = false
+              if (stdout.trim()) server.config.logger.info(stdout.trim())
+              if (error) server.config.logger.error(stderr.trim() || error.message)
+            },
+          )
+        }, 500)
+      }
+
+      server.watcher.on('add', (file) => {
+        const inAssets = path.resolve(file).startsWith(assetsDir + path.sep)
+        if (inAssets && /\.(png|jpe?g)$/i.test(file)) convert()
+      })
+      convert()
+    },
+  }
+}
+
 const diceRollerRootRedirect = createRootRedirect(
   'dice-roller-root-redirect',
   '/src/features/dice-roller/playground.html',
@@ -35,6 +80,7 @@ const characterSheetRootRedirect = createRootRedirect(
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    webpAssets(),
     ...(mode === 'dice-roller' || mode === 'dice-roller-https' ? [diceRollerRootRedirect] : []),
     ...(mode === 'character-sheet' || mode === 'character-sheet-https'
       ? [characterSheetRootRedirect]
