@@ -38,8 +38,20 @@ The system SHALL render Spells (icons, names, levels, known/prepared state, Spel
 - **THEN** соответствующие ресурсы (Spell Slots или счётчик применений) обновляются по правилам Rules Engine и сохраняются
 
 ### Requirement: RPG Grid Inventory
-The system SHALL provide a reusable RPG Inventory Grid of equal square slots showing only the item icon and quantity badge (when greater than 1), with empty slots visible, an Item Details panel (Popover on Desktop, Bottom Sheet on Mobile), slot-to-slot moving (Drag & Drop on Desktop and touch-friendly move on Mobile), stack merging, SRD catalog search/filter, custom item creation (name, icon, description, quantity), slot capacity expansion, and a currency bar (CP/SP/EP/GP/PP).
+The system SHALL provide a reusable RPG Inventory Grid of equal square slots showing only the item icon and quantity badge (when greater than 1), with empty slots visible, an Item Details panel (Popover on Desktop, Bottom Sheet on Mobile), slot-to-slot moving (Drag & Drop on Desktop and touch-friendly move on Mobile), stack merging, SRD catalog search/filter, custom item creation and editing (name, icon, description, quantity, and optional damage, cost and weight in pounds), slot capacity expansion, and a currency bar (CP/SP/EP/GP/PP).
 
 #### Scenario: Reusable inventory across Short View and Full View
 - **WHEN** пользователь добавляет, перемещает, использует, экипирует, удаляет предмет или расширяет вместимость сумки
 - **THEN** изменения без потерь и дублирования сохраняются и одинаково отображаются в Short View и Full View
+
+#### Scenario: Equipping a custom item
+- **WHEN** пользователь выбирает тип кастомного предмета (оружие, лёгкая, средняя или тяжёлая броня, щит, аксессуар) и экипирует его
+- **THEN** предмет занимает слот своего типа без проверки владения, а броня и щит меняют AC по заданному значению и правилам DEX для этого типа
+
+#### Scenario: Changing the type of an equipped custom item
+- **WHEN** пользователь меняет тип экипированного предмета на тип с другим слотом
+- **THEN** предмет снимается, а AC пересчитывается
+
+#### Scenario: Custom item stats
+- **WHEN** пользователь указывает урон, стоимость или вес кастомного предмета при создании или редактировании
+- **THEN** заполненные значения сохраняются и видны в панели предмета, а предметы с разными значениями не объединяются в одну стопку

@@ -15,6 +15,18 @@ import {
   type CharacterRecord,
   type EquipmentRecord,
 } from '../../domain/character'
+import {
+  BASE_CAMPAIGN_PACK,
+  BASE_CAMPAIGN_PACK_ID,
+  type ResolvedCampaignRules,
+} from '../../domain/campaignRules'
+import {
+  armorSpecFor,
+  customEquipSlot,
+  placeInEquipment,
+  removeFromEquipment,
+  shieldBonusFor,
+} from '../../domain/equipment'
 import { useCharacterSheet } from '../../hooks/useCharacterSheet'
 import {
   abilityModifier,
@@ -38,8 +50,12 @@ import type { CharacterRepository } from '../../services/characterRepository'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import { CharacterShortView } from '../CharacterShortView/CharacterShortView'
 import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
+import {
+  canStackItems,
+  customItemRecordFields,
+  type CustomItemInput,
+} from '../Inventory/customItem'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
-import type { RpgIconId } from '../Inventory/RpgIcons'
 import './CharacterSheet.css'
 
 const ABILITY_DESCRIPTIONS: Record<AbilityId, string> = {
@@ -53,6 +69,7 @@ const ABILITY_DESCRIPTIONS: Record<AbilityId, string> = {
 
 export type CharacterSheetProps = {
   character: CharacterRecord
+  campaignRules?: ResolvedCampaignRules | null
   repository: CharacterRepository
   initialViewMode?: 'short' | 'full'
   onBack: () => void
@@ -64,6 +81,7 @@ type SheetTab = 'core' | 'spells' | 'gear' | 'details'
 
 export function CharacterSheet({
   character: initialCharacter,
+  campaignRules,
   repository,
   initialViewMode = 'full',
   onBack,
@@ -90,11 +108,17 @@ export function CharacterSheet({
   const [levelUpSpellId, setLevelUpSpellId] = useState('')
   const [activeTab, setActiveTab] = useState<SheetTab>('core')
 
-  const species = getSpecies(character.speciesId)
-  const cls = getClass(character.classId)
+  const species =
+    campaignRules?.species.find((entry) => entry.id === character.speciesId) ??
+    getSpecies(character.speciesId)
+  const cls =
+    campaignRules?.classes.find((entry) => entry.id === character.classId) ??
+    getClass(character.classId)
   const subclass = character.subclassId ? getSubclass(character.subclassId) : null
   const abilities = effectiveAbilities(character)
   const pb = proficiencyBonus(character.level)
+  const maxLevel = campaignRules?.maxLevel ?? 20
+  const abilityCap = campaignRules?.abilityCap ?? 20
 
   const equippedArmorItem = character.equipment.armorItemInstanceId
     ? character.inventory.find((i) => i.id === character.equipment.armorItemInstanceId)
@@ -102,17 +126,16 @@ export function CharacterSheet({
   const armorCatalog = equippedArmorItem?.catalogItemId
     ? getItem(equippedArmorItem.catalogItemId)
     : undefined
-  const hasShield = Boolean(character.equipment.shieldItemInstanceId)
+  const equippedShieldItem = character.equipment.shieldItemInstanceId
+    ? character.inventory.find((i) => i.id === character.equipment.shieldItemInstanceId)
+    : undefined
 
   const computedAc =
     character.armorClassOverride ??
     armorClass({
       dexScore: abilities.dex,
-      armor:
-        armorCatalog && armorCatalog.armorBase
-          ? { base: armorCatalog.armorBase, maxDexBonus: armorCatalog.maxDexBonus ?? null }
-          : null,
-      shieldBonus: hasShield ? 2 : 0,
+      armor: armorSpecFor(equippedArmorItem, armorCatalog),
+      shieldBonus: shieldBonusFor(equippedShieldItem),
     })
 
   const computedInitiative =
@@ -224,6 +247,11 @@ export function CharacterSheet({
       ? crypto.randomUUID()
       : `item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
+  // An imported pack may reuse the base id, so the id alone does not mean unmodified rules.
+  const usesBaseRules =
+    character.campaignId === BASE_CAMPAIGN_PACK_ID &&
+    (campaignRules?.pack ?? BASE_CAMPAIGN_PACK) === BASE_CAMPAIGN_PACK
+
   const addCatalogItem = (catalogItemId: string) => {
     const item = getItem(catalogItemId)
     if (!item) return
@@ -258,14 +286,8 @@ export function CharacterSheet({
     })
   }
 
-  const addCustomItem = (input: {
-    name: string
-    iconId: RpgIconId
-    description: string
-    quantity: number
-  }) => {
-    const name = input.name.trim()
-    if (!name) return
+  const addCustomItem = (input: CustomItemInput) => {
+    if (!input.name.trim()) return
     updateCharacter((current) => {
       const occupied = new Set(
         current.inventory
@@ -287,10 +309,7 @@ export function CharacterSheet({
           {
             id: createInventoryId(),
             catalogItemId: null,
-            customName: name,
-            customIconId: input.iconId,
-            description: input.description.trim() || null,
-            quantity: Math.max(1, input.quantity),
+            ...customItemRecordFields(input),
             slotIndex,
           },
         ],
@@ -298,24 +317,23 @@ export function CharacterSheet({
     })
   }
 
-  const editCustomItem = (
-    itemId: string,
-    updates: { name: string; iconId: RpgIconId; description: string; quantity: number },
-  ) => {
-    updateCharacter((current) => ({
-      ...current,
-      inventory: current.inventory.map((item) =>
-        item.id === itemId
-          ? {
-              ...item,
-              customName: updates.name.trim(),
-              customIconId: updates.iconId,
-              description: updates.description.trim() || null,
-              quantity: Math.max(1, updates.quantity),
-            }
-          : item,
-      ),
-    }))
+  const editCustomItem = (itemId: string, updates: CustomItemInput) => {
+    updateCharacter((current) => {
+      const slotFor = (type: CustomItemInput['equipType'] | undefined) =>
+        type ? customEquipSlot(type) : null
+      const previous = current.inventory.find((item) => item.id === itemId)
+      // A new type may belong in another slot, so the item cannot stay where it was.
+      const changesSlot = slotFor(previous?.customEquipType) !== slotFor(updates.equipType)
+      return {
+        ...current,
+        equipment: changesSlot
+          ? removeFromEquipment(current.equipment, itemId)
+          : current.equipment,
+        inventory: current.inventory.map((item) =>
+          item.id === itemId ? { ...item, ...customItemRecordFields(updates) } : item,
+        ),
+      }
+    })
   }
 
   const setFullBodyImage = (dataUrl: string | null) => {
@@ -326,14 +344,20 @@ export function CharacterSheet({
   }
 
   const adjustInventoryQuantity = (itemId: string, delta: number) => {
-    updateCharacter((current) => ({
-      ...current,
-      inventory: current.inventory
+    updateCharacter((current) => {
+      const inventory = current.inventory
         .map((item) =>
           item.id === itemId ? { ...item, quantity: Math.max(0, item.quantity + delta) } : item,
         )
-        .filter((item) => item.quantity > 0),
-    }))
+        .filter((item) => item.quantity > 0)
+      return {
+        ...current,
+        equipment: inventory.some((item) => item.id === itemId)
+          ? current.equipment
+          : removeFromEquipment(current.equipment, itemId),
+        inventory,
+      }
+    })
   }
 
   const setNote = (field: keyof CharacterRecord['notes'], value: string) => {
@@ -367,7 +391,7 @@ export function CharacterSheet({
   }
 
   const openLevelUp = () => {
-    if (character.level >= 20) return
+    if (character.level >= maxLevel) return
     setLevelUpChoice([4, 8, 12, 16, 19].includes(character.level + 1) ? 'asi' : 'feat')
     setLevelUpAsiA('str')
     setLevelUpAsiB('str')
@@ -378,14 +402,14 @@ export function CharacterSheet({
 
   const confirmLevelUp = () => {
     updateCharacter((current) => {
-      const nextLevel = Math.min(20, current.level + 1)
+      const nextLevel = Math.min(maxLevel, current.level + 1)
       const nextAbilities = { ...current.abilities }
       let featFeature: CharacterRecord['features'][number] | null = null
       let toughBonus = 0
 
       if ([4, 8, 12, 16, 19].includes(nextLevel) && levelUpChoice === 'asi') {
-        nextAbilities[levelUpAsiA] = Math.min(20, nextAbilities[levelUpAsiA] + 1)
-        nextAbilities[levelUpAsiB] = Math.min(20, nextAbilities[levelUpAsiB] + 1)
+        nextAbilities[levelUpAsiA] = Math.min(abilityCap, nextAbilities[levelUpAsiA] + 1)
+        nextAbilities[levelUpAsiB] = Math.min(abilityCap, nextAbilities[levelUpAsiB] + 1)
       }
 
       if (levelUpChoice === 'feat') {
@@ -402,7 +426,7 @@ export function CharacterSheet({
           }
           if (feat.id === 'tough') toughBonus = 2
           if (feat.id === 'keen-mind') {
-            nextAbilities.int = Math.min(20, nextAbilities.int + 1)
+            nextAbilities.int = Math.min(abilityCap, nextAbilities.int + 1)
           }
         }
       }
@@ -411,6 +435,7 @@ export function CharacterSheet({
         hpGainForLevel({
           hitDie: cls?.hitDie ?? 8,
           conScore: current.abilityOverrides.con ?? nextAbilities.con,
+          roll: campaignRules?.hpPerLevel === 'maximum' ? (cls?.hitDie ?? 8) : undefined,
         }) + toughBonus
       const nextMaxHp = current.maxHp + hpGain
       const abilityOverrides = { ...current.abilityOverrides }
@@ -446,34 +471,7 @@ export function CharacterSheet({
   const removeInventoryItem = (itemId: string) => {
     updateCharacter((current) => ({
       ...current,
-      equipment:
-        current.equipment.mainHandItemInstanceId === itemId ||
-        current.equipment.offHandItemInstanceId === itemId ||
-        current.equipment.armorItemInstanceId === itemId ||
-        current.equipment.shieldItemInstanceId === itemId ||
-        current.equipment.accessoryItemInstanceIds.includes(itemId)
-          ? {
-              mainHandItemInstanceId:
-                current.equipment.mainHandItemInstanceId === itemId
-                  ? null
-                  : current.equipment.mainHandItemInstanceId,
-              offHandItemInstanceId:
-                current.equipment.offHandItemInstanceId === itemId
-                  ? null
-                  : current.equipment.offHandItemInstanceId,
-              armorItemInstanceId:
-                current.equipment.armorItemInstanceId === itemId
-                  ? null
-                  : current.equipment.armorItemInstanceId,
-              shieldItemInstanceId:
-                current.equipment.shieldItemInstanceId === itemId
-                  ? null
-                  : current.equipment.shieldItemInstanceId,
-              accessoryItemInstanceIds: current.equipment.accessoryItemInstanceIds.filter(
-                (accessoryId) => accessoryId !== itemId,
-              ),
-            }
-          : current.equipment,
+      equipment: removeFromEquipment(current.equipment, itemId),
       inventory: current.inventory.filter((item) => item.id !== itemId),
     }))
   }
@@ -488,16 +486,12 @@ export function CharacterSheet({
       const canStack =
         targetItem !== undefined &&
         targetItem.id !== sourceItem.id &&
-        ((sourceItem.catalogItemId !== null &&
-          sourceItem.catalogItemId === targetItem.catalogItemId) ||
-          (sourceItem.catalogItemId === null &&
-            targetItem.catalogItemId === null &&
-            sourceItem.customName === targetItem.customName &&
-            (sourceItem.customIconId ?? null) === (targetItem.customIconId ?? null)))
+        canStackItems(sourceItem, targetItem)
 
       if (canStack && targetItem) {
         return {
           ...current,
+          equipment: removeFromEquipment(current.equipment, sourceItem.id),
           inventory: current.inventory
             .filter((item) => item.id !== sourceItem.id)
             .map((item) =>
@@ -548,6 +542,8 @@ export function CharacterSheet({
       const nextQuantity = inventoryItem.quantity - 1
       return {
         ...next,
+        equipment:
+          nextQuantity > 0 ? next.equipment : removeFromEquipment(next.equipment, itemId),
         inventory:
           nextQuantity > 0
             ? next.inventory.map((item) =>
@@ -563,7 +559,18 @@ export function CharacterSheet({
     if (!inventoryItem) return
     const item = inventoryItem.catalogItemId ? getItem(inventoryItem.catalogItemId) : null
     if (!item) {
-      setEquipmentError('Custom items cannot be equipped.')
+      const equipType = inventoryItem.customEquipType
+      if (!equipType) {
+        setEquipmentError('Edit this item and choose its type before equipping it.')
+        return
+      }
+      // No proficiency check: the app cannot tell how the table classifies a homebrew item.
+      const slot = customEquipSlot(equipType, requestedSlot === 'off' ? 'off' : 'main')
+      setEquipmentError(null)
+      updateCharacter((current) => ({
+        ...current,
+        equipment: placeInEquipment(current.equipment, itemId, slot),
+      }))
       return
     }
 
@@ -781,7 +788,7 @@ export function CharacterSheet({
               <span className="sheet-topbar-icon" aria-hidden="true">☀</span>
               <span className="sheet-topbar-label">Long Rest</span>
             </button>
-            {character.level < 20 && (
+            {character.level < maxLevel && (
               <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Level Up" title="Level Up" onClick={openLevelUp}>
                 <span className="sheet-topbar-icon" aria-hidden="true">↑</span>
                 <span className="sheet-topbar-label">Level Up</span>
@@ -808,6 +815,12 @@ export function CharacterSheet({
             <p className="sheet-xp">
               XP {character.experience.toLocaleString()} · Proficiency Bonus {formatSigned(pb)}
             </p>
+            {character.campaignName && !usesBaseRules && (
+              <p className="sheet-xp">
+                Campaign: {character.campaignName}
+                {character.campaignVersion ? ` v${character.campaignVersion}` : ''}
+              </p>
+            )}
           </div>
         </header>
 

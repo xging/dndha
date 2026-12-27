@@ -12,11 +12,19 @@ export type CharacterValidationError =
   | 'duplicate-skill'
   | 'duplicate-spell'
 
-export function validateCharacterRecord(record: CharacterRecord): CharacterValidationError[] {
+export type CharacterValidationLimits = {
+  maxLevel?: number
+}
+
+export function validateCharacterRecord(
+  record: CharacterRecord,
+  limits?: CharacterValidationLimits,
+): CharacterValidationError[] {
   const errors = new Set<CharacterValidationError>()
+  const maxLevel = limits?.maxLevel ?? 20
 
   if (!record.name.trim()) errors.add('name-required')
-  if (!Number.isInteger(record.level) || record.level < 1 || record.level > 20) {
+  if (!Number.isInteger(record.level) || record.level < 1 || record.level > maxLevel) {
     errors.add('level-out-of-range')
   }
 
@@ -63,6 +71,9 @@ export function validateCharacterRecord(record: CharacterRecord): CharacterValid
   const seenSlots = new Set<number>()
   for (const item of record.inventory) {
     if (!Number.isInteger(item.quantity) || item.quantity <= 0) errors.add('invalid-quantity')
+    for (const value of [item.customWeight, item.customArmorClass]) {
+      if (value != null && (!Number.isFinite(value) || value < 0)) errors.add('negative-value')
+    }
     if (item.slotIndex !== null) {
       if (item.slotIndex < 0 || item.slotIndex >= record.inventoryCapacitySlots) {
         errors.add('inventory-over-capacity')
@@ -82,6 +93,9 @@ export function validateCharacterRecord(record: CharacterRecord): CharacterValid
   return [...errors]
 }
 
-export function isValidCharacterRecord(record: CharacterRecord): boolean {
-  return validateCharacterRecord(record).length === 0
+export function isValidCharacterRecord(
+  record: CharacterRecord,
+  limits?: CharacterValidationLimits,
+): boolean {
+  return validateCharacterRecord(record, limits).length === 0
 }

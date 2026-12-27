@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { CharacterRecord } from './domain/character'
+import { useCampaignRules } from './hooks/useCampaignRules'
 import { createCharacterRepository } from './services/characterRepository'
+import { CampaignRulesButton } from './ui/CampaignRulesPanel/CampaignRulesButton'
 import { CharacterCreator } from './ui/CharacterCreator/CharacterCreator'
 import { CharacterList } from './ui/CharacterList/CharacterList'
 import { CharacterSheet } from './ui/CharacterSheet/CharacterSheet'
@@ -15,6 +17,7 @@ type ViewState =
   | { kind: 'sheet'; character: CharacterRecord }
 
 export function CharacterSheetPlayground() {
+  const campaign = useCampaignRules()
   const [characters, setCharacters] = useState<CharacterRecord[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [view, setView] = useState<ViewState>({ kind: 'list' })
@@ -52,6 +55,7 @@ export function CharacterSheetPlayground() {
   if (view.kind === 'create') {
     return (
       <CharacterCreator
+        campaignRules={campaign.resolvedActivePack}
         onSave={handleSave}
         onCancel={() => setView({ kind: 'list' })}
       />
@@ -62,6 +66,7 @@ export function CharacterSheetPlayground() {
     return (
       <CharacterCreator
         existing={view.character}
+        campaignRules={campaign.resolveById(view.character.campaignId)}
         onSave={handleSave}
         onCancel={() => setView({ kind: 'sheet', character: view.character })}
       />
@@ -73,6 +78,7 @@ export function CharacterSheetPlayground() {
       <CharacterSheet
         key={view.character.id}
         character={view.character}
+        campaignRules={campaign.resolveById(view.character.campaignId)}
         repository={repository}
         initialViewMode="short"
         onBack={() => {
@@ -89,6 +95,16 @@ export function CharacterSheetPlayground() {
     <CharacterList
       characters={characters}
       error={error}
+      headerActions={
+        <CampaignRulesButton
+          packs={campaign.packs}
+          activePackId={campaign.activePackId}
+          customPackIds={campaign.customPackIds}
+          onSelect={campaign.selectPack}
+          onImport={campaign.importPack}
+          onRemove={campaign.removePack}
+        />
+      }
       onRetry={load}
       onCreate={() => setView({ kind: 'create' })}
       onOpen={(character) => setView({ kind: 'sheet', character })}

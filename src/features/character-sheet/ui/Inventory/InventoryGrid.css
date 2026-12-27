@@ -295,6 +295,7 @@
 .inv-catalog-filters input,
 .inv-catalog-filters select,
 .inv-field input,
+.inv-field select,
 .inv-field textarea {
   width: 100%;
   box-sizing: border-box;
@@ -375,6 +376,16 @@
   gap: 5px;
   font-size: 0.82rem;
   color: rgba(244, 241, 234, 0.8);
+}
+
+.inv-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px 8px;
+}
+
+.inv-stats-row .is-wide {
+  grid-column: 1 / -1;
 }
 
 .inv-icon-picker {

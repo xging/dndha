@@ -12,15 +12,21 @@ import {
   SPECIES,
 } from '../../compendium'
 import { ABILITY_IDS, type AbilityId, type CharacterRecord } from '../../domain/character'
+import {
+  BASE_CAMPAIGN_PACK_ID,
+  perLevelHpGains,
+  resolveCampaignRules,
+  type ResolvedCampaignRules,
+} from '../../domain/campaignRules'
 import { abilityModifier, maxHpForLevel, skillBonus } from '../../rules/engine'
 import {
   ABILITY_LABELS,
   buildCharacterFromDraft,
   createInitialDraft,
   CREATOR_STEPS,
+  emptyAbilities,
   formatSigned,
-  POINT_BUY_BUDGET,
-  STANDARD_ARRAY,
+  standardArrayAbilities,
   STARTING_EQUIPMENT_PRESETS,
   totalPointBuySpent,
   validateDraft,
@@ -33,27 +39,64 @@ import './CharacterCreator.css'
 
 export type CharacterCreatorProps = {
   existing?: CharacterRecord
+  campaignRules?: ResolvedCampaignRules | null
   onSave: (record: CharacterRecord) => Promise<void>
   onCancel: () => void
 }
 
-export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreatorProps) {
+export function CharacterCreator({
+  existing,
+  campaignRules,
+  onSave,
+  onCancel,
+}: CharacterCreatorProps) {
+  const rules = campaignRules ?? resolveCampaignRules(null)
   const [stepIndex, setStepIndex] = useState(0)
-  const [draft, setDraft] = useState<CreatorDraft>(() => createInitialDraft(existing))
+  const [draft, setDraft] = useState<CreatorDraft>(() => createInitialDraft(existing, rules))
   const [portraitError, setPortraitError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
   const currentStep = CREATOR_STEPS[stepIndex]
-  const selectedSpecies = getSpecies(draft.speciesId) ?? SPECIES[0]
-  const selectedClass = getClass(draft.classId) ?? CLASSES[0]
-  const selectedBackground = getBackground(draft.backgroundId) ?? BACKGROUNDS[0]
-  const availableSubclasses = useMemo(
-    () => getSubclassesForClass(selectedClass.id),
-    [selectedClass.id],
-  )
-  const issues = useMemo(() => validateDraft(draft), [draft])
-  const pointBuySpent = totalPointBuySpent(draft.abilities)
+  // An existing character keeps its current species/class/background as an option
+  // even when a changed pack no longer offers it.
+  const speciesOptions = [...rules.species]
+  if (existing && !speciesOptions.some((species) => species.id === existing.speciesId)) {
+    speciesOptions.push(
+      getSpecies(existing.speciesId) ?? {
+        id: existing.speciesId,
+        name: existing.speciesId,
+        size: 'Medium' as const,
+        speed: 30,
+        languages: [],
+        traits: [],
+      },
+    )
+  }
+  const classOptions = [...rules.classes]
+  if (existing && !classOptions.some((cls) => cls.id === existing.classId)) {
+    const globalClass = getClass(existing.classId)
+    if (globalClass) classOptions.push(globalClass)
+  }
+  const backgroundOptions = [...rules.backgrounds]
+  if (existing && !backgroundOptions.some((bg) => bg.id === existing.backgroundId)) {
+    const globalBackground = getBackground(existing.backgroundId)
+    if (globalBackground) backgroundOptions.push(globalBackground)
+  }
+
+  const selectedSpecies =
+    speciesOptions.find((species) => species.id === draft.speciesId) ??
+    getSpecies(draft.speciesId) ??
+    SPECIES[0]
+  const selectedClass =
+    classOptions.find((cls) => cls.id === draft.classId) ?? getClass(draft.classId) ?? CLASSES[0]
+  const selectedBackground =
+    backgroundOptions.find((bg) => bg.id === draft.backgroundId) ??
+    getBackground(draft.backgroundId) ??
+    BACKGROUNDS[0]
+  const availableSubclasses = getSubclassesForClass(selectedClass.id)
+  const issues = useMemo(() => validateDraft(draft, rules, existing), [draft, rules, existing])
+  const pointBuySpent = totalPointBuySpent(draft.abilities, rules)
 
   const handlePortraitChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -69,7 +112,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
   }
 
   const handleClassChange = (classId: string) => {
-    const cls = getClass(classId)
+    const cls = classOptions.find((entry) => entry.id === classId) ?? getClass(classId)
     setDraft((prev) => {
       const allowed = new Set(cls?.skillChoices.from ?? [])
       const filteredSkills = prev.selectedClassSkillIds.filter((id) => allowed.has(id))
@@ -91,14 +134,14 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
         return {
           ...prev,
           abilityMethod: method,
-          abilities: { str: 15, dex: 14, con: 13, int: 10, wis: 12, cha: 8 },
+          abilities: standardArrayAbilities(rules.standardArray),
         }
       }
       if (method === 'point-buy') {
         return {
           ...prev,
           abilityMethod: method,
-          abilities: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
+          abilities: emptyAbilities(rules.pointBuy.min),
         }
       }
       return { ...prev, abilityMethod: method }
@@ -120,9 +163,9 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
   const handlePointBuyDelta = (ability: AbilityId, delta: number) => {
     setDraft((prev) => {
       const nextScore = prev.abilities[ability] + delta
-      if (nextScore < 8 || nextScore > 15) return prev
+      if (nextScore < rules.pointBuy.min || nextScore > rules.pointBuy.max) return prev
       const candidate = { ...prev.abilities, [ability]: nextScore }
-      if (totalPointBuySpent(candidate) > POINT_BUY_BUDGET) return prev
+      if (totalPointBuySpent(candidate, rules) > rules.pointBuy.budget) return prev
       return { ...prev, abilities: candidate }
     })
   }
@@ -130,7 +173,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
   const handleManualScore = (ability: AbilityId, raw: string) => {
     const parsed = Number.parseInt(raw, 10)
     if (Number.isNaN(parsed)) return
-    const clamped = Math.min(20, Math.max(3, parsed))
+    const clamped = Math.min(rules.manual.max, Math.max(rules.manual.min, parsed))
     setDraft((prev) => ({ ...prev, abilities: { ...prev.abilities, [ability]: clamped } }))
   }
 
@@ -170,7 +213,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
     setSaveError(null)
     setIsSaving(true)
     try {
-      const record = buildCharacterFromDraft(draft, existing)
+      const record = buildCharacterFromDraft(draft, existing, rules)
       await onSave(record)
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Failed to save character.')
@@ -181,10 +224,24 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
   const previewMaxHp = maxHpForLevel({
     hitDie: selectedClass.hitDie,
     conScore: draft.abilities.con,
-    level: existing?.level ?? 1,
+    level: existing?.level ?? rules.startingLevel,
+    perLevelGains: perLevelHpGains({
+      hitDie: selectedClass.hitDie,
+      level: existing?.level ?? rules.startingLevel,
+      mode: rules.hpPerLevel,
+      conScore: draft.abilities.con,
+    }),
   })
   const originFeat = getFeat(selectedBackground.originFeatId)
   const bgSkillSet = new Set<string>(selectedBackground.skillIds)
+  const abilityMethodMeta: Record<AbilityMethod, { title: string; sub: string }> = {
+    'standard-array': { title: 'Standard Array', sub: rules.standardArray.join(', ') },
+    'point-buy': {
+      title: 'Point Buy',
+      sub: `${rules.pointBuy.budget - pointBuySpent} pts left`,
+    },
+    manual: { title: 'Manual', sub: `Enter ${rules.manual.min}–${rules.manual.max}` },
+  }
 
   return (
     <main className="creator-shell">
@@ -195,6 +252,12 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
             Cancel
           </button>
         </header>
+
+        {rules.pack.id !== BASE_CAMPAIGN_PACK_ID && (
+          <p className="creator-hint">
+            Campaign rules: {rules.pack.name} (v{rules.pack.version})
+          </p>
+        )}
 
         <nav className="creator-steps" aria-label="Creation steps">
           {CREATOR_STEPS.map((step, index) => (
@@ -273,9 +336,13 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
                 value={draft.backgroundId}
                 onChange={(e) => setDraft((prev) => ({ ...prev, backgroundId: e.target.value }))}
               >
-                {BACKGROUNDS.map((bg) => (
+                {backgroundOptions.map((bg) => (
                   <option key={bg.id} value={bg.id}>
                     {bg.name}
+                    {existing?.backgroundId === bg.id &&
+                    !rules.backgrounds.some((entry) => entry.id === bg.id)
+                      ? ' (not in campaign rules)'
+                      : ''}
                   </option>
                 ))}
               </select>
@@ -309,7 +376,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
         {currentStep.id === 'species' && (
           <section className="creator-section" aria-label="Species">
             <div className="creator-choices" role="radiogroup" aria-label="Species">
-              {SPECIES.map((species) => (
+              {speciesOptions.map((species) => (
                 <button
                   key={species.id}
                   type="button"
@@ -321,6 +388,10 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
                   <span>{species.name}</span>
                   <span className="creator-choice-sub">
                     {species.size} · {species.speed} ft
+                    {existing?.speciesId === species.id &&
+                    !rules.species.some((entry) => entry.id === species.id)
+                      ? ' · Not in campaign rules'
+                      : ''}
                   </span>
                 </button>
               ))}
@@ -346,7 +417,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
         {currentStep.id === 'class' && (
           <section className="creator-section" aria-label="Class and Subclass">
             <div className="creator-choices" role="radiogroup" aria-label="Class">
-              {CLASSES.map((cls) => (
+              {classOptions.map((cls) => (
                 <button
                   key={cls.id}
                   type="button"
@@ -356,7 +427,13 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
                   onClick={() => handleClassChange(cls.id)}
                 >
                   <span>{cls.name}</span>
-                  <span className="creator-choice-sub">Hit Die d{cls.hitDie}</span>
+                  <span className="creator-choice-sub">
+                    Hit Die d{cls.hitDie}
+                    {existing?.classId === cls.id &&
+                    !rules.classes.some((entry) => entry.id === cls.id)
+                      ? ' · Not in campaign rules'
+                      : ''}
+                  </span>
                 </button>
               ))}
             </div>
@@ -409,25 +486,22 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
         {currentStep.id === 'abilities' && (
           <section className="creator-section" aria-label="Ability Scores">
             <div className="creator-choices" role="radiogroup" aria-label="Assignment method">
-              {(
-                [
-                  ['standard-array', 'Standard Array', '15, 14, 13, 12, 10, 8'],
-                  ['point-buy', 'Point Buy', `${POINT_BUY_BUDGET - pointBuySpent} pts left`],
-                  ['manual', 'Manual', 'Enter 3–20'],
-                ] as const
-              ).map(([method, title, sub]) => (
-                <button
-                  key={method}
-                  type="button"
-                  role="radio"
-                  aria-checked={draft.abilityMethod === method}
-                  className={`creator-choice${draft.abilityMethod === method ? ' is-selected' : ''}`}
-                  onClick={() => handleAbilityMethodChange(method)}
-                >
-                  <span>{title}</span>
-                  <span className="creator-choice-sub">{sub}</span>
-                </button>
-              ))}
+              {rules.abilityMethods.map((method) => {
+                const meta = abilityMethodMeta[method]
+                return (
+                  <button
+                    key={method}
+                    type="button"
+                    role="radio"
+                    aria-checked={draft.abilityMethod === method}
+                    className={`creator-choice${draft.abilityMethod === method ? ' is-selected' : ''}`}
+                    onClick={() => handleAbilityMethodChange(method)}
+                  >
+                    <span>{meta.title}</span>
+                    <span className="creator-choice-sub">{meta.sub}</span>
+                  </button>
+                )
+              })}
             </div>
 
             <div className="creator-ability-grid">
@@ -450,7 +524,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
                           handleStandardArraySelect(ability, Number.parseInt(e.target.value, 10))
                         }
                       >
-                        {STANDARD_ARRAY.map((val) => (
+                        {rules.standardArray.map((val) => (
                           <option key={val} value={val}>
                             {val}
                           </option>
@@ -464,7 +538,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
                           type="button"
                           className="creator-stepper-btn"
                           aria-label={`Decrease ${ABILITY_LABELS[ability]}`}
-                          disabled={score <= 8}
+                          disabled={score <= rules.pointBuy.min}
                           onClick={() => handlePointBuyDelta(ability, -1)}
                         >
                           −
@@ -474,7 +548,9 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
                           type="button"
                           className="creator-stepper-btn"
                           aria-label={`Increase ${ABILITY_LABELS[ability]}`}
-                          disabled={score >= 15 || pointBuySpent >= POINT_BUY_BUDGET}
+                          disabled={
+                            score >= rules.pointBuy.max || pointBuySpent >= rules.pointBuy.budget
+                          }
                           onClick={() => handlePointBuyDelta(ability, 1)}
                         >
                           +
@@ -487,8 +563,8 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
                         aria-label={`${ABILITY_LABELS[ability]} score`}
                         className="creator-input"
                         type="number"
-                        min={3}
-                        max={20}
+                        min={rules.manual.min}
+                        max={rules.manual.max}
                         value={score}
                         onChange={(e) => handleManualScore(ability, e.target.value)}
                       />
@@ -515,7 +591,7 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
                 const bonus = skillBonus({
                   score: draft.abilities[skill.ability],
                   proficiency: checked ? 'proficient' : 'none',
-                  level: existing?.level ?? 1,
+                  level: existing?.level ?? rules.startingLevel,
                 })
                 return (
                   <div key={skill.id} className="creator-skill-row">
@@ -602,13 +678,16 @@ export function CharacterCreator({ existing, onSave, onCancel }: CharacterCreato
             <div className="creator-detail-card">
               <h3>{draft.name.trim() || 'Unnamed Character'}</h3>
               <p>
-                Level {existing?.level ?? 1} {selectedSpecies.name} {selectedClass.name} ·{' '}
-                {selectedBackground.name}
+                Level {existing?.level ?? rules.startingLevel} {selectedSpecies.name}{' '}
+                {selectedClass.name} · {selectedBackground.name}
               </p>
               <p>
                 <strong>Max HP:</strong> {previewMaxHp} · <strong>Speed:</strong>{' '}
                 {selectedSpecies.speed} ft · <strong>Starting Items:</strong>{' '}
                 {draft.selectedEquipmentItemIds.length}
+                {!existing && rules.startingGold > 0
+                  ? ` · Starting Gold: ${rules.startingGold} gp`
+                  : ''}
               </p>
               <p>
                 {ABILITY_IDS.map(

@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
 import { getItem } from '../../compendium'
 import type { EquipmentRecord, InventoryItemRecord } from '../../domain/character'
+import {
+  CUSTOM_EQUIP_TYPE_LABELS,
+  customItemStatsDraft,
+  itemStatDetails,
+  parseCustomItemStats,
+  type CustomItemInput,
+} from './customItem'
+import { CustomItemStatsFields } from './CustomItemStatsFields'
 import { RPG_ICON_OPTIONS, RpgItemIcon, resolveItemIconId, type RpgIconId } from './RpgIcons'
 
 export type ItemDetailsPanelProps = {
@@ -13,10 +21,7 @@ export type ItemDetailsPanelProps = {
   onUnequip: (slot: keyof EquipmentRecord | 'accessory', itemId?: string) => void
   onStartMove: (itemId: string) => void
   onRemove: (itemId: string) => void
-  onEditCustomItem: (
-    itemId: string,
-    updates: { name: string; iconId: RpgIconId; description: string; quantity: number },
-  ) => void
+  onEditCustomItem: (itemId: string, updates: CustomItemInput) => void
 }
 
 export function ItemDetailsPanel({
@@ -41,6 +46,27 @@ export function ItemDetailsPanel({
   const [editIcon, setEditIcon] = useState<RpgIconId>(iconId)
   const [editDesc, setEditDesc] = useState(item.description ?? '')
   const [editQty, setEditQty] = useState(item.quantity)
+  const [editStats, setEditStats] = useState(() => customItemStatsDraft(item))
+
+  const equipType = item.customEquipType ?? null
+  const isWeapon = catalogItem ? catalogItem.category === 'Weapons' : equipType === 'weapon'
+  const isAccessory = catalogItem
+    ? catalogItem.category !== 'Weapons' && catalogItem.category !== 'Armor'
+    : equipType === 'accessory'
+  const isArmor = catalogItem
+    ? catalogItem.category === 'Armor'
+    : equipType !== null && !isWeapon && !isAccessory
+
+  // Reload the form on every open: quantity may have changed since the panel mounted,
+  // and a cancelled edit must not come back.
+  const startEditing = () => {
+    setEditName(item.customName ?? '')
+    setEditIcon(iconId)
+    setEditDesc(item.description ?? '')
+    setEditQty(item.quantity)
+    setEditStats(customItemStatsDraft(item))
+    setEditing(true)
+  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -72,6 +98,7 @@ export function ItemDetailsPanel({
       iconId: editIcon,
       description: editDesc.trim(),
       quantity: Math.max(1, editQty),
+      ...parseCustomItemStats(editStats),
     })
     setEditing(false)
   }
@@ -98,7 +125,9 @@ export function ItemDetailsPanel({
             <div>
               <h3>{name}</h3>
               <p className="inv-details-subtitle">
-                {catalogItem ? `${catalogItem.category} · ${catalogItem.type}` : 'Custom Item'}
+                {catalogItem
+                  ? `${catalogItem.category} · ${catalogItem.type}`
+                  : `Custom Item${equipType ? ` · ${CUSTOM_EQUIP_TYPE_LABELS[equipType]}` : ''}`}
               </p>
             </div>
           </div>
@@ -153,6 +182,11 @@ export function ItemDetailsPanel({
                 }}
               />
             </label>
+            <CustomItemStatsFields
+              labelPrefix="Edit custom item"
+              value={editStats}
+              onChange={setEditStats}
+            />
             <label className="inv-field">
               <span>Description</span>
               <textarea
@@ -182,30 +216,12 @@ export function ItemDetailsPanel({
                 <dt>Quantity</dt>
                 <dd>{item.quantity}</dd>
               </div>
-              {catalogItem?.damage && (
-                <div>
-                  <dt>Damage</dt>
-                  <dd>{catalogItem.damage}</dd>
+              {itemStatDetails(item, catalogItem).map(({ label, value }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
                 </div>
-              )}
-              {catalogItem?.armorBase ? (
-                <div>
-                  <dt>Base AC</dt>
-                  <dd>{catalogItem.armorBase}</dd>
-                </div>
-              ) : null}
-              {catalogItem && (
-                <>
-                  <div>
-                    <dt>Weight</dt>
-                    <dd>{catalogItem.weight} lb</dd>
-                  </div>
-                  <div>
-                    <dt>Cost</dt>
-                    <dd>{catalogItem.cost}</dd>
-                  </div>
-                </>
-              )}
+              ))}
             </dl>
 
             <div className="inv-details-qty">
@@ -259,7 +275,7 @@ export function ItemDetailsPanel({
                 </button>
               ) : (
                 <>
-                  {catalogItem?.category === 'Weapons' && (
+                  {isWeapon && (
                     <>
                       <button
                         type="button"
@@ -277,7 +293,7 @@ export function ItemDetailsPanel({
                       </button>
                     </>
                   )}
-                  {catalogItem?.category === 'Armor' && (
+                  {isArmor && (
                     <button
                       type="button"
                       className="sheet-chip-btn"
@@ -286,17 +302,15 @@ export function ItemDetailsPanel({
                       Equip
                     </button>
                   )}
-                  {catalogItem &&
-                    catalogItem.category !== 'Weapons' &&
-                    catalogItem.category !== 'Armor' && (
-                      <button
-                        type="button"
-                        className="sheet-chip-btn"
-                        onClick={() => onEquip(item.id, 'accessory')}
-                      >
-                        Accessory
-                      </button>
-                    )}
+                  {isAccessory && (
+                    <button
+                      type="button"
+                      className="sheet-chip-btn"
+                      onClick={() => onEquip(item.id, 'accessory')}
+                    >
+                      Accessory
+                    </button>
+                  )}
                 </>
               )}
 
@@ -315,7 +329,7 @@ export function ItemDetailsPanel({
                 <button
                   type="button"
                   className="sheet-chip-btn"
-                  onClick={() => setEditing(true)}
+                  onClick={startEditing}
                 >
                   Edit
                 </button>
