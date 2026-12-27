@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { getItem } from '../../compendium'
-import type { CharacterRecord, EquipmentRecord, InventoryItemRecord } from '../../domain/character'
+import type { CharacterRecord, InventoryItemRecord } from '../../domain/character'
+import { findEquippedSlot } from '../../domain/equipment'
+import { EQUIPPED_DRAG_TYPE, type EquipmentController } from '../Equipment/useEquipment'
 import { AddItemModal } from './AddItemModal'
 import type { CustomItemInput } from './customItem'
 import { ItemDetailsPanel } from './ItemDetailsPanel'
-import { RpgItemIcon, resolveItemIconId } from './RpgIcons'
+import { ItemVisual } from './ItemVisual'
 import './InventoryGrid.css'
 
 export type InventoryGridProps = {
   character: CharacterRecord
   inventoryError: string | null
-  equipmentError: string | null
+  equipment: EquipmentController
   onAddCatalogItem: (catalogItemId: string) => void
   onAddCustomItem: (input: CustomItemInput) => void
   onEditCustomItem: (itemId: string, updates: CustomItemInput) => void
@@ -19,25 +21,13 @@ export type InventoryGridProps = {
   onAdjustCapacity: (delta: number) => void
   onSetCurrency: (coin: keyof CharacterRecord['currency'], raw: string) => void
   onConsumeItem: (itemId: string) => void
-  onEquipItem: (itemId: string, slot?: 'main' | 'off' | 'accessory') => void
-  onUnequipItem: (slot: keyof EquipmentRecord | 'accessory', itemId?: string) => void
   onRemoveItem: (itemId: string) => void
-}
-
-function isItemEquipped(itemId: string, equipment: EquipmentRecord): boolean {
-  return (
-    equipment.mainHandItemInstanceId === itemId ||
-    equipment.offHandItemInstanceId === itemId ||
-    equipment.armorItemInstanceId === itemId ||
-    equipment.shieldItemInstanceId === itemId ||
-    equipment.accessoryItemInstanceIds.includes(itemId)
-  )
 }
 
 export function InventoryGrid({
   character,
   inventoryError,
-  equipmentError,
+  equipment,
   onAddCatalogItem,
   onAddCustomItem,
   onEditCustomItem,
@@ -46,8 +36,6 @@ export function InventoryGrid({
   onAdjustCapacity,
   onSetCurrency,
   onConsumeItem,
-  onEquipItem,
-  onUnequipItem,
   onRemoveItem,
 }: InventoryGridProps) {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
@@ -94,11 +82,6 @@ export function InventoryGrid({
       {inventoryError && (
         <p className="sheet-inline-error" role="alert">
           {inventoryError}
-        </p>
-      )}
-      {equipmentError && (
-        <p className="sheet-inline-error" role="alert">
-          {equipmentError}
         </p>
       )}
 
@@ -162,8 +145,7 @@ export function InventoryGrid({
           const item = character.inventory.find((inv) => inv.slotIndex === slotIndex)
           const catalogItem = item?.catalogItemId ? getItem(item.catalogItemId) ?? null : null
           const itemName = item?.customName ?? catalogItem?.name ?? 'Item'
-          const iconId = item ? resolveItemIconId(item, catalogItem) : null
-          const equipped = item ? isItemEquipped(item.id, character.equipment) : false
+          const equipped = item ? findEquippedSlot(character.equipment, item.id) !== null : false
           const isMovingSource = item?.id === movingItemId
 
           return (
@@ -199,15 +181,17 @@ export function InventoryGrid({
                 event.preventDefault()
                 setDragOverSlot(null)
                 const draggedId = event.dataTransfer.getData('text/plain')
-                if (draggedId) {
+                if (event.dataTransfer.types.includes(EQUIPPED_DRAG_TYPE)) {
+                  equipment.unequip(draggedId)
+                } else if (draggedId) {
                   onMoveOrStackItem(draggedId, slotIndex)
                 }
               }}
               onClick={() => handleSlotClick(slotIndex, item)}
             >
-              {item && iconId ? (
+              {item ? (
                 <>
-                  <RpgItemIcon iconId={iconId} className="rpg-slot-icon" />
+                  <ItemVisual item={item} className="rpg-slot-icon" />
                   {equipped && <span className="rpg-slot-equipped-dot" aria-hidden="true" />}
                   {item.quantity > 1 && (
                     <span className="rpg-slot-qty" aria-hidden="true">
@@ -224,12 +208,10 @@ export function InventoryGrid({
       {selectedItem && (
         <ItemDetailsPanel
           item={selectedItem}
-          equipment={character.equipment}
+          equipment={equipment}
           onClose={() => setSelectedItemId(null)}
           onAdjustQuantity={onAdjustQuantity}
           onConsume={onConsumeItem}
-          onEquip={onEquipItem}
-          onUnequip={onUnequipItem}
           onStartMove={(itemId) => setMovingItemId(itemId)}
           onRemove={onRemoveItem}
           onEditCustomItem={onEditCustomItem}
@@ -238,6 +220,7 @@ export function InventoryGrid({
 
       {showAddModal && (
         <AddItemModal
+          reference={equipment.reference}
           onAddCatalogItem={onAddCatalogItem}
           onAddCustomItem={onAddCustomItem}
           onClose={() => setShowAddModal(false)}

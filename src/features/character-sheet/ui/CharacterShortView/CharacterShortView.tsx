@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import {
   getClass,
-  getItem,
   getSpecies,
   getSpell,
   getSubclass,
@@ -11,7 +10,6 @@ import {
   ABILITY_IDS,
   type AbilityId,
   type CharacterRecord,
-  type EquipmentRecord,
 } from '../../domain/character'
 import {
   abilityModifier,
@@ -20,9 +18,11 @@ import {
 import { FULL_BODY_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import type { InfoPanelContent } from '../InfoPanel/InfoPanel'
-import { itemStatDetails, type CustomItemInput } from '../Inventory/customItem'
+import { EquipmentBar, EquipmentDoll } from '../Equipment/EquipmentDoll'
+import type { EquipmentController } from '../Equipment/useEquipment'
+import type { CustomItemInput } from '../Inventory/customItem'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
-import { RpgItemIcon, ShortTabIcon, resolveItemIconId, type RpgIconId } from '../Inventory/RpgIcons'
+import { ShortTabIcon } from '../Inventory/RpgIcons'
 import './CharacterShortView.css'
 
 export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.webp'
@@ -43,7 +43,7 @@ export type CharacterShortViewProps = {
   saveStatus: 'idle' | 'saving' | 'saved' | 'error'
   saveError: string | null
   inventoryError: string | null
-  equipmentError: string | null
+  equipment: EquipmentController
   onBack: () => void
   onSwitchToFullView: () => void
   onRetrySave: () => void
@@ -62,18 +62,7 @@ export type CharacterShortViewProps = {
   onAdjustCapacity: (delta: number) => void
   onSetCurrency: (coin: keyof CharacterRecord['currency'], raw: string) => void
   onConsumeItem: (itemId: string) => void
-  onEquipItem: (itemId: string, slot?: 'main' | 'off' | 'accessory') => void
-  onUnequipItem: (slot: keyof EquipmentRecord | 'accessory', itemId?: string) => void
   onRemoveItem: (itemId: string) => void
-}
-
-type EquipmentSlotDef = {
-  key: string
-  label: string
-  shortLabel: string
-  ghostIcon: RpgIconId
-  slot: keyof EquipmentRecord | 'accessory'
-  itemId: string | null
 }
 
 export function CharacterShortView({
@@ -90,7 +79,7 @@ export function CharacterShortView({
   saveStatus,
   saveError,
   inventoryError,
-  equipmentError,
+  equipment,
   onBack,
   onSwitchToFullView,
   onRetrySave,
@@ -109,8 +98,6 @@ export function CharacterShortView({
   onAdjustCapacity,
   onSetCurrency,
   onConsumeItem,
-  onEquipItem,
-  onUnequipItem,
   onRemoveItem,
 }: CharacterShortViewProps) {
   const [activeTab, setActiveTab] = useState<ShortTab>('character')
@@ -146,112 +133,6 @@ export function CharacterShortView({
     } catch (error) {
       setImageError(error instanceof Error ? error.message : 'Could not read this image.')
     }
-  }
-
-  const leftSlots: EquipmentSlotDef[] = [
-    {
-      key: 'main',
-      ghostIcon: 'sword',
-      label: 'Main Hand',
-      shortLabel: 'Main',
-      slot: 'mainHandItemInstanceId',
-      itemId: character.equipment.mainHandItemInstanceId,
-    },
-    {
-      key: 'armor',
-      ghostIcon: 'armor-light',
-      label: 'Armor',
-      shortLabel: 'Armor',
-      slot: 'armorItemInstanceId',
-      itemId: character.equipment.armorItemInstanceId,
-    },
-    {
-      key: 'acc-1',
-      ghostIcon: 'ring',
-      label: 'Accessory 1',
-      shortLabel: 'Trinket',
-      slot: 'accessory',
-      itemId: character.equipment.accessoryItemInstanceIds[0] ?? null,
-    },
-  ]
-
-  const rightSlots: EquipmentSlotDef[] = [
-    {
-      key: 'off',
-      ghostIcon: 'dagger',
-      label: 'Off Hand',
-      shortLabel: 'Off',
-      slot: 'offHandItemInstanceId',
-      itemId: character.equipment.offHandItemInstanceId,
-    },
-    {
-      key: 'shield',
-      ghostIcon: 'shield',
-      label: 'Shield',
-      shortLabel: 'Shield',
-      slot: 'shieldItemInstanceId',
-      itemId: character.equipment.shieldItemInstanceId,
-    },
-    {
-      key: 'acc-2',
-      ghostIcon: 'ring',
-      label: 'Accessory 2',
-      shortLabel: 'Trinket',
-      slot: 'accessory',
-      itemId: character.equipment.accessoryItemInstanceIds[1] ?? null,
-    },
-  ]
-
-  const renderEquipSlot = (def: EquipmentSlotDef) => {
-    const item = def.itemId
-      ? character.inventory.find((inv) => inv.id === def.itemId) ?? null
-      : null
-    const catalogItem = item?.catalogItemId ? getItem(item.catalogItemId) ?? null : null
-    const itemName = item?.customName ?? catalogItem?.name ?? null
-    const iconId = item ? resolveItemIconId(item, catalogItem) : null
-
-    return (
-      <div key={def.key} className={`short-equip-slot${item ? ' has-item' : ''}`}>
-        <button
-          type="button"
-          className="short-equip-btn"
-          aria-label={itemName ? `${def.label}: ${itemName}` : `${def.label}: Empty`}
-          title={itemName ? `${def.label}: ${itemName}` : `${def.label} (Empty)`}
-          onClick={() => {
-            if (item && itemName) {
-              onOpenInfo({
-                title: itemName,
-                subtitle: `${def.label} · ${catalogItem?.category ?? 'Custom Item'}`,
-                description: item.description ?? catalogItem?.description ?? 'Equipped item.',
-                details: itemStatDetails(item, catalogItem),
-              })
-            } else {
-              setActiveTab('inventory')
-            }
-          }}
-        >
-          {iconId ? (
-            <RpgItemIcon iconId={iconId} className="short-equip-icon" />
-          ) : (
-            <>
-              <RpgItemIcon iconId={def.ghostIcon} className="short-equip-ghost" />
-              <span className="short-equip-placeholder">{def.shortLabel}</span>
-            </>
-          )}
-        </button>
-        {item && (
-          <button
-            type="button"
-            className="short-equip-unequip"
-            aria-label={`Unequip ${def.label}`}
-            title={`Unequip ${def.label}`}
-            onClick={() => onUnequipItem(def.slot, item.id)}
-          >
-            ×
-          </button>
-        )}
-      </div>
-    )
   }
 
   return (
@@ -343,65 +224,63 @@ export function CharacterShortView({
       <div className="short-body" key={activeTab}>
       {activeTab === 'character' && (
         <section className="short-character-tab" aria-label="Character overview">
-          <div className="short-stage">
-            <img
-              src={character.fullBodyImageDataUrl || DEFAULT_FULL_BODY_IMAGE}
-              alt={
-                character.fullBodyImageDataUrl
-                  ? `${character.name} full-body portrait`
-                  : 'Default character silhouette'
-              }
-              className="short-figure-img"
-            />
-
-            <div className="short-equip-col is-left" role="group" aria-label="Left equipment slots">
-              {leftSlots.map(renderEquipSlot)}
-            </div>
-            <div className="short-equip-col is-right" role="group" aria-label="Right equipment slots">
-              {rightSlots.map(renderEquipSlot)}
-            </div>
-
-            <div className="short-figure-controls">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                aria-label="Upload full-body character image"
-                className="short-file-input"
-                onChange={(event) => void handleFullBodyUpload(event)}
+          <EquipmentBar equipment={equipment} showExtras />
+          <EquipmentDoll
+            equipment={equipment}
+            figure={
+              <img
+                src={character.fullBodyImageDataUrl || DEFAULT_FULL_BODY_IMAGE}
+                alt={
+                  character.fullBodyImageDataUrl
+                    ? `${character.name} full-body portrait`
+                    : 'Default character silhouette'
+                }
+                className="equip-figure"
               />
-              {character.fullBodyImageDataUrl && (
+            }
+            controls={
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label="Upload full-body character image"
+                  className="short-file-input"
+                  onChange={(event) => void handleFullBodyUpload(event)}
+                />
+                {character.fullBodyImageDataUrl && (
+                  <button
+                    type="button"
+                    className="short-icon-btn"
+                    aria-label="Remove character art"
+                    title="Remove character art"
+                    onClick={() => onSetFullBodyImage(null)}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
+                    </svg>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="short-icon-btn"
-                  aria-label="Remove character art"
-                  title="Remove character art"
-                  onClick={() => onSetFullBodyImage(null)}
+                  aria-label={character.fullBodyImageDataUrl ? 'Replace character art' : 'Upload character art'}
+                  title={character.fullBodyImageDataUrl ? 'Replace character art' : 'Upload character art'}
+                  onClick={() => fileInputRef.current?.click()}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
+                    <path d="M4 8h4l2-3h4l2 3h4v11H4z" />
+                    <circle cx="12" cy="13" r="3.5" />
                   </svg>
                 </button>
-              )}
-              <button
-                type="button"
-                className="short-icon-btn"
-                aria-label={character.fullBodyImageDataUrl ? 'Replace character art' : 'Upload character art'}
-                title={character.fullBodyImageDataUrl ? 'Replace character art' : 'Upload character art'}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 8h4l2-3h4l2 3h4v11H4z" />
-                  <circle cx="12" cy="13" r="3.5" />
-                </svg>
-              </button>
-            </div>
-            {imageError && (
-              <p className="short-stage-error" role="alert">
-                {imageError}
-              </p>
-            )}
-          </div>
+              </>
+            }
+          />
+          {imageError && (
+            <p className="short-stage-error" role="alert">
+              {imageError}
+            </p>
+          )}
 
           <div className="short-abilities-strip" aria-label="Ability scores">
             {ABILITY_IDS.map((ability) => {
@@ -682,7 +561,7 @@ export function CharacterShortView({
           <InventoryGrid
             character={character}
             inventoryError={inventoryError}
-            equipmentError={equipmentError}
+            equipment={equipment}
             onAddCatalogItem={onAddCatalogItem}
             onAddCustomItem={onAddCustomItem}
             onEditCustomItem={onEditCustomItem}
@@ -691,8 +570,6 @@ export function CharacterShortView({
             onAdjustCapacity={onAdjustCapacity}
             onSetCurrency={onSetCurrency}
             onConsumeItem={onConsumeItem}
-            onEquipItem={onEquipItem}
-            onUnequipItem={onUnequipItem}
             onRemoveItem={onRemoveItem}
           />
         </section>

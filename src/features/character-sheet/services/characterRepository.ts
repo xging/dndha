@@ -1,4 +1,5 @@
 import { cloneCharacterRecord, type CharacterRecord } from '../domain/character'
+import { normalizeEquipment } from '../domain/equipment'
 import { validateCharacterRecord } from '../domain/validate'
 
 export type CharacterRepository = {
@@ -37,6 +38,11 @@ function duplicateRecord(source: CharacterRecord, newName?: string): CharacterRe
   }
 }
 
+/** Stored records may predate the current equipment model. */
+function readRecord(stored: CharacterRecord): CharacterRecord {
+  return normalizeEquipment(cloneCharacterRecord(stored))
+}
+
 function sortByUpdatedDesc(records: CharacterRecord[]): CharacterRecord[] {
   return [...records].sort((a, b) => b.updatedAt - a.updatedAt)
 }
@@ -45,12 +51,12 @@ export class InMemoryCharacterRepository implements CharacterRepository {
   private readonly records = new Map<string, CharacterRecord>()
 
   async list(): Promise<CharacterRecord[]> {
-    return sortByUpdatedDesc([...this.records.values()].map(cloneCharacterRecord))
+    return sortByUpdatedDesc([...this.records.values()].map(readRecord))
   }
 
   async get(id: string): Promise<CharacterRecord | null> {
     const found = this.records.get(id)
-    return found ? cloneCharacterRecord(found) : null
+    return found ? readRecord(found) : null
   }
 
   async save(record: CharacterRecord): Promise<CharacterRecord> {
@@ -128,14 +134,14 @@ export class IndexedDbCharacterRepository implements CharacterRepository {
     const records = await this.withStore('readonly', (store) =>
       requestToPromise(store.getAll() as IDBRequest<CharacterRecord[]>),
     )
-    return sortByUpdatedDesc(records.map(cloneCharacterRecord))
+    return sortByUpdatedDesc(records.map(readRecord))
   }
 
   async get(id: string): Promise<CharacterRecord | null> {
     const found = await this.withStore('readonly', (store) =>
       requestToPromise(store.get(id) as IDBRequest<CharacterRecord | undefined>),
     )
-    return found ? cloneCharacterRecord(found) : null
+    return found ? readRecord(found) : null
   }
 
   async save(record: CharacterRecord): Promise<CharacterRecord> {

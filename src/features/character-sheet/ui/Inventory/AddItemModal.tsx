@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ITEMS, type ItemCategory } from '../../compendium'
 import { EMPTY_CUSTOM_ITEM_STATS, parseCustomItemStats, type CustomItemInput } from './customItem'
+import type { EquipmentReference } from '../../rules/equipment/engine'
 import { CustomItemStatsFields } from './CustomItemStatsFields'
 import { RPG_ICON_OPTIONS, RpgItemIcon, resolveItemIconId, type RpgIconId } from './RpgIcons'
 
@@ -15,12 +16,14 @@ const CATEGORIES: readonly ('All' | ItemCategory)[] = [
 ]
 
 export type AddItemModalProps = {
+  reference: EquipmentReference
   onAddCatalogItem: (catalogItemId: string) => void
   onAddCustomItem: (input: CustomItemInput) => void
   onClose: () => void
 }
 
 export function AddItemModal({
+  reference,
   onAddCatalogItem,
   onAddCustomItem,
   onClose,
@@ -223,6 +226,7 @@ export function AddItemModal({
 
             <CustomItemStatsFields
               labelPrefix="Custom item"
+              reference={reference}
               value={customStats}
               onChange={setCustomStats}
             />

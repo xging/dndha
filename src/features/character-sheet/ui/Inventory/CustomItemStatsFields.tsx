@@ -1,6 +1,8 @@
 import type { CustomEquipType } from '../../domain/character'
-import { DEFAULT_CUSTOM_ARMOR_CLASS } from '../../domain/equipment'
+import { DEFAULT_CUSTOM_ARMOR_CLASS } from '../../domain/items'
+import type { EquipmentReference } from '../../rules/equipment/engine'
 import { CUSTOM_EQUIP_TYPE_LABELS, type CustomItemStatsDraft } from './customItem'
+import { CustomItemTraitsFields } from './CustomItemTraitsFields'
 
 const EQUIP_TYPE_HINTS: Partial<Record<CustomEquipType, string>> = {
   'light-armor': 'AC = base + full DEX modifier.',
@@ -12,16 +14,23 @@ const EQUIP_TYPE_HINTS: Partial<Record<CustomEquipType, string>> = {
 export type CustomItemStatsFieldsProps = {
   /** Prefix for accessible names, e.g. "Custom item" or "Edit custom item". */
   labelPrefix: string
+  reference: EquipmentReference
   value: CustomItemStatsDraft
   onChange: (next: CustomItemStatsDraft) => void
 }
 
-export function CustomItemStatsFields({ labelPrefix, value, onChange }: CustomItemStatsFieldsProps) {
+export function CustomItemStatsFields({
+  labelPrefix,
+  reference,
+  value,
+  onChange,
+}: CustomItemStatsFieldsProps) {
   const { equipType } = value
   const defaultArmorClass = equipType ? DEFAULT_CUSTOM_ARMOR_CLASS[equipType] : undefined
   const hint = equipType ? EQUIP_TYPE_HINTS[equipType] : undefined
 
   return (
+    <>
     <div className="inv-stats-row">
       <label className="inv-field is-wide">
         <span>Type</span>
@@ -37,7 +46,7 @@ export function CustomItemStatsFields({ labelPrefix, value, onChange }: CustomIt
             })
           }
         >
-          <option value="">Not equippable</option>
+          <option value="">Other</option>
           {Object.entries(CUSTOM_EQUIP_TYPE_LABELS).map(([type, label]) => (
             <option key={type} value={type}>
               {label}
@@ -95,5 +104,12 @@ export function CustomItemStatsFields({ labelPrefix, value, onChange }: CustomIt
         />
       </label>
     </div>
+    <CustomItemTraitsFields
+      labelPrefix={labelPrefix}
+      reference={reference}
+      value={value}
+      onChange={onChange}
+    />
+    </>
   )
 }

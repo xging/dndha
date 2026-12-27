@@ -1,3 +1,6 @@
+import type { EquipmentRulesConfig } from '../rules/equipment/config'
+import type { EquipmentSlotId, WearSlotId } from './equipmentSlots'
+
 export const ABILITY_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type AbilityId = (typeof ABILITY_IDS)[number]
 export type AbilityScores = Record<AbilityId, number>
@@ -45,6 +48,35 @@ export type CustomEquipType =
   | 'shield'
   | 'accessory'
 
+export const ITEM_BONUS_KEYS = [
+  'ac',
+  'initiative',
+  'speed',
+  'savingThrows',
+  'spellAttack',
+  'spellSaveDc',
+  ...ABILITY_IDS,
+] as const
+export type ItemBonuses = Partial<Record<(typeof ITEM_BONUS_KEYS)[number], number>>
+
+/** Optional rules of a custom item; every field may be left out. */
+export type CustomItemTraits = {
+  wearSlot?: WearSlotId
+  weaponTraining?: 'simple' | 'martial'
+  twoHanded?: boolean
+  requiresAttunement?: boolean
+  abilityRequirements?: Partial<AbilityScores>
+  minLevel?: number
+  classIds?: string[]
+  speciesIds?: string[]
+  /** Equipped items with the same tag conflict with each other. */
+  conflictTag?: string
+  /** Free-text condition the app can only remind about. */
+  restriction?: string
+  effects?: string
+  bonuses?: ItemBonuses
+}
+
 export type InventoryItemRecord = {
   id: string
   catalogItemId: string | null
@@ -56,21 +88,22 @@ export type InventoryItemRecord = {
   customCost?: string | null
   /** Pounds per single item. */
   customWeight?: number | null
-  /** Decides the equipment slot; missing means the item cannot be equipped. */
+  /** Decides the fitting slots; missing means the item goes to an extra slot. */
   customEquipType?: CustomEquipType | null
   /** Base AC for armor types, AC bonus for shields. */
   customArmorClass?: number | null
+  customImageDataUrl?: string | null
+  customTraits?: CustomItemTraits | null
+  /** The player switched off this item's bonuses, armor and shield AC included. */
+  bonusesDisabled?: boolean
   description: string | null
   quantity: number
   slotIndex: number | null
 }
 
+/** Inventory item ids by slot; an empty slot has no key. */
 export type EquipmentRecord = {
-  mainHandItemInstanceId: string | null
-  offHandItemInstanceId: string | null
-  armorItemInstanceId: string | null
-  shieldItemInstanceId: string | null
-  accessoryItemInstanceIds: string[]
+  slots: Partial<Record<EquipmentSlotId, string>>
 }
 
 export type CharacterNotes = {
@@ -116,6 +149,9 @@ export type CharacterRecord = {
   inventory: InventoryItemRecord[]
   inventoryCapacitySlots: number
   equipment: EquipmentRecord
+  /** In order of attunement; independent of what is equipped. */
+  attunedItemInstanceIds?: string[]
+  equipmentRules?: EquipmentRulesConfig
   currency: Currency
   notes: CharacterNotes
   worldId?: string
@@ -148,13 +184,7 @@ function createId(): string {
 }
 
 export function createEmptyEquipment(): EquipmentRecord {
-  return {
-    mainHandItemInstanceId: null,
-    offHandItemInstanceId: null,
-    armorItemInstanceId: null,
-    shieldItemInstanceId: null,
-    accessoryItemInstanceIds: [],
-  }
+  return { slots: {} }
 }
 
 export function createEmptyNotes(): CharacterNotes {

@@ -1,0 +1,67 @@
+import { getItem } from '../compendium'
+import { effectiveAbilities, type ArmorSpec } from '../rules/engine'
+import {
+  ABILITY_IDS,
+  type AbilityScores,
+  type CharacterRecord,
+  type InventoryItemRecord,
+  type ItemBonuses,
+} from './character'
+import { EXTRA_SLOT_IDS, PRIMARY_SLOT_IDS, type EquipmentSlotId } from './equipmentSlots'
+import { armorSpecFor, resolveItemProfile, shieldBonusFor } from './items'
+
+export type EquipmentStats = {
+  armor: ArmorSpec | null
+  shieldBonus: number
+  bonuses: ItemBonuses
+  /** Ability scores with item bonuses. A manual override always wins over an item. */
+  abilities: AbilityScores
+}
+
+const ARMOR_SLOT_ORDER: readonly EquipmentSlotId[] = ['chest', ...PRIMARY_SLOT_IDS, ...EXTRA_SLOT_IDS]
+const SHIELD_SLOT_ORDER: readonly EquipmentSlotId[] = ['off-hand', ...PRIMARY_SLOT_IDS, ...EXTRA_SLOT_IDS]
+
+/**
+ * Numbers granted by equipped items. Rule warnings never change them: the player decides
+ * per item whether its bonuses apply.
+ */
+export function equipmentStats(record: CharacterRecord): EquipmentStats {
+  const active = (slotId: EquipmentSlotId): InventoryItemRecord | undefined => {
+    const item = record.inventory.find((entry) => entry.id === record.equipment.slots[slotId])
+    return item && !item.bonusesDisabled ? item : undefined
+  }
+
+  // Only one suit of armor and one shield count, even when several are equipped.
+  let armor: ArmorSpec | null = null
+  for (const slotId of ARMOR_SLOT_ORDER) {
+    const item = active(slotId)
+    armor = armorSpecFor(item, item?.catalogItemId ? getItem(item.catalogItemId) : undefined)
+    if (armor) break
+  }
+  let shieldBonus = 0
+  for (const slotId of SHIELD_SLOT_ORDER) {
+    const item = active(slotId)
+    if (item && resolveItemProfile(item).kind === 'shield') {
+      shieldBonus = shieldBonusFor(item)
+      break
+    }
+  }
+
+  const bonuses: ItemBonuses = {}
+  for (const slotId of [...PRIMARY_SLOT_IDS, ...EXTRA_SLOT_IDS]) {
+    const item = active(slotId)
+    if (!item) continue
+    for (const [key, value] of Object.entries(resolveItemProfile(item).bonuses)) {
+      const bonusKey = key as keyof ItemBonuses
+      bonuses[bonusKey] = (bonuses[bonusKey] ?? 0) + value
+    }
+  }
+
+  const abilities = effectiveAbilities(record)
+  for (const ability of ABILITY_IDS) {
+    if (record.abilityOverrides[ability] !== undefined) continue
+    const bonus = bonuses[ability]
+    if (bonus) abilities[ability] = Math.min(30, Math.max(1, abilities[ability] + bonus))
+  }
+  return { armor, shieldBonus, bonuses, abilities }
+}

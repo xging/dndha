@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { getItem } from '../../compendium'
-import type { EquipmentRecord, InventoryItemRecord } from '../../domain/character'
+import type { InventoryItemRecord } from '../../domain/character'
+import { useDialogEscape } from '../Equipment/useDialogEscape'
+import { ItemEquipmentSection } from '../Equipment/ItemEquipmentSection'
+import type { EquipmentController } from '../Equipment/useEquipment'
 import {
   CUSTOM_EQUIP_TYPE_LABELS,
   customItemStatsDraft,
@@ -9,16 +12,15 @@ import {
   type CustomItemInput,
 } from './customItem'
 import { CustomItemStatsFields } from './CustomItemStatsFields'
+import { ItemVisual } from './ItemVisual'
 import { RPG_ICON_OPTIONS, RpgItemIcon, resolveItemIconId, type RpgIconId } from './RpgIcons'
 
 export type ItemDetailsPanelProps = {
   item: InventoryItemRecord
-  equipment: EquipmentRecord
+  equipment: EquipmentController
   onClose: () => void
   onAdjustQuantity: (itemId: string, delta: number) => void
   onConsume: (itemId: string) => void
-  onEquip: (itemId: string, slot?: 'main' | 'off' | 'accessory') => void
-  onUnequip: (slot: keyof EquipmentRecord | 'accessory', itemId?: string) => void
   onStartMove: (itemId: string) => void
   onRemove: (itemId: string) => void
   onEditCustomItem: (itemId: string, updates: CustomItemInput) => void
@@ -30,8 +32,6 @@ export function ItemDetailsPanel({
   onClose,
   onAdjustQuantity,
   onConsume,
-  onEquip,
-  onUnequip,
   onStartMove,
   onRemove,
   onEditCustomItem,
@@ -49,13 +49,6 @@ export function ItemDetailsPanel({
   const [editStats, setEditStats] = useState(() => customItemStatsDraft(item))
 
   const equipType = item.customEquipType ?? null
-  const isWeapon = catalogItem ? catalogItem.category === 'Weapons' : equipType === 'weapon'
-  const isAccessory = catalogItem
-    ? catalogItem.category !== 'Weapons' && catalogItem.category !== 'Armor'
-    : equipType === 'accessory'
-  const isArmor = catalogItem
-    ? catalogItem.category === 'Armor'
-    : equipType !== null && !isWeapon && !isAccessory
 
   // Reload the form on every open: quantity may have changed since the panel mounted,
   // and a cancelled edit must not come back.
@@ -68,26 +61,7 @@ export function ItemDetailsPanel({
     setEditing(true)
   }
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-
-  const equippedSlot: keyof EquipmentRecord | 'accessory' | null =
-    equipment.mainHandItemInstanceId === item.id
-      ? 'mainHandItemInstanceId'
-      : equipment.offHandItemInstanceId === item.id
-        ? 'offHandItemInstanceId'
-        : equipment.armorItemInstanceId === item.id
-          ? 'armorItemInstanceId'
-          : equipment.shieldItemInstanceId === item.id
-            ? 'shieldItemInstanceId'
-            : equipment.accessoryItemInstanceIds.includes(item.id)
-              ? 'accessory'
-              : null
+  useDialogEscape(onClose)
 
   const handleSaveEdit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -120,7 +94,7 @@ export function ItemDetailsPanel({
         <div className="inv-details-head">
           <div className="inv-details-title-row">
             <span className="inv-details-icon">
-              <RpgItemIcon iconId={iconId} />
+              <ItemVisual item={item} />
             </span>
             <div>
               <h3>{name}</h3>
@@ -184,6 +158,7 @@ export function ItemDetailsPanel({
             </label>
             <CustomItemStatsFields
               labelPrefix="Edit custom item"
+              reference={equipment.reference}
               value={editStats}
               onChange={setEditStats}
             />
@@ -224,6 +199,8 @@ export function ItemDetailsPanel({
               ))}
             </dl>
 
+            <ItemEquipmentSection item={item} equipment={equipment} />
+
             <div className="inv-details-qty">
               <span>Quantity</span>
               <div className="sheet-feature-uses">
@@ -263,55 +240,6 @@ export function ItemDetailsPanel({
                 >
                   Use
                 </button>
-              )}
-
-              {equippedSlot ? (
-                <button
-                  type="button"
-                  className="sheet-chip-btn"
-                  onClick={() => onUnequip(equippedSlot, item.id)}
-                >
-                  Unequip
-                </button>
-              ) : (
-                <>
-                  {isWeapon && (
-                    <>
-                      <button
-                        type="button"
-                        className="sheet-chip-btn"
-                        onClick={() => onEquip(item.id, 'main')}
-                      >
-                        Equip Main
-                      </button>
-                      <button
-                        type="button"
-                        className="sheet-chip-btn"
-                        onClick={() => onEquip(item.id, 'off')}
-                      >
-                        Equip Off
-                      </button>
-                    </>
-                  )}
-                  {isArmor && (
-                    <button
-                      type="button"
-                      className="sheet-chip-btn"
-                      onClick={() => onEquip(item.id)}
-                    >
-                      Equip
-                    </button>
-                  )}
-                  {isAccessory && (
-                    <button
-                      type="button"
-                      className="sheet-chip-btn"
-                      onClick={() => onEquip(item.id, 'accessory')}
-                    >
-                      Accessory
-                    </button>
-                  )}
-                </>
               )}
 
               <button
