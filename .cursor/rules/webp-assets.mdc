@@ -1,0 +1,17 @@
+---
+description: Raster images in public/assets must be WebP
+alwaysApply: true
+---
+
+# WebP Assets
+
+- Raster images in `public/assets/` ship as `.webp` only. After adding a PNG/JPG there, run `npm run assets:webp` and commit the `.webp`.
+- Reference the `.webp` path in code. The build fails if `src/` points to a PNG/JPG in `/assets`.
+- Originals are moved to `assets-originals/` (git-ignored). Do not commit or delete them.
+
+```tsx
+// ❌ BAD
+<img src="/assets/companions/bim.png" />
+// ✅ GOOD
+<img src="/assets/companions/bim.webp" />
+```

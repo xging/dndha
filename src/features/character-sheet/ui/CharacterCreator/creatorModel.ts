@@ -37,8 +37,6 @@ export type AbilityMethod = 'standard-array' | 'point-buy' | 'manual'
 
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8] as const
 export const POINT_BUY_BUDGET = 27
-export const MAX_PORTRAIT_BYTES = 2 * 1024 * 1024
-export const ALLOWED_PORTRAIT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
 const POINT_BUY_COSTS: Record<number, number> = {
   8: 0,
@@ -317,24 +315,6 @@ export function buildCharacterFromDraft(
       appearance: draft.appearance,
     },
   }
-}
-
-export function readPortraitFile(file: File): Promise<string> {
-  if (!(ALLOWED_PORTRAIT_TYPES as readonly string[]).includes(file.type)) {
-    return Promise.reject(new Error('Portrait must be a JPEG, PNG, or WebP image.'))
-  }
-  if (file.size > MAX_PORTRAIT_BYTES) {
-    return Promise.reject(new Error('Portrait file must be 2 MB or smaller.'))
-  }
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') resolve(reader.result)
-      else reject(new Error('Could not read portrait file.'))
-    }
-    reader.onerror = () => reject(new Error('Could not read portrait file.'))
-    reader.readAsDataURL(file)
-  })
 }
 
 export function formatSigned(value: number): string {
