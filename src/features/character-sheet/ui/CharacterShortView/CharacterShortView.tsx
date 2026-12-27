@@ -23,7 +23,7 @@ import { InventoryGrid } from '../Inventory/InventoryGrid'
 import { RpgItemIcon, ShortTabIcon, resolveItemIconId, type RpgIconId } from '../Inventory/RpgIcons'
 import './CharacterShortView.css'
 
-export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.png'
+export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.webp'
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
@@ -79,6 +79,7 @@ type EquipmentSlotDef = {
   key: string
   label: string
   shortLabel: string
+  ghostIcon: RpgIconId
   slot: keyof EquipmentRecord | 'accessory'
   itemId: string | null
 }
@@ -129,6 +130,20 @@ export function CharacterShortView({
   const subclass = character.subclassId ? getSubclass(character.subclassId) : null
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
+  const hpTone = hpShare > 0.5 ? '' : hpShare > 0.25 ? ' is-hurt' : ' is-critical'
+
+  const renderHpButton = (delta: number) => (
+    <button
+      type="button"
+      className={`short-hp-btn${delta < 0 ? ' is-damage' : ' is-heal'}`}
+      aria-label={`${delta < 0 ? 'Decrease' : 'Increase'} HP by ${Math.abs(delta)}`}
+      onClick={() => onAdjustHp(delta)}
+    >
+      {delta < 0 ? '−' : '+'}
+      {Math.abs(delta)}
+    </button>
+  )
+
   const handleFullBodyUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -154,6 +169,7 @@ export function CharacterShortView({
   const leftSlots: EquipmentSlotDef[] = [
     {
       key: 'main',
+      ghostIcon: 'sword',
       label: 'Main Hand',
       shortLabel: 'Main',
       slot: 'mainHandItemInstanceId',
@@ -161,6 +177,7 @@ export function CharacterShortView({
     },
     {
       key: 'armor',
+      ghostIcon: 'armor-light',
       label: 'Armor',
       shortLabel: 'Armor',
       slot: 'armorItemInstanceId',
@@ -168,8 +185,9 @@ export function CharacterShortView({
     },
     {
       key: 'acc-1',
+      ghostIcon: 'ring',
       label: 'Accessory 1',
-      shortLabel: 'Acc',
+      shortLabel: 'Trinket',
       slot: 'accessory',
       itemId: character.equipment.accessoryItemInstanceIds[0] ?? null,
     },
@@ -178,6 +196,7 @@ export function CharacterShortView({
   const rightSlots: EquipmentSlotDef[] = [
     {
       key: 'off',
+      ghostIcon: 'dagger',
       label: 'Off Hand',
       shortLabel: 'Off',
       slot: 'offHandItemInstanceId',
@@ -185,6 +204,7 @@ export function CharacterShortView({
     },
     {
       key: 'shield',
+      ghostIcon: 'shield',
       label: 'Shield',
       shortLabel: 'Shield',
       slot: 'shieldItemInstanceId',
@@ -192,8 +212,9 @@ export function CharacterShortView({
     },
     {
       key: 'acc-2',
+      ghostIcon: 'ring',
       label: 'Accessory 2',
-      shortLabel: 'Acc',
+      shortLabel: 'Trinket',
       slot: 'accessory',
       itemId: character.equipment.accessoryItemInstanceIds[1] ?? null,
     },
@@ -236,7 +257,10 @@ export function CharacterShortView({
           {iconId ? (
             <RpgItemIcon iconId={iconId} className="short-equip-icon" />
           ) : (
-            <span className="short-equip-placeholder">{def.shortLabel}</span>
+            <>
+              <RpgItemIcon iconId={def.ghostIcon} className="short-equip-ghost" />
+              <span className="short-equip-placeholder">{def.shortLabel}</span>
+            </>
           )}
         </button>
         {item && (
@@ -256,53 +280,18 @@ export function CharacterShortView({
 
   return (
     <div className="short-view">
-      <nav className="short-nav" aria-label="Short view navigation">
-        <button
-          type="button"
-          className="sheet-btn sheet-topbar-icon-btn"
-          aria-label="Back to characters"
-          onClick={onBack}
-        >
-          <span className="sheet-topbar-icon" aria-hidden="true">
-            ←
-          </span>
-          <span className="sheet-topbar-label">Characters</span>
-        </button>
-
-        <div className="short-nav-right">
-          {saveStatus === 'saving' && (
-            <span className="sheet-save-status" role="status">
-              Saving…
-            </span>
-          )}
-          {saveStatus === 'saved' && (
-            <span className="sheet-save-status is-saved" role="status">
-              Saved
-            </span>
-          )}
-          {saveStatus === 'error' && (
-            <button
-              type="button"
-              className="sheet-save-status is-error"
-              role="alert"
-              title={saveError ?? 'Save failed'}
-              onClick={onRetrySave}
-            >
-              Retry
-            </button>
-          )}
+      <header className="short-hud" aria-label="Character summary">
+        <div className="short-top">
           <button
             type="button"
-            className="sheet-btn short-full-btn"
-            onClick={onSwitchToFullView}
+            className="short-icon-btn"
+            aria-label="Back to characters"
+            onClick={onBack}
           >
-            Full View
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
           </button>
-        </div>
-      </nav>
-
-      <header className="short-header" aria-label="Character summary">
-        <div className="short-identity">
           <span className="short-avatar" aria-hidden="true">
             {character.portraitDataUrl ? (
               <img src={character.portraitDataUrl} alt="" />
@@ -313,156 +302,129 @@ export function CharacterShortView({
           <div className="short-identity-meta">
             <h1 className="short-name">{character.name}</h1>
             <p className="short-sub">
-              Lvl {character.level} {species?.name ?? character.speciesId}{' '}
+              Level {character.level} {species?.name ?? character.speciesId}{' '}
               {cls?.name ?? character.classId}
-              {subclass ? ` · ${subclass.name}` : ''}
+              {subclass ? `, ${subclass.name}` : ''}
             </p>
           </div>
+          {(saveStatus === 'saving' || saveStatus === 'saved') && (
+            <span className={`short-save-dot is-${saveStatus}`} role="status">
+              <span className="short-sr-only">{saveStatus === 'saving' ? 'Saving…' : 'Saved'}</span>
+            </span>
+          )}
+          {saveStatus === 'error' && (
+            <button
+              type="button"
+              className="short-text-btn is-error"
+              role="alert"
+              title={saveError ?? 'Save failed'}
+              onClick={onRetrySave}
+            >
+              Retry save
+            </button>
+          )}
+          <button type="button" className="short-text-btn" onClick={onSwitchToFullView}>
+            Full View
+          </button>
         </div>
 
-        <div className="short-hp-strip">
-          <div className="short-hp-top">
-            <span className="short-hp-label">
-              HP <strong>{character.currentHp}</strong>/{character.maxHp}
+        <div className="short-hp" role="group" aria-label="Hit Points">
+          {renderHpButton(-5)}
+          {renderHpButton(-1)}
+          <div className={`short-hp-bar${hpTone}`}>
+            <span
+              className="short-hp-fill"
+              style={{ transform: `scaleX(${hpShare})` }}
+              aria-hidden="true"
+            />
+            <span className="short-hp-value">
+              <strong>{character.currentHp}</strong> / {character.maxHp}
               {character.tempHp > 0 && (
-                <span className="sheet-temp-badge">+{character.tempHp}</span>
+                <span className="short-hp-temp"> +{character.tempHp} temp</span>
               )}
             </span>
-            <div className="short-hp-btns">
-              <button
-                type="button"
-                className="sheet-chip-btn"
-                aria-label="Decrease HP by 5"
-                onClick={() => onAdjustHp(-5)}
-              >
-                −5
-              </button>
-              <button
-                type="button"
-                className="sheet-chip-btn"
-                aria-label="Decrease HP by 1"
-                onClick={() => onAdjustHp(-1)}
-              >
-                −1
-              </button>
-              <button
-                type="button"
-                className="sheet-chip-btn"
-                aria-label="Increase HP by 1"
-                onClick={() => onAdjustHp(1)}
-              >
-                +1
-              </button>
-              <button
-                type="button"
-                className="sheet-chip-btn"
-                aria-label="Increase HP by 5"
-                onClick={() => onAdjustHp(5)}
-              >
-                +5
-              </button>
-            </div>
           </div>
-          <div className="sheet-hp-track" aria-hidden="true">
-            <span className="sheet-hp-fill" style={{ transform: `scaleX(${hpShare})` }} />
-          </div>
+          {renderHpButton(1)}
+          {renderHpButton(5)}
         </div>
 
-        <div className="short-combat-badges">
-          <div className="short-badge">
-            <span>AC</span>
-            <strong>{computedAc}</strong>
+        <dl className="short-stats">
+          <div>
+            <dt>AC</dt>
+            <dd>{computedAc}</dd>
           </div>
-          <div className="short-badge">
-            <span>Init</span>
-            <strong>{formatSigned(computedInitiative)}</strong>
+          <div>
+            <dt>Initiative</dt>
+            <dd>{formatSigned(computedInitiative)}</dd>
           </div>
-          <div className="short-badge">
-            <span>Speed</span>
-            <strong>{computedSpeed} ft</strong>
+          <div>
+            <dt>Speed</dt>
+            <dd>{computedSpeed} ft</dd>
           </div>
-        </div>
+        </dl>
       </header>
 
-      <nav className="short-tabs" role="tablist" aria-label="Short view sections">
-        {(
-          [
-            ['character', 'Character'],
-            ['spells', 'Spells'],
-            ['skills', 'Skills'],
-            ['inventory', 'Inventory'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === id}
-            className={`short-tab-btn${activeTab === id ? ' is-active' : ''}`}
-            onClick={() => setActiveTab(id)}
-          >
-            <ShortTabIcon tab={id} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
-
+      <div className="short-body" key={activeTab}>
       {activeTab === 'character' && (
         <section className="short-character-tab" aria-label="Character overview">
-          <div className="short-paperdoll">
-            <div className="short-equip-col" aria-label="Left equipment slots">
+          <div className="short-stage">
+            <img
+              src={character.fullBodyImageDataUrl || DEFAULT_FULL_BODY_IMAGE}
+              alt={
+                character.fullBodyImageDataUrl
+                  ? `${character.name} full-body portrait`
+                  : 'Default character silhouette'
+              }
+              className="short-figure-img"
+            />
+
+            <div className="short-equip-col is-left" role="group" aria-label="Left equipment slots">
               {leftSlots.map(renderEquipSlot)}
             </div>
-
-            <div className="short-figure-wrap">
-              <div className="short-figure-frame">
-                <img
-                  src={character.fullBodyImageDataUrl || DEFAULT_FULL_BODY_IMAGE}
-                  alt={
-                    character.fullBodyImageDataUrl
-                      ? `${character.name} full-body portrait`
-                      : 'Default character silhouette'
-                  }
-                  className="short-figure-img"
-                />
-              </div>
-
-              <div className="short-figure-controls">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  aria-label="Upload full-body character image"
-                  className="short-file-input"
-                  onChange={handleFullBodyUpload}
-                />
-                <button
-                  type="button"
-                  className="sheet-chip-btn"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {character.fullBodyImageDataUrl ? 'Replace Art' : 'Upload Art'}
-                </button>
-                {character.fullBodyImageDataUrl && (
-                  <button
-                    type="button"
-                    className="sheet-chip-btn is-danger"
-                    onClick={() => onSetFullBodyImage(null)}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              {imageError && (
-                <p className="sheet-inline-error" role="alert">
-                  {imageError}
-                </p>
-              )}
-            </div>
-
-            <div className="short-equip-col" aria-label="Right equipment slots">
+            <div className="short-equip-col is-right" role="group" aria-label="Right equipment slots">
               {rightSlots.map(renderEquipSlot)}
             </div>
+
+            <div className="short-figure-controls">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Upload full-body character image"
+                className="short-file-input"
+                onChange={handleFullBodyUpload}
+              />
+              {character.fullBodyImageDataUrl && (
+                <button
+                  type="button"
+                  className="short-icon-btn"
+                  aria-label="Remove character art"
+                  title="Remove character art"
+                  onClick={() => onSetFullBodyImage(null)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
+                  </svg>
+                </button>
+              )}
+              <button
+                type="button"
+                className="short-icon-btn"
+                aria-label={character.fullBodyImageDataUrl ? 'Replace character art' : 'Upload character art'}
+                title={character.fullBodyImageDataUrl ? 'Replace character art' : 'Upload character art'}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 8h4l2-3h4l2 3h4v11H4z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+              </button>
+            </div>
+            {imageError && (
+              <p className="short-stage-error" role="alert">
+                {imageError}
+              </p>
+            )}
           </div>
 
           <div className="short-abilities-strip" aria-label="Ability scores">
@@ -476,9 +438,10 @@ export function CharacterShortView({
                   className="short-ability-pill"
                   onClick={() => onOpenAbilityInfo(ability)}
                 >
-                  <span className="short-ability-code">{ability.toUpperCase()}</span>
                   <strong className="short-ability-mod">{formatSigned(mod)}</strong>
-                  <span className="short-ability-score">{score}</span>
+                  <span className="short-ability-code">
+                    {ability.toUpperCase()} <span className="short-ability-score">{score}</span>
+                  </span>
                 </button>
               )
             })}
@@ -494,54 +457,54 @@ export function CharacterShortView({
             </div>
           ) : (
             <>
-              <div className="short-spell-stats">
-                <div className="short-badge">
-                  <span>Save DC</span>
-                  <strong>{spellSaveDC}</strong>
+              <dl className="short-stats">
+                <div>
+                  <dt>Save DC</dt>
+                  <dd>{spellSaveDC}</dd>
                 </div>
-                <div className="short-badge">
-                  <span>Attack</span>
-                  <strong>{spellAttack !== null ? formatSigned(spellAttack) : '+0'}</strong>
+                <div>
+                  <dt>Attack</dt>
+                  <dd>{formatSigned(spellAttack ?? 0)}</dd>
                 </div>
                 {spellAbility && (
-                  <div className="short-badge">
-                    <span>Ability</span>
-                    <strong>{spellAbility.toUpperCase()}</strong>
+                  <div>
+                    <dt>Ability</dt>
+                    <dd>{spellAbility.toUpperCase()}</dd>
                   </div>
                 )}
-              </div>
+              </dl>
 
-              {spellSlots.length > 0 && (
-                <div className="short-spell-slots" aria-label="Spell slots">
+              {spellSlots.some((maxSlots) => maxSlots > 0) && (
+                <div className="short-slots" role="group" aria-label="Spell slots">
                   {spellSlots.map((maxSlots, levelIndex) => {
+                    if (maxSlots <= 0) return null
                     const spent = character.spellSlotOverrides?.[String(levelIndex)] ?? 0
                     const remaining = Math.max(0, maxSlots - spent)
                     return (
-                      <div className="sheet-spell-slot-row" key={levelIndex}>
-                        <span>Lvl {levelIndex + 1}</span>
-                        <div className="sheet-feature-uses">
-                          <button
-                            type="button"
-                            className="sheet-chip-btn"
-                            aria-label={`Restore ${levelIndex + 1}-level spell slot`}
-                            disabled={spent <= 0}
-                            onClick={() => onAdjustSpellSlot(levelIndex, -1)}
-                          >
-                            +
-                          </button>
-                          <span>
-                            {remaining}/{maxSlots}
+                      <div className="short-slot-cell" key={levelIndex}>
+                        <button
+                          type="button"
+                          className="short-slot-use"
+                          aria-label={`Use ${levelIndex + 1}-level spell slot, ${remaining} of ${maxSlots} left`}
+                          disabled={remaining <= 0}
+                          onClick={() => onAdjustSpellSlot(levelIndex, 1)}
+                        >
+                          <span>Lvl {levelIndex + 1}</span>
+                          <span className="short-pips" aria-hidden="true">
+                            {Array.from({ length: maxSlots }, (_, index) => (
+                              <i key={index} className={index < remaining ? 'is-full' : ''} />
+                            ))}
                           </span>
-                          <button
-                            type="button"
-                            className="sheet-chip-btn"
-                            aria-label={`Use ${levelIndex + 1}-level spell slot`}
-                            disabled={remaining <= 0}
-                            onClick={() => onAdjustSpellSlot(levelIndex, 1)}
-                          >
-                            −
-                          </button>
-                        </div>
+                        </button>
+                        <button
+                          type="button"
+                          className="short-slot-restore"
+                          aria-label={`Restore ${levelIndex + 1}-level spell slot`}
+                          disabled={spent <= 0}
+                          onClick={() => onAdjustSpellSlot(levelIndex, -1)}
+                        >
+                          +
+                        </button>
                       </div>
                     )
                   })}
@@ -584,20 +547,23 @@ export function CharacterShortView({
                                   })
                                 }
                               >
-                                <span className="sheet-feature-name">✦ {spell.name}</span>
+                                <span className="sheet-feature-name">{spell.name}</span>
                                 <span className="sheet-feature-source">
                                   {known.prepared ? 'Prepared' : 'Known'}
-                                  {spell.concentration ? ' · Conc.' : ''}
+                                  {spell.concentration ? ', concentration' : ''}
                                 </span>
                               </button>
                               {level > 0 && (
                                 <button
                                   type="button"
-                                  className="sheet-chip-btn"
+                                  className="short-prepare"
+                                  aria-label={`${known.prepared ? 'Unprepare' : 'Prepare'} ${spell.name}`}
                                   aria-pressed={known.prepared}
                                   onClick={() => onToggleSpellPrepared(spell.id)}
                                 >
-                                  {known.prepared ? 'Prepared' : 'Prepare'}
+                                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M6 12.5l4 4 8-9" />
+                                  </svg>
                                 </button>
                               )}
                             </li>
@@ -616,13 +582,67 @@ export function CharacterShortView({
       {activeTab === 'skills' && (
         <section className="short-panel" aria-label="Skills and features">
           <div className="short-section-block">
+            <h2 className="short-sr-only">Skills</h2>
+            <ul className="sheet-list">
+              {SKILLS.map((skill) => {
+                const record = character.skills.find((s) => s.skillId === skill.id)
+                const proficiency = record?.proficiency ?? 'none'
+                const bonus = skillBonus({
+                  score: abilities[skill.ability],
+                  proficiency,
+                  level: character.level,
+                  customBonus: record?.customBonus ?? 0,
+                })
+                return (
+                  <li key={skill.id}>
+                    <button
+                      type="button"
+                      className="sheet-list-row"
+                      onClick={() =>
+                        onOpenInfo({
+                          title: skill.name,
+                          subtitle: `${ABILITY_LABELS[skill.ability]} skill`,
+                          description: `Uses ${ABILITY_LABELS[skill.ability]} modifier (${proficiency}).`,
+                          details: [
+                            { label: 'Proficiency', value: proficiency },
+                            {
+                              label: 'Ability modifier',
+                              value: formatSigned(abilityModifier(abilities[skill.ability])),
+                            },
+                            { label: 'Total bonus', value: formatSigned(bonus) },
+                          ],
+                        })
+                      }
+                    >
+                      <span
+                        className={`sheet-prof-dot${
+                          proficiency === 'expertise'
+                            ? ' is-expertise'
+                            : proficiency === 'proficient'
+                              ? ' is-filled'
+                              : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="sheet-list-label">
+                        {skill.name}
+                      </span>
+                      <strong className="sheet-list-bonus">{formatSigned(bonus)}</strong>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+
+          <div className="short-section-block">
             <h2 className="sheet-section-title">Features &amp; Abilities</h2>
             {character.features.length === 0 ? (
               <p className="sheet-empty">No features recorded yet.</p>
             ) : (
               <ul className="sheet-feature-list">
                 {character.features.map((feature) => (
-                  <li key={feature.id} className="sheet-feature-item">
+                  <li key={feature.id} className={`sheet-feature-item${feature.maxUses !== null ? ' has-uses' : ''}`}>
                     <button
                       type="button"
                       className="sheet-feature-main"
@@ -678,61 +698,6 @@ export function CharacterShortView({
               </ul>
             )}
           </div>
-
-          <div className="short-section-block">
-            <h2 className="sheet-section-title">Skills</h2>
-            <ul className="sheet-list">
-              {SKILLS.map((skill) => {
-                const record = character.skills.find((s) => s.skillId === skill.id)
-                const proficiency = record?.proficiency ?? 'none'
-                const bonus = skillBonus({
-                  score: abilities[skill.ability],
-                  proficiency,
-                  level: character.level,
-                  customBonus: record?.customBonus ?? 0,
-                })
-                return (
-                  <li key={skill.id}>
-                    <button
-                      type="button"
-                      className="sheet-list-row"
-                      onClick={() =>
-                        onOpenInfo({
-                          title: skill.name,
-                          subtitle: `${ABILITY_LABELS[skill.ability]} skill`,
-                          description: `Uses ${ABILITY_LABELS[skill.ability]} modifier (${proficiency}).`,
-                          details: [
-                            { label: 'Proficiency', value: proficiency },
-                            {
-                              label: 'Ability modifier',
-                              value: formatSigned(abilityModifier(abilities[skill.ability])),
-                            },
-                            { label: 'Total bonus', value: formatSigned(bonus) },
-                          ],
-                        })
-                      }
-                    >
-                      <span
-                        className={`sheet-prof-dot${
-                          proficiency === 'expertise'
-                            ? ' is-expertise'
-                            : proficiency === 'proficient'
-                              ? ' is-filled'
-                              : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="sheet-list-label">
-                        {skill.name}{' '}
-                        <span className="sheet-skill-ability">{skill.ability.toUpperCase()}</span>
-                      </span>
-                      <strong className="sheet-list-bonus">{formatSigned(bonus)}</strong>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
         </section>
       )}
 
@@ -756,6 +721,30 @@ export function CharacterShortView({
           />
         </section>
       )}
+      </div>
+
+      <div className="short-tabs" role="tablist" aria-label="Short view sections">
+        {(
+          [
+            ['character', 'Character'],
+            ['spells', 'Spells'],
+            ['skills', 'Skills'],
+            ['inventory', 'Inventory'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === id}
+            className={`short-tab-btn${activeTab === id ? ' is-active' : ''}`}
+            onClick={() => setActiveTab(id)}
+          >
+            <ShortTabIcon tab={id} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

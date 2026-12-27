@@ -144,7 +144,7 @@
   overflow-y: auto;
   border-radius: 16px;
   border: 1px solid rgba(212, 175, 55, 0.35);
-  background: #171821;
+  background: var(--sheet-surface, #171821);
   color: #f4f1ea;
   padding: 18px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);

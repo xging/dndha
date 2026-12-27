@@ -684,7 +684,7 @@ export function CharacterSheet({
 
   if (viewMode === 'short') {
     return (
-      <main className="sheet-shell">
+      <main className="sheet-shell is-short">
         <div className="sheet-inner">
           <CharacterShortView
             character={character}
