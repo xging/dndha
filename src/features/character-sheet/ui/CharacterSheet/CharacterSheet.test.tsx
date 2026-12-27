@@ -192,13 +192,13 @@ describe('CharacterSheet', () => {
     expect(persisted?.currency.gp).toBe(25)
 
     fireEvent.click(screen.getByRole('button', { name: /Chain Mail, slot 1/i }))
-    fireEvent.click(screen.getByRole('button', { name: 'Equip' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Equip Chain Mail' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
       timeout: 2000,
     })
 
     persisted = await repo.get(hero.id)
-    expect(persisted?.equipment.armorItemInstanceId).toBe(persisted?.inventory[0].id)
+    expect(persisted?.equipment.slots.chest).toBe(persisted?.inventory[0].id)
   })
 
   it('autosaves character detail notes', async () => {

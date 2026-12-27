@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getItem } from '../compendium'
 import type { CustomEquipType, InventoryItemRecord } from './character'
-import { armorSpecFor, shieldBonusFor } from './equipment'
+import { armorSpecFor, shieldBonusFor } from './items'
 
 function customItem(
   customEquipType: CustomEquipType | null,

@@ -419,3 +419,80 @@
 .inv-custom-submit {
   align-self: flex-end;
 }
+
+/* Item rules */
+.inv-check,
+.inv-checklist label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.inv-check input,
+.inv-checklist input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--sheet-accent-strong);
+}
+
+.inv-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.inv-checklist legend {
+  padding: 0;
+  font-size: 0.82rem;
+  color: rgba(244, 241, 234, 0.8);
+}
+
+.inv-image-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.inv-image-row .inv-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.inv-image-row img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.inv-more > summary {
+  min-height: 40px;
+  display: list-item;
+  align-content: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inv-more > * + * {
+  margin-top: 10px;
+}
+
+.inv-more-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(244, 241, 234, 0.65);
+}
+
+.inv-number-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px 8px;
+}

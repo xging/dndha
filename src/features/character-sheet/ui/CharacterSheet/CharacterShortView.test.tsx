@@ -159,9 +159,9 @@ describe('CharacterShortView & RPG Inventory', () => {
       }
       fireEvent.click(screen.getByRole('button', { name: 'Create Item' }))
     }
-    const equip = (name: string, button: string) => {
+    const equip = (name: string) => {
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}, slot`) }))
-      fireEvent.click(screen.getByRole('button', { name: button }))
+      fireEvent.click(screen.getByRole('button', { name: `Equip ${name}` }))
       fireEvent.click(screen.getByRole('button', { name: 'Close item details' }))
     }
 
@@ -171,46 +171,43 @@ describe('CharacterShortView & RPG Inventory', () => {
     add('Star Shield', 'shield', '3')
     add('Lucky Charm', 'accessory')
     add('Old Letter', '')
-    equip('Moonblade', 'Equip Off')
-    equip('Dusk Plate', 'Equip')
-    equip('Star Shield', 'Equip')
-    equip('Lucky Charm', 'Accessory')
+    equip('Moonblade')
+    equip('Dusk Plate')
+    equip('Star Shield')
+    equip('Lucky Charm')
+    // An item without a type still has a place.
+    equip('Old Letter')
 
     // Base 15 + DEX 12 (+1) + shield 3
     expect(screen.getByText('19')).toBeInTheDocument()
     await waitFor(
       async () =>
         expect(await equipment()).toEqual({
-          mainHandItemInstanceId: null,
-          offHandItemInstanceId: await idOf('Moonblade'),
-          armorItemInstanceId: await idOf('Dusk Plate'),
-          shieldItemInstanceId: await idOf('Star Shield'),
-          accessoryItemInstanceIds: [await idOf('Lucky Charm')],
+          slots: {
+            'main-hand': await idOf('Moonblade'),
+            'off-hand': await idOf('Star Shield'),
+            chest: await idOf('Dusk Plate'),
+            'extra-1': await idOf('Lucky Charm'),
+            'extra-2': await idOf('Old Letter'),
+          },
         }),
       { timeout: 2000 },
     )
 
-    // Items without a type offer no equip action.
-    fireEvent.click(screen.getByRole('button', { name: /^Old Letter, slot/ }))
-    expect(screen.queryByRole('button', { name: /^(Equip|Accessory)/ })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Close item details' }))
-
-    // Changing the type frees the old slot instead of leaving a weapon in it.
+    // Changing the type keeps the item equipped; the shield bonus simply stops counting.
     fireEvent.click(screen.getByRole('button', { name: /^Star Shield, slot/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByLabelText('Edit custom item armor class')).toHaveValue(3)
     fireEvent.change(screen.getByLabelText('Edit custom item type'), { target: { value: 'weapon' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
-    expect(screen.getByRole('button', { name: 'Equip Main' })).toBeInTheDocument()
-    await waitFor(async () => expect((await equipment())?.shieldItemInstanceId).toBeNull(), {
-      timeout: 2000,
-    })
+    expect(screen.getByRole('button', { name: 'Unequip' })).toBeInTheDocument()
+    expect(screen.getByText('16')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close item details' }))
 
     // Removing the last piece by quantity also unequips it.
     fireEvent.click(screen.getByRole('button', { name: /^Dusk Plate, slot/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity of Dusk Plate' }))
-    await waitFor(async () => expect((await equipment())?.armorItemInstanceId).toBeNull(), {
+    await waitFor(async () => expect((await equipment())?.slots.chest).toBeUndefined(), {
       timeout: 2000,
     })
   })

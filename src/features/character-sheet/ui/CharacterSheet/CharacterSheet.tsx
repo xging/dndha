@@ -1,32 +1,29 @@
 import { useState } from 'react'
 import {
+  CLASSES,
   getClass,
   getItem,
   getSpecies,
   getSpell,
   getSubclass,
+  SPECIES,
   SPELLS,
   SKILLS,
 } from '../../compendium'
 import { FEATS, getFeat } from '../../compendium/feats'
+import { isAttuned } from '../../domain/attunement'
 import {
   ABILITY_IDS,
   type AbilityId,
   type CharacterRecord,
-  type EquipmentRecord,
 } from '../../domain/character'
 import {
   BASE_CAMPAIGN_PACK,
   BASE_CAMPAIGN_PACK_ID,
   type ResolvedCampaignRules,
 } from '../../domain/campaignRules'
-import {
-  armorSpecFor,
-  customEquipSlot,
-  placeInEquipment,
-  removeFromEquipment,
-  shieldBonusFor,
-} from '../../domain/equipment'
+import { findEquippedSlot, forgetItem } from '../../domain/equipment'
+import { equipmentStats } from '../../domain/equipmentStats'
 import { useCharacterSheet } from '../../hooks/useCharacterSheet'
 import {
   abilityModifier,
@@ -36,7 +33,6 @@ import {
   applyShortRest,
   armorClass,
   averageHitDie,
-  effectiveAbilities,
   hpGainForLevel,
   initiativeBonus,
   proficiencyBonus,
@@ -48,7 +44,13 @@ import {
 } from '../../rules/engine'
 import type { CharacterRepository } from '../../services/characterRepository'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
-import { CharacterShortView } from '../CharacterShortView/CharacterShortView'
+import {
+  CharacterShortView,
+  DEFAULT_FULL_BODY_IMAGE,
+} from '../CharacterShortView/CharacterShortView'
+import { EquipmentDialogs } from '../Equipment/EquipmentDialogs'
+import { EquipmentBar, EquipmentDoll, ExtraSlots } from '../Equipment/EquipmentDoll'
+import { useEquipment } from '../Equipment/useEquipment'
 import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
 import {
   canStackItems,
@@ -96,7 +98,6 @@ export function CharacterSheet({
   const [viewMode, setViewMode] = useState<'short' | 'full'>(initialViewMode)
   const [hpInput, setHpInput] = useState('')
   const [info, setInfo] = useState<InfoPanelContent | null>(null)
-  const [equipmentError, setEquipmentError] = useState<string | null>(null)
   const [inventoryError, setInventoryError] = useState<string | null>(null)
   const [restModal, setRestModal] = useState<'short' | 'long' | null>(null)
   const [hitDiceToSpend, setHitDiceToSpend] = useState(1)
@@ -115,42 +116,44 @@ export function CharacterSheet({
     campaignRules?.classes.find((entry) => entry.id === character.classId) ??
     getClass(character.classId)
   const subclass = character.subclassId ? getSubclass(character.subclassId) : null
-  const abilities = effectiveAbilities(character)
+  const itemStats = equipmentStats(character)
+  const abilities = itemStats.abilities
+  const equipment = useEquipment({
+    character,
+    updateCharacter,
+    classes: campaignRules?.classes ?? CLASSES,
+    species: campaignRules?.species ?? SPECIES,
+  })
   const pb = proficiencyBonus(character.level)
   const maxLevel = campaignRules?.maxLevel ?? 20
   const abilityCap = campaignRules?.abilityCap ?? 20
-
-  const equippedArmorItem = character.equipment.armorItemInstanceId
-    ? character.inventory.find((i) => i.id === character.equipment.armorItemInstanceId)
-    : undefined
-  const armorCatalog = equippedArmorItem?.catalogItemId
-    ? getItem(equippedArmorItem.catalogItemId)
-    : undefined
-  const equippedShieldItem = character.equipment.shieldItemInstanceId
-    ? character.inventory.find((i) => i.id === character.equipment.shieldItemInstanceId)
-    : undefined
 
   const computedAc =
     character.armorClassOverride ??
     armorClass({
       dexScore: abilities.dex,
-      armor: armorSpecFor(equippedArmorItem, armorCatalog),
-      shieldBonus: shieldBonusFor(equippedShieldItem),
+      armor: itemStats.armor,
+      shieldBonus: itemStats.shieldBonus,
+      miscBonus: itemStats.bonuses.ac,
     })
 
   const computedInitiative =
-    character.initiativeBonusOverride ?? initiativeBonus({ dexScore: abilities.dex })
-  const computedSpeed = character.speedOverride ?? species?.speed ?? 30
+    character.initiativeBonusOverride ??
+    initiativeBonus({ dexScore: abilities.dex, miscBonus: itemStats.bonuses.initiative })
+  const computedSpeed =
+    character.speedOverride ?? Math.max(0, (species?.speed ?? 30) + (itemStats.bonuses.speed ?? 0))
   const hitDiceRemaining = Math.max(0, character.level - character.hitDiceUsed)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
   const canCastSpells = cls?.spellcasting !== undefined && cls.spellcasting !== 'none'
   const spellAbility = cls?.spellcastingAbility
   const spellAbilityScore = spellAbility ? abilities[spellAbility] : 10
   const spellSaveDC = canCastSpells
-    ? spellSaveDc({ castingAbilityScore: spellAbilityScore, level: character.level })
+    ? spellSaveDc({ castingAbilityScore: spellAbilityScore, level: character.level }) +
+      (itemStats.bonuses.spellSaveDc ?? 0)
     : null
   const spellAttack = canCastSpells
-    ? spellAttackBonus({ castingAbilityScore: spellAbilityScore, level: character.level })
+    ? spellAttackBonus({ castingAbilityScore: spellAbilityScore, level: character.level }) +
+      (itemStats.bonuses.spellAttack ?? 0)
     : null
   const spellSlots = canCastSpells
     ? spellSlotsForLevel(character.level, cls?.spellcasting ?? 'none')
@@ -318,22 +321,13 @@ export function CharacterSheet({
   }
 
   const editCustomItem = (itemId: string, updates: CustomItemInput) => {
-    updateCharacter((current) => {
-      const slotFor = (type: CustomItemInput['equipType'] | undefined) =>
-        type ? customEquipSlot(type) : null
-      const previous = current.inventory.find((item) => item.id === itemId)
-      // A new type may belong in another slot, so the item cannot stay where it was.
-      const changesSlot = slotFor(previous?.customEquipType) !== slotFor(updates.equipType)
-      return {
-        ...current,
-        equipment: changesSlot
-          ? removeFromEquipment(current.equipment, itemId)
-          : current.equipment,
-        inventory: current.inventory.map((item) =>
-          item.id === itemId ? { ...item, ...customItemRecordFields(updates) } : item,
-        ),
-      }
-    })
+    // The item stays where it is: a new type at most adds a warning.
+    updateCharacter((current) => ({
+      ...current,
+      inventory: current.inventory.map((item) =>
+        item.id === itemId ? { ...item, ...customItemRecordFields(updates) } : item,
+      ),
+    }))
   }
 
   const setFullBodyImage = (dataUrl: string | null) => {
@@ -350,13 +344,9 @@ export function CharacterSheet({
           item.id === itemId ? { ...item, quantity: Math.max(0, item.quantity + delta) } : item,
         )
         .filter((item) => item.quantity > 0)
-      return {
-        ...current,
-        equipment: inventory.some((item) => item.id === itemId)
-          ? current.equipment
-          : removeFromEquipment(current.equipment, itemId),
-        inventory,
-      }
+      return inventory.some((item) => item.id === itemId)
+        ? { ...current, inventory }
+        : { ...forgetItem(current, itemId), inventory }
     })
   }
 
@@ -470,8 +460,7 @@ export function CharacterSheet({
 
   const removeInventoryItem = (itemId: string) => {
     updateCharacter((current) => ({
-      ...current,
-      equipment: removeFromEquipment(current.equipment, itemId),
+      ...forgetItem(current, itemId),
       inventory: current.inventory.filter((item) => item.id !== itemId),
     }))
   }
@@ -486,12 +475,14 @@ export function CharacterSheet({
       const canStack =
         targetItem !== undefined &&
         targetItem.id !== sourceItem.id &&
+        // Merging would silently unequip the item or end its attunement.
+        !findEquippedSlot(current.equipment, sourceItem.id) &&
+        !isAttuned(current, sourceItem.id) &&
         canStackItems(sourceItem, targetItem)
 
       if (canStack && targetItem) {
         return {
           ...current,
-          equipment: removeFromEquipment(current.equipment, sourceItem.id),
           inventory: current.inventory
             .filter((item) => item.id !== sourceItem.id)
             .map((item) =>
@@ -541,9 +532,7 @@ export function CharacterSheet({
       }
       const nextQuantity = inventoryItem.quantity - 1
       return {
-        ...next,
-        equipment:
-          nextQuantity > 0 ? next.equipment : removeFromEquipment(next.equipment, itemId),
+        ...(nextQuantity > 0 ? next : forgetItem(next, itemId)),
         inventory:
           nextQuantity > 0
             ? next.inventory.map((item) =>
@@ -552,123 +541,6 @@ export function CharacterSheet({
             : next.inventory.filter((item) => item.id !== itemId),
       }
     })
-  }
-
-  const equipItem = (itemId: string, requestedSlot?: 'main' | 'off' | 'accessory') => {
-    const inventoryItem = character.inventory.find((item) => item.id === itemId)
-    if (!inventoryItem) return
-    const item = inventoryItem.catalogItemId ? getItem(inventoryItem.catalogItemId) : null
-    if (!item) {
-      const equipType = inventoryItem.customEquipType
-      if (!equipType) {
-        setEquipmentError('Edit this item and choose its type before equipping it.')
-        return
-      }
-      // No proficiency check: the app cannot tell how the table classifies a homebrew item.
-      const slot = customEquipSlot(equipType, requestedSlot === 'off' ? 'off' : 'main')
-      setEquipmentError(null)
-      updateCharacter((current) => ({
-        ...current,
-        equipment: placeInEquipment(current.equipment, itemId, slot),
-      }))
-      return
-    }
-
-    if (item.category === 'Weapons') {
-      const isMartial = item.type.toLowerCase().includes('martial')
-      const hasWeaponProficiency =
-        cls?.weaponProficiencies.some((proficiency) =>
-          isMartial
-            ? proficiency === 'Martial weapons'
-            : proficiency === 'Simple weapons' || item.name === proficiency,
-        ) ?? false
-      if (!hasWeaponProficiency) {
-        setEquipmentError(`${cls?.name ?? 'This character'} does not have proficiency with ${item.name}.`)
-        return
-      }
-      setEquipmentError(null)
-      updateCharacter((current) => ({
-        ...current,
-        equipment:
-          requestedSlot === 'off'
-            ? { ...current.equipment, offHandItemInstanceId: itemId }
-            : { ...current.equipment, mainHandItemInstanceId: itemId },
-      }))
-      return
-    }
-
-    if (item.category === 'Armor') {
-      if (item.type === 'Shield') {
-        const canUseShield =
-          cls?.armorProficiencies.some((proficiency) =>
-            proficiency === 'Shields' || proficiency === 'All armor',
-          ) ?? false
-        if (!canUseShield) {
-          setEquipmentError(`${cls?.name ?? 'This character'} does not have Shield proficiency.`)
-          return
-        }
-        setEquipmentError(null)
-        updateCharacter((current) => ({
-          ...current,
-          equipment: { ...current.equipment, shieldItemInstanceId: itemId },
-        }))
-        return
-      }
-
-      const armorType = item.type.toLowerCase()
-      const hasArmorProficiency =
-        cls?.armorProficiencies.some((proficiency) => {
-          const normalized = proficiency.toLowerCase()
-          return (
-            normalized === 'all armor' ||
-            (armorType.includes('light') && normalized.includes('light armor')) ||
-            (armorType.includes('medium') && normalized.includes('medium armor')) ||
-            (armorType.includes('heavy') && normalized.includes('heavy armor'))
-          )
-        }) ?? false
-      if (!hasArmorProficiency) {
-        setEquipmentError(`${cls?.name ?? 'This character'} does not have proficiency with ${item.type}.`)
-        return
-      }
-      setEquipmentError(null)
-      updateCharacter((current) => ({
-        ...current,
-        equipment: { ...current.equipment, armorItemInstanceId: itemId },
-      }))
-      return
-    }
-
-    if (requestedSlot === 'accessory') {
-      setEquipmentError(null)
-      updateCharacter((current) => ({
-        ...current,
-        equipment: {
-          ...current.equipment,
-          accessoryItemInstanceIds: current.equipment.accessoryItemInstanceIds.includes(itemId)
-            ? current.equipment.accessoryItemInstanceIds
-            : [...current.equipment.accessoryItemInstanceIds, itemId],
-        },
-      }))
-      return
-    }
-
-    setEquipmentError('This item is not compatible with an equipment slot.')
-  }
-
-  const unequipItem = (slot: keyof EquipmentRecord | 'accessory', itemId?: string) => {
-    setEquipmentError(null)
-    updateCharacter((current) => ({
-      ...current,
-      equipment:
-        slot === 'accessory'
-          ? {
-              ...current.equipment,
-              accessoryItemInstanceIds: itemId
-                ? current.equipment.accessoryItemInstanceIds.filter((id) => id !== itemId)
-                : [],
-            }
-          : { ...current.equipment, [slot]: null },
-    }))
   }
 
   const openAbilityInfo = (ability: AbilityId) => {
@@ -680,6 +552,9 @@ export function CharacterSheet({
       description: ABILITY_DESCRIPTIONS[ability],
       details: [
         { label: 'Base score', value: String(character.abilities[ability]) },
+        ...(itemStats.bonuses[ability] && character.abilityOverrides[ability] === undefined
+          ? [{ label: 'Item bonus', value: formatSigned(itemStats.bonuses[ability]) }]
+          : []),
         { label: 'Modifier', value: formatSigned(abilityModifier(score)) },
         {
           label: 'Linked skills',
@@ -707,7 +582,7 @@ export function CharacterSheet({
             saveStatus={saveStatus}
             saveError={saveError}
             inventoryError={inventoryError}
-            equipmentError={equipmentError}
+            equipment={equipment}
             onBack={onBack}
             onSwitchToFullView={() => setViewMode('full')}
             onRetrySave={retrySave}
@@ -726,11 +601,10 @@ export function CharacterSheet({
             onAdjustCapacity={adjustCapacity}
             onSetCurrency={setCurrency}
             onConsumeItem={consumeInventoryItem}
-            onEquipItem={equipItem}
-            onUnequipItem={unequipItem}
             onRemoveItem={removeInventoryItem}
           />
         </div>
+        <EquipmentDialogs equipment={equipment} />
         <InfoPanel content={info} onClose={() => setInfo(null)} />
       </main>
     )
@@ -1045,6 +919,7 @@ export function CharacterSheet({
                   score: abilities[ability],
                   proficient,
                   level: character.level,
+                  miscBonus: itemStats.bonuses.savingThrows,
                 })
                 return (
                   <li key={ability}>
@@ -1059,6 +934,9 @@ export function CharacterSheet({
                           details: [
                             { label: 'Ability modifier', value: formatSigned(abilityModifier(abilities[ability])) },
                             { label: 'Proficiency bonus', value: proficient ? formatSigned(pb) : '+0' },
+                            ...(itemStats.bonuses.savingThrows
+                              ? [{ label: 'Item bonus', value: formatSigned(itemStats.bonuses.savingThrows) }]
+                              : []),
                             { label: 'Total bonus', value: formatSigned(bonus) },
                           ],
                         })
@@ -1280,10 +1158,24 @@ export function CharacterSheet({
         {activeTab === 'gear' && (
           <section aria-label="Inventory and equipment">
           <h2 className="sheet-section-title">Inventory &amp; Equipment</h2>
+          <EquipmentBar equipment={equipment} />
+          <div className="equip-layout">
+            <EquipmentDoll
+              equipment={equipment}
+              figure={
+                <img
+                  src={character.fullBodyImageDataUrl || DEFAULT_FULL_BODY_IMAGE}
+                  alt=""
+                  className="equip-figure"
+                />
+              }
+            />
+            <ExtraSlots equipment={equipment} />
+          </div>
           <InventoryGrid
             character={character}
             inventoryError={inventoryError}
-            equipmentError={equipmentError}
+            equipment={equipment}
             onAddCatalogItem={addCatalogItem}
             onAddCustomItem={addCustomItem}
             onEditCustomItem={editCustomItem}
@@ -1292,49 +1184,9 @@ export function CharacterSheet({
             onAdjustCapacity={adjustCapacity}
             onSetCurrency={setCurrency}
             onConsumeItem={consumeInventoryItem}
-            onEquipItem={equipItem}
-            onUnequipItem={unequipItem}
             onRemoveItem={removeInventoryItem}
           />
 
-          <div className="sheet-equipment-grid">
-            {(
-              [
-                ['Main Hand', 'mainHandItemInstanceId'],
-                ['Off Hand', 'offHandItemInstanceId'],
-                ['Armor', 'armorItemInstanceId'],
-                ['Shield', 'shieldItemInstanceId'],
-              ] as const
-            ).map(([label, slot]) => {
-              const itemId = character.equipment[slot]
-              const item = itemId ? character.inventory.find((inventoryItem) => inventoryItem.id === itemId) : null
-              const catalogItem = item?.catalogItemId ? getItem(item.catalogItemId) : null
-              const name = item?.customName ?? catalogItem?.name
-              return (
-                <div className="sheet-equipment-slot" key={slot}>
-                  <span>{label}</span>
-                  <strong>{name ?? 'Empty'}</strong>
-                  {itemId && (
-                    <button type="button" className="sheet-chip-btn" onClick={() => unequipItem(slot)}>
-                      Unequip
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-            <div className="sheet-equipment-slot">
-              <span>Accessories</span>
-              <strong>
-                {character.equipment.accessoryItemInstanceIds
-                  .map((itemId) => {
-                    const item = character.inventory.find((inventoryItem) => inventoryItem.id === itemId)
-                    return item?.customName ?? (item?.catalogItemId ? getItem(item.catalogItemId)?.name : null)
-                  })
-                  .filter(Boolean)
-                  .join(', ') || 'Empty'}
-              </strong>
-            </div>
-          </div>
           </section>
         )}
 
@@ -1461,7 +1313,7 @@ export function CharacterSheet({
               <li>
                 HP gain: {hpGainForLevel({
                   hitDie: cls?.hitDie ?? 8,
-                  conScore: character.abilityOverrides.con ?? abilities.con,
+                  conScore: character.abilityOverrides.con ?? character.abilities.con,
                 })}
               </li>
               <li>Proficiency Bonus: {formatSigned(proficiencyBonus(character.level + 1))}</li>
@@ -1655,6 +1507,7 @@ export function CharacterSheet({
         </div>
       )}
 
+      <EquipmentDialogs equipment={equipment} />
       <InfoPanel content={info} onClose={() => setInfo(null)} />
     </main>
   )
