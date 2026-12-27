@@ -103,4 +103,55 @@ describe('CampaignRulesPanel', () => {
     expect(manual).toHaveFocus()
     expect(manual.selectionEnd - manual.selectionStart).toBe(manual.value.length)
   })
+
+  it('creates a pack in the editor, deriving its id from the name', async () => {
+    const props = renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Create pack' }))
+
+    fireEvent.change(screen.getByLabelText('Pack name'), { target: { value: 'Test Table' } })
+    expect(screen.getByLabelText('Pack id')).toHaveValue('test-table')
+    fireEvent.change(screen.getByLabelText('Starting level'), { target: { value: '3' } })
+    expect(screen.getByText('Starting level: 3 (base 1)')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save pack' }))
+    expect(props.onImport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'test-table',
+        name: 'Test Table',
+        creation: expect.objectContaining({ startingLevel: 3 }),
+      }),
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved “Test Table”')
+  })
+
+  it('saves an edited preset under a copy id instead of shadowing it', () => {
+    const props = renderPanel({ activePackId: 'heroic-start' })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit active pack…' }))
+    expect(screen.getByLabelText('Pack id')).toHaveValue('heroic-start-copy')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save pack' }))
+    expect(props.onImport).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'heroic-start-copy', name: 'Heroic Start' }),
+    )
+  })
+
+  it('copies the AI prompt and falls back to a selected field', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderPanel()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy AI prompt' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    const prompt = writeText.mock.calls[0]?.[0] ?? ''
+    expect(prompt).toContain('Reply with only the JSON pack')
+    expect(prompt).toContain('dragonborn')
+    expect(await screen.findByRole('status')).toHaveTextContent('AI prompt copied')
+
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy AI prompt' }))
+    const fallback = screen.getByLabelText<HTMLTextAreaElement>('AI prompt to copy')
+    expect(fallback.value).toContain('Reply with only the JSON pack')
+    expect(fallback).toHaveFocus()
+    expect(await screen.findByRole('status')).toHaveTextContent('Copy failed')
+  })
 })
