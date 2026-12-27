@@ -23,6 +23,13 @@ The system SHALL render the character's full-body image in the center (with sepa
 - **WHEN** пользователь нажимает на слот экипировки или характеристику
 - **THEN** открывается панель с описанием и доступными действиями без перехода на другую страницу
 
+### Requirement: One-screen Mobile Layout
+The system SHALL fit Short View into the dynamic viewport height in portrait orientation without page scrolling, keeping the top combat strip and the bottom tabs always visible, and SHALL allow scrolling only inside the tab content area when that content exceeds the available space. The Character tab MUST NOT require scrolling on portrait viewports of 360x640 and larger.
+
+#### Scenario: Character tab on a small phone
+- **WHEN** пользователь открывает вкладку Character на экране 360x640 в портретной ориентации
+- **THEN** HP, AC, Initiative, Speed, персонаж, слоты экипировки, шесть характеристик и вкладки видны одновременно без прокрутки
+
 ### Requirement: Short View Spells and Skills Tabs
 The system SHALL render Spells (icons, names, levels, known/prepared state, Spell Slots, Spell Save DC, Spell Attack Bonus, resource usage, and an Empty State for non-casters) and Skills (active/passive features with remaining uses and D&D skills with final modifiers) with detail panels on click.
 
