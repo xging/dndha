@@ -5,7 +5,7 @@ export const ABILITY_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type AbilityId = (typeof ABILITY_IDS)[number]
 export type AbilityScores = Record<AbilityId, number>
 
-export type RulesetId = 'dnd-5e-2024'
+export type RulesetId = 'dnd-5e-2024' | 'free'
 
 export type Currency = {
   cp: number
@@ -38,6 +38,37 @@ export type CharacterFeatureRecord = {
 export type CharacterSpellRecord = {
   spellId: string
   prepared: boolean
+  custom?: { name: string; description: string; level: number | null }
+}
+
+export type FreeResource = {
+  id: string
+  name: string
+  current: number
+  max: number
+}
+
+export type FreeCharacterData = {
+  customProfile: Partial<Record<'speciesId' | 'classId' | 'backgroundId', string>>
+  profileLabels?: Partial<Record<'speciesId' | 'classId' | 'backgroundId', string>>
+  abilityModifiers: Partial<AbilityScores>
+  savingThrows: Partial<AbilityScores>
+  skillBonuses: Partial<Record<string, number>>
+  spellAttack: number | null
+  spellSaveDc: number | null
+  resources: FreeResource[]
+}
+
+export function createFreeCharacterData(): FreeCharacterData {
+  return {
+    customProfile: {},
+    abilityModifiers: {},
+    savingThrows: {},
+    skillBonuses: {},
+    spellAttack: null,
+    spellSaveDc: null,
+    resources: [],
+  }
 }
 
 export type CustomEquipType =
@@ -120,6 +151,7 @@ export type CharacterRecord = {
   id: string
   schemaVersion: 1
   ruleset: RulesetId
+  free?: FreeCharacterData
   createdAt: number
   updatedAt: number
   name: string
@@ -162,6 +194,7 @@ export type CharacterRecord = {
 
 export type CreateCharacterInput = {
   id?: string
+  ruleset?: RulesetId
   name: string
   speciesId: string
   classId: string
@@ -205,7 +238,8 @@ export function createCharacterRecord(input: CreateCharacterInput): CharacterRec
   return {
     id: input.id ?? createId(),
     schemaVersion: 1,
-    ruleset: 'dnd-5e-2024',
+    ruleset: input.ruleset ?? 'dnd-5e-2024',
+    ...(input.ruleset === 'free' ? { free: createFreeCharacterData() } : {}),
     createdAt: now,
     updatedAt: now,
     name: input.name,

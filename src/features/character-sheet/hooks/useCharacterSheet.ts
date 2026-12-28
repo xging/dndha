@@ -16,6 +16,8 @@ export function useCharacterSheet(
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const latestRecordRef = useRef<CharacterRecord>(initialCharacter)
+  const persistedRecordRef = useRef<CharacterRecord>(initialCharacter)
+  const inFlightRef = useRef<Promise<boolean> | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const onSavedRef = useRef(onSaved)
 
@@ -23,23 +25,36 @@ export function useCharacterSheet(
     onSavedRef.current = onSaved
   }, [onSaved])
 
-  const persistNow = useCallback(
-    async (record: CharacterRecord) => {
-      setSaveStatus('saving')
-      setSaveError(null)
+  const flushSave = useCallback((): Promise<boolean> => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    if (inFlightRef.current) return inFlightRef.current
+    if (latestRecordRef.current === persistedRecordRef.current) return Promise.resolve(true)
+
+    setSaveStatus('saving')
+    setSaveError(null)
+    const savePending = async () => {
       try {
-        const saved = await repository.save(record)
-        if (latestRecordRef.current.id === saved.id) {
-          setSaveStatus('saved')
+        while (latestRecordRef.current !== persistedRecordRef.current) {
+          const record = latestRecordRef.current
+          const saved = await repository.save(record)
+          persistedRecordRef.current = record
           onSavedRef.current?.(saved)
         }
+        setSaveStatus('saved')
+        return true
       } catch (error) {
         setSaveStatus('error')
         setSaveError(error instanceof Error ? error.message : 'Failed to save changes.')
+        return false
       }
-    },
-    [repository],
-  )
+    }
+    const pending = savePending().finally(() => { inFlightRef.current = null })
+    inFlightRef.current = pending
+    return pending
+  }, [repository])
 
   useEffect(() => {
     return () => {
@@ -49,29 +64,22 @@ export function useCharacterSheet(
 
   const updateCharacter = useCallback(
     (updater: (current: CharacterRecord) => CharacterRecord) => {
-      setCharacter((current) => {
-        const next = updater(current)
-        latestRecordRef.current = next
-        setSaveStatus('saving')
-        setSaveError(null)
-        if (timerRef.current !== null) clearTimeout(timerRef.current)
-        timerRef.current = setTimeout(() => {
-          timerRef.current = null
-          void persistNow(latestRecordRef.current)
-        }, AUTOSAVE_DEBOUNCE_MS)
-        return next
-      })
+      const current = latestRecordRef.current
+      const next = updater(current)
+      if (current === next) return
+      latestRecordRef.current = next
+      setCharacter(next)
+      setSaveStatus('saving')
+      setSaveError(null)
+      if (timerRef.current !== null) clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => { void flushSave() }, AUTOSAVE_DEBOUNCE_MS)
     },
-    [persistNow],
+    [flushSave],
   )
 
   const retrySave = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
-    }
-    void persistNow(latestRecordRef.current)
-  }, [persistNow])
+    void flushSave()
+  }, [flushSave])
 
   return {
     character,
@@ -79,5 +87,7 @@ export function useCharacterSheet(
     saveError,
     updateCharacter,
     retrySave,
+    flushSave,
+    getLatestCharacter: () => latestRecordRef.current,
   }
 }

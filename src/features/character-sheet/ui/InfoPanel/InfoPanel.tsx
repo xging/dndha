@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import './InfoPanel.css'
 
 export type InfoPanelContent = {
@@ -11,9 +11,10 @@ export type InfoPanelContent = {
 export type InfoPanelProps = {
   content: InfoPanelContent | null
   onClose: () => void
+  children?: ReactNode
 }
 
-export function InfoPanel({ content, onClose }: InfoPanelProps) {
+export function InfoPanel({ content, onClose, children }: InfoPanelProps) {
   useEffect(() => {
     if (!content) return
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -52,18 +53,19 @@ export function InfoPanel({ content, onClose }: InfoPanelProps) {
           </button>
         </header>
 
-        <p className="info-panel-description">{content.description}</p>
+        {content.description && <p className="info-panel-description">{content.description}</p>}
 
         {content.details && content.details.length > 0 && (
           <dl className="info-panel-details">
-            {content.details.map((item) => (
-              <div key={item.label} className="info-panel-detail-row">
+            {content.details.map((item, index) => (
+              <div key={`${item.label}-${index}`} className="info-panel-detail-row">
                 <dt>{item.label}</dt>
                 <dd>{item.value}</dd>
               </div>
             ))}
           </dl>
         )}
+        {children}
       </aside>
     </div>
   )

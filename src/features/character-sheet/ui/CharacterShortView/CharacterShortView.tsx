@@ -2,15 +2,19 @@ import { useRef, useState } from 'react'
 import {
   getClass,
   getSpecies,
-  getSpell,
   getSubclass,
   SKILLS,
 } from '../../compendium'
+import { groupCharacterSpells } from '../../compendium/spells'
 import {
   ABILITY_IDS,
+  createFreeCharacterData,
   type AbilityId,
   type CharacterRecord,
+  type ItemBonuses,
 } from '../../domain/character'
+import { equipmentBonusSources, freeStatBonuses } from '../../domain/equipmentStats'
+import { freeProfileLabel } from '../../domain/freeCharacter'
 import {
   abilityModifier,
   skillBonus,
@@ -31,15 +35,15 @@ type ShortTab = 'character' | 'spells' | 'skills' | 'inventory'
 
 export type CharacterShortViewProps = {
   character: CharacterRecord
-  abilities: Record<AbilityId, number>
-  computedAc: number
-  computedInitiative: number
-  computedSpeed: number
-  canCastSpells: boolean
-  spellSaveDC: number | null
-  spellAttack: number | null
-  spellAbility: AbilityId | undefined
-  spellSlots: number[]
+  abilities?: Record<AbilityId, number>
+  computedAc?: number
+  computedInitiative?: number
+  computedSpeed?: number
+  canCastSpells?: boolean
+  spellSaveDC?: number | null
+  spellAttack?: number | null
+  spellAbility?: AbilityId
+  spellSlots?: number[]
   saveStatus: 'idle' | 'saving' | 'saved' | 'error'
   saveError: string | null
   inventoryError: string | null
@@ -48,11 +52,13 @@ export type CharacterShortViewProps = {
   onSwitchToFullView: () => void
   onRetrySave: () => void
   onAdjustHp: (delta: number) => void
-  onOpenAbilityInfo: (ability: AbilityId) => void
+  onOpenAbilityInfo?: (ability: AbilityId) => void
   onOpenInfo: (info: InfoPanelContent) => void
+  onOpenFreeRoll?: (info: InfoPanelContent, bonus: number) => void
+  onAdjustFreeResource?: (resourceId: string, delta: number) => void
   onAdjustFeatureUses: (featureId: string, delta: number) => void
-  onToggleSpellPrepared: (spellId: string) => void
-  onAdjustSpellSlot: (levelIndex: number, delta: number) => void
+  onToggleSpellPrepared?: (spellId: string) => void
+  onAdjustSpellSlot?: (levelIndex: number, delta: number) => void
   onSetFullBodyImage: (dataUrl: string | null) => void
   onAddCatalogItem: (catalogItemId: string) => void
   onAddCustomItem: (input: CustomItemInput) => void
@@ -67,7 +73,7 @@ export type CharacterShortViewProps = {
 
 export function CharacterShortView({
   character,
-  abilities,
+  abilities = character.abilities,
   computedAc,
   computedInitiative,
   computedSpeed,
@@ -75,7 +81,7 @@ export function CharacterShortView({
   spellSaveDC,
   spellAttack,
   spellAbility,
-  spellSlots,
+  spellSlots = [],
   saveStatus,
   saveError,
   inventoryError,
@@ -86,6 +92,8 @@ export function CharacterShortView({
   onAdjustHp,
   onOpenAbilityInfo,
   onOpenInfo,
+  onOpenFreeRoll,
+  onAdjustFreeResource,
   onAdjustFeatureUses,
   onToggleSpellPrepared,
   onAdjustSpellSlot,
@@ -107,6 +115,36 @@ export function CharacterShortView({
   const species = getSpecies(character.speciesId)
   const cls = getClass(character.classId)
   const subclass = character.subclassId ? getSubclass(character.subclassId) : null
+  const characterArt = character.fullBodyImageDataUrl || character.portraitDataUrl
+  const characterArtLabel = character.fullBodyImageDataUrl
+    ? `${character.name} full-body portrait`
+    : character.portraitDataUrl ? `${character.name} portrait` : 'Default character silhouette'
+  const free = character.ruleset === 'free' ? character.free ?? createFreeCharacterData() : null
+  const sources = free ? equipmentBonusSources(character) : []
+  const freeMetric = (base: number | null, key: keyof ItemBonuses, signed = false) => {
+    const items = freeStatBonuses(sources, key)
+    const total = (base ?? 0) + items.reduce((sum, item) => sum + item.value, 0)
+    const details = [
+      { label: 'Base', value: base === null ? '—' : String(base) },
+      ...items.map(({ name, value }) => ({ label: name, value: formatSigned(value) })),
+    ]
+    return {
+      total, details, items,
+      display: base === null && items.length === 0 ? '—' : signed ? formatSigned(total) : String(total),
+    }
+  }
+  const renderFreeMetric = (label: string, base: number | null, key: keyof ItemBonuses, roll = false) => {
+    const stat = freeMetric(base, key, roll)
+    return (
+      <button type="button" className="short-stat-button" aria-label={`${label}: ${stat.display}`}
+        onClick={() => {
+          const info = { title: label, subtitle: stat.display, description: '', details: stat.details }
+          if (roll) onOpenFreeRoll?.(info, stat.total)
+          else onOpenInfo(info)
+        }}>{stat.display}</button>
+    )
+  }
+  const spellGroups = groupCharacterSpells(character.spells)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
   const hpTone = hpShare > 0.5 ? '' : hpShare > 0.25 ? ' is-hurt' : ' is-critical'
@@ -159,9 +197,13 @@ export function CharacterShortView({
           <div className="short-identity-meta">
             <h1 className="short-name">{character.name}</h1>
             <p className="short-sub">
-              Level {character.level} {species?.name ?? character.speciesId}{' '}
-              {cls?.name ?? character.classId}
-              {subclass ? `, ${subclass.name}` : ''}
+              {free ? [
+                `Level ${character.level}`, freeProfileLabel(character, 'speciesId'), freeProfileLabel(character, 'classId'),
+              ].filter(Boolean).join(' ') + ' · Free' : <>
+                Level {character.level} {species?.name ?? character.speciesId}{' '}
+                {cls?.name ?? character.classId}
+                {subclass ? `, ${subclass.name}` : ''}
+              </>}
             </p>
           </div>
           {(saveStatus === 'saving' || saveStatus === 'saved') && (
@@ -208,15 +250,15 @@ export function CharacterShortView({
         <dl className="short-stats">
           <div>
             <dt>AC</dt>
-            <dd>{computedAc}</dd>
+            <dd>{free ? renderFreeMetric('Armor Class', character.armorClassOverride, 'ac') : computedAc}</dd>
           </div>
           <div>
             <dt>Initiative</dt>
-            <dd>{formatSigned(computedInitiative)}</dd>
+            <dd>{free ? renderFreeMetric('Initiative', character.initiativeBonusOverride, 'initiative', true) : formatSigned(computedInitiative ?? 0)}</dd>
           </div>
           <div>
             <dt>Speed</dt>
-            <dd>{computedSpeed} ft</dd>
+            <dd>{free ? renderFreeMetric('Speed', character.speedOverride, 'speed') : `${computedSpeed} ft`}</dd>
           </div>
         </dl>
       </header>
@@ -229,12 +271,8 @@ export function CharacterShortView({
             equipment={equipment}
             figure={
               <img
-                src={character.fullBodyImageDataUrl || DEFAULT_FULL_BODY_IMAGE}
-                alt={
-                  character.fullBodyImageDataUrl
-                    ? `${character.name} full-body portrait`
-                    : 'Default character silhouette'
-                }
+                src={characterArt || DEFAULT_FULL_BODY_IMAGE}
+                alt={characterArtLabel}
                 className="equip-figure"
               />
             }
@@ -284,16 +322,33 @@ export function CharacterShortView({
 
           <div className="short-abilities-strip" aria-label="Ability scores">
             {ABILITY_IDS.map((ability) => {
-              const score = abilities[ability]
-              const mod = abilityModifier(score)
+              const adjusted = free ? freeMetric(character.abilities[ability], ability) : null
+              const score = adjusted?.total ?? abilities[ability]
+              const mod = free ? free.abilityModifiers[ability] : abilityModifier(score)
+              const showAbility = () => {
+                if (!adjusted) {
+                  onOpenAbilityInfo?.(ability)
+                  return
+                }
+                onOpenFreeRoll?.({
+                  title: ABILITY_LABELS[ability],
+                  subtitle: `Score ${score}`,
+                  description: '',
+                  details: [
+                    ...adjusted.details,
+                    { label: 'Check modifier', value: mod === undefined ? '—' : formatSigned(mod) },
+                  ],
+                }, mod ?? 0)
+              }
               return (
                 <button
                   key={ability}
                   type="button"
                   className="short-ability-pill"
-                  onClick={() => onOpenAbilityInfo(ability)}
+                  onClick={showAbility}
+                  title={adjusted?.items.map(({ name, value }) => `${formatSigned(value)} ${name}`).join(', ') || undefined}
                 >
-                  <strong className="short-ability-mod">{formatSigned(mod)}</strong>
+                  <strong className="short-ability-mod">{mod === undefined ? '—' : formatSigned(mod)}</strong>
                   <span className="short-ability-code">
                     {ability.toUpperCase()} <span className="short-ability-score">{score}</span>
                   </span>
@@ -306,7 +361,7 @@ export function CharacterShortView({
 
       {activeTab === 'spells' && (
         <section className="short-panel" aria-label="Spells">
-          {!canCastSpells ? (
+          {!free && !canCastSpells ? (
             <div className="short-empty-state">
               <p>This character does not have spellcasting.</p>
             </div>
@@ -315,11 +370,11 @@ export function CharacterShortView({
               <dl className="short-stats">
                 <div>
                   <dt>Save DC</dt>
-                  <dd>{spellSaveDC}</dd>
+                  <dd>{free ? renderFreeMetric('Spell Save DC', free.spellSaveDc, 'spellSaveDc') : spellSaveDC}</dd>
                 </div>
                 <div>
                   <dt>Attack</dt>
-                  <dd>{formatSigned(spellAttack ?? 0)}</dd>
+                  <dd>{free ? renderFreeMetric('Spell Attack Bonus', free.spellAttack, 'spellAttack', true) : formatSigned(spellAttack ?? 0)}</dd>
                 </div>
                 {spellAbility && (
                   <div>
@@ -342,7 +397,7 @@ export function CharacterShortView({
                           className="short-slot-use"
                           aria-label={`Use ${levelIndex + 1}-level spell slot, ${remaining} of ${maxSlots} left`}
                           disabled={remaining <= 0}
-                          onClick={() => onAdjustSpellSlot(levelIndex, 1)}
+                          onClick={() => onAdjustSpellSlot?.(levelIndex, 1)}
                         >
                           <span>Lvl {levelIndex + 1}</span>
                           <span className="short-pips" aria-hidden="true">
@@ -356,7 +411,7 @@ export function CharacterShortView({
                           className="short-slot-restore"
                           aria-label={`Restore ${levelIndex + 1}-level spell slot`}
                           disabled={spent <= 0}
-                          onClick={() => onAdjustSpellSlot(levelIndex, -1)}
+                          onClick={() => onAdjustSpellSlot?.(levelIndex, -1)}
                         >
                           +
                         </button>
@@ -366,55 +421,49 @@ export function CharacterShortView({
                 </div>
               )}
 
-              {character.spells.length === 0 ? (
+              {spellGroups.length === 0 ? (
                 <div className="short-empty-state">
                   <p>No spells learned yet. Add spells in Full View.</p>
                 </div>
               ) : (
-                [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => {
-                  const spells = character.spells
-                    .map((known) => ({ known, spell: getSpell(known.spellId) }))
-                    .filter(({ spell }) => spell?.level === level)
-                  if (spells.length === 0) return null
+                spellGroups.map(({ level, spells }) => {
+                  const levelLabel = level === null ? 'Unleveled' : level === 0 ? 'Cantrips' : `Level ${level}`
                   return (
-                    <div className="short-spell-group" key={level}>
-                      <h3>{level === 0 ? 'Cantrips' : `Level ${level}`}</h3>
+                    <div className="short-spell-group" key={level ?? 'unleveled'}>
+                      <h3>{levelLabel}</h3>
                       <ul className="sheet-feature-list">
-                        {spells.map(({ known, spell }) =>
-                          spell ? (
-                            <li className="sheet-spell-item" key={spell.id}>
+                        {spells.map(({ known, spell, catalog }) => (
+                            <li className="sheet-spell-item" key={known.spellId}>
                               <button
                                 type="button"
                                 className="sheet-feature-main"
                                 onClick={() =>
                                   onOpenInfo({
                                     title: spell.name,
-                                    subtitle: `${spell.school} · ${
-                                      level === 0 ? 'Cantrip' : `Level ${level}`
-                                    }`,
+                                    subtitle: [catalog?.school, level === 0 ? 'Cantrip' : levelLabel].filter(Boolean).join(' · '),
                                     description: spell.description,
-                                    details: [
-                                      { label: 'Casting time', value: spell.castingTime },
-                                      { label: 'Range', value: spell.range },
-                                      { label: 'Components', value: spell.components },
-                                      { label: 'Duration', value: spell.duration },
-                                    ],
+                                    details: catalog ? [
+                                      { label: 'Casting time', value: catalog.castingTime },
+                                      { label: 'Range', value: catalog.range },
+                                      { label: 'Components', value: catalog.components },
+                                      { label: 'Duration', value: catalog.duration },
+                                    ] : undefined,
                                   })
                                 }
                               >
                                 <span className="sheet-feature-name">{spell.name}</span>
                                 <span className="sheet-feature-source">
-                                  {known.prepared ? 'Prepared' : 'Known'}
-                                  {spell.concentration ? ', concentration' : ''}
+                                  {known.custom ? 'Custom' : known.prepared ? 'Prepared' : 'Known'}
+                                  {catalog?.concentration ? ', concentration' : ''}
                                 </span>
                               </button>
-                              {level > 0 && (
+                              {!free && level !== null && level > 0 && (
                                 <button
                                   type="button"
                                   className="short-prepare"
                                   aria-label={`${known.prepared ? 'Unprepare' : 'Prepare'} ${spell.name}`}
                                   aria-pressed={known.prepared}
-                                  onClick={() => onToggleSpellPrepared(spell.id)}
+                                  onClick={() => onToggleSpellPrepared?.(known.spellId)}
                                 >
                                   <svg viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M6 12.5l4 4 8-9" />
@@ -422,8 +471,7 @@ export function CharacterShortView({
                                 </button>
                               )}
                             </li>
-                          ) : null,
-                        )}
+                        ))}
                       </ul>
                     </div>
                   )
@@ -442,7 +490,8 @@ export function CharacterShortView({
               {SKILLS.map((skill) => {
                 const record = character.skills.find((s) => s.skillId === skill.id)
                 const proficiency = record?.proficiency ?? 'none'
-                const bonus = skillBonus({
+                const manual = free?.skillBonuses[skill.id]
+                const bonus = free ? manual ?? 0 : skillBonus({
                   score: abilities[skill.ability],
                   proficiency,
                   level: character.level,
@@ -453,7 +502,15 @@ export function CharacterShortView({
                     <button
                       type="button"
                       className="sheet-list-row"
-                      onClick={() =>
+                      onClick={() => {
+                        if (free) {
+                          onOpenFreeRoll?.({
+                            title: skill.name,
+                            description: '',
+                            details: [{ label: 'Bonus', value: manual === undefined ? '—' : formatSigned(manual) }],
+                          }, bonus)
+                          return
+                        }
                         onOpenInfo({
                           title: skill.name,
                           subtitle: `${ABILITY_LABELS[skill.ability]} skill`,
@@ -467,7 +524,7 @@ export function CharacterShortView({
                             { label: 'Total bonus', value: formatSigned(bonus) },
                           ],
                         })
-                      }
+                      }}
                     >
                       <span
                         className={`sheet-prof-dot${
@@ -482,13 +539,35 @@ export function CharacterShortView({
                       <span className="sheet-list-label">
                         {skill.name}
                       </span>
-                      <strong className="sheet-list-bonus">{formatSigned(bonus)}</strong>
+                      <strong className="sheet-list-bonus">{free && manual === undefined ? '—' : formatSigned(bonus)}</strong>
                     </button>
                   </li>
                 )
               })}
             </ul>
           </div>
+
+          {free && (
+            <div className="short-section-block">
+              <h2 className="sheet-section-title">Saving Throws</h2>
+              <ul className="sheet-list">
+                {ABILITY_IDS.map((ability) => {
+                  const label = `${ABILITY_LABELS[ability]} Saving Throw`
+                  const stat = freeMetric(free.savingThrows[ability] ?? null, 'savingThrows', true)
+                  return (
+                    <li key={ability}>
+                      <button type="button" className="sheet-list-row" onClick={() =>
+                        onOpenFreeRoll?.({ title: label, description: '', details: stat.details }, stat.total)
+                      }>
+                        <span className="sheet-list-label">{ABILITY_LABELS[ability]}</span>
+                        <strong className="sheet-list-bonus">{stat.display}</strong>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
 
           <div className="short-section-block">
             <h2 className="sheet-section-title">Features &amp; Abilities</h2>
@@ -553,6 +632,26 @@ export function CharacterShortView({
               </ul>
             )}
           </div>
+
+          {free && free.resources.length > 0 && (
+            <div className="short-section-block">
+              <h2 className="sheet-section-title">Resources</h2>
+              <ul className="sheet-feature-list">
+                {free.resources.map((resource) => (
+                  <li key={resource.id} className="sheet-feature-item has-uses">
+                    <span className="sheet-feature-name">{resource.name}</span>
+                    <div className="sheet-feature-uses">
+                      <button type="button" className="sheet-chip-btn" disabled={resource.current === 0}
+                        aria-label={`Decrease ${resource.name}`} onClick={() => onAdjustFreeResource?.(resource.id, -1)}>−</button>
+                      <span>{resource.current}/{resource.max}</span>
+                      <button type="button" className="sheet-chip-btn" disabled={resource.current === resource.max}
+                        aria-label={`Increase ${resource.name}`} onClick={() => onAdjustFreeResource?.(resource.id, 1)}>+</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

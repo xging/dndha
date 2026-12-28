@@ -76,6 +76,20 @@ describe('CharacterShortView & RPG Inventory', () => {
     expect(screen.getByText('Athletics')).toBeInTheDocument()
   })
 
+  it('prefers separate character art and shows the creator portrait again when that art is removed', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const portrait = 'data:image/webp;base64,AAAA'
+    const figure = 'data:image/webp;base64,BBBB'
+    const hero = await repo.save({ ...makeFighter(), portraitDataUrl: portrait, fullBodyImageDataUrl: figure })
+    render(
+      <CharacterSheet character={hero} repository={repo} initialViewMode="short" onBack={vi.fn()} onEdit={vi.fn()} />,
+    )
+
+    expect(screen.getByRole('img', { name: 'Bram full-body portrait' })).toHaveAttribute('src', figure)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove character art' }))
+    expect(screen.getByRole('img', { name: 'Bram portrait' })).toHaveAttribute('src', portrait)
+  })
+
   it('adds custom & catalog items, moves slots, and merges identical stacks', async () => {
     const repo = new InMemoryCharacterRepository()
     const hero = await repo.save(makeFighter())

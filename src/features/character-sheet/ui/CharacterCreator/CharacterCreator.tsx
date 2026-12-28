@@ -35,6 +35,7 @@ import {
   type CreatorStepId,
 } from './creatorModel'
 import { PORTRAIT_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
+import { FreeCharacterCreator } from './FreeCharacterCreator'
 import './CharacterCreator.css'
 
 export type CharacterCreatorProps = {
@@ -44,16 +45,37 @@ export type CharacterCreatorProps = {
   onCancel: () => void
 }
 
-export function CharacterCreator({
+export function CharacterCreator(props: CharacterCreatorProps) {
+  const [mode, setMode] = useState(props.existing?.ruleset ?? 'dnd-5e-2024')
+  const modePicker = !props.existing && (
+    <label className="creator-field">
+      <span className="creator-label">Character mode</span>
+      <select className="creator-input" value={mode} onChange={(event) =>
+        setMode(event.target.value === 'free' ? 'free' : 'dnd-5e-2024')
+      }>
+        <option value="dnd-5e-2024">D&amp;D 5e 2024</option>
+        <option value="free">Free</option>
+      </select>
+    </label>
+  )
+
+  return mode === 'free'
+    ? <FreeCharacterCreator {...props} modePicker={modePicker} />
+    : <DndCharacterCreator {...props} modePicker={modePicker} />
+}
+
+function DndCharacterCreator({
   existing,
   campaignRules,
   onSave,
   onCancel,
-}: CharacterCreatorProps) {
+  modePicker,
+}: CharacterCreatorProps & { modePicker: React.ReactNode }) {
   const rules = campaignRules ?? resolveCampaignRules(null)
   const [stepIndex, setStepIndex] = useState(0)
   const [draft, setDraft] = useState<CreatorDraft>(() => createInitialDraft(existing, rules))
   const [portraitError, setPortraitError] = useState<string | null>(null)
+  const [isProcessingPortrait, setIsProcessingPortrait] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -101,13 +123,16 @@ export function CharacterCreator({
   const handlePortraitChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file) return
+    if (!file || isProcessingPortrait) return
     setPortraitError(null)
+    setIsProcessingPortrait(true)
     try {
       const dataUrl = await readImageAsWebp(file, PORTRAIT_MAX_SIDE)
       setDraft((prev) => ({ ...prev, portraitDataUrl: dataUrl }))
     } catch (error) {
       setPortraitError(error instanceof Error ? error.message : 'Could not load portrait.')
+    } finally {
+      setIsProcessingPortrait(false)
     }
   }
 
@@ -209,7 +234,7 @@ export function CharacterCreator({
   }
 
   const handleSubmit = async () => {
-    if (issues.length > 0 || isSaving) return
+    if (issues.length > 0 || isSaving || isProcessingPortrait) return
     setSaveError(null)
     setIsSaving(true)
     try {
@@ -275,6 +300,7 @@ export function CharacterCreator({
 
         {currentStep.id === 'profile' && (
           <section className="creator-section" aria-label="Profile">
+            {modePicker}
             <div className="creator-field">
               <label className="creator-label" htmlFor="creator-name">
                 Character Name *
@@ -300,19 +326,21 @@ export function CharacterCreator({
                   )}
                 </span>
                 <label className="creator-btn" htmlFor="creator-portrait">
-                  {draft.portraitDataUrl ? 'Replace portrait' : 'Upload portrait'}
+                  {isProcessingPortrait ? 'Processing portrait…' : draft.portraitDataUrl ? 'Replace portrait' : 'Upload portrait'}
                 </label>
                 <input
                   id="creator-portrait"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   hidden
+                  disabled={isProcessingPortrait}
                   onChange={(e) => void handlePortraitChange(e)}
                 />
                 {draft.portraitDataUrl && (
                   <button
                     type="button"
                     className="creator-btn is-ghost"
+                    disabled={isProcessingPortrait}
                     onClick={() => setDraft((prev) => ({ ...prev, portraitDataUrl: null }))}
                   >
                     Remove
@@ -727,10 +755,10 @@ export function CharacterCreator({
             <button
               type="button"
               className="creator-btn is-primary"
-              disabled={issues.length > 0 || isSaving}
+              disabled={issues.length > 0 || isSaving || isProcessingPortrait}
               onClick={() => void handleSubmit()}
             >
-              {isSaving ? 'Saving…' : existing ? 'Save Changes' : 'Create Character'}
+              {isSaving ? 'Saving…' : isProcessingPortrait ? 'Processing portrait…' : existing ? 'Save Changes' : 'Create Character'}
             </button>
           )}
         </footer>

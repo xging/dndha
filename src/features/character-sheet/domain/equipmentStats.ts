@@ -8,7 +8,7 @@ import {
   type ItemBonuses,
 } from './character'
 import { EXTRA_SLOT_IDS, PRIMARY_SLOT_IDS, type EquipmentSlotId } from './equipmentSlots'
-import { armorSpecFor, resolveItemProfile, shieldBonusFor } from './items'
+import { armorSpecFor, itemName, resolveItemProfile, shieldBonusFor } from './items'
 
 export type EquipmentStats = {
   armor: ArmorSpec | null
@@ -20,6 +20,20 @@ export type EquipmentStats = {
 
 const ARMOR_SLOT_ORDER: readonly EquipmentSlotId[] = ['chest', ...PRIMARY_SLOT_IDS, ...EXTRA_SLOT_IDS]
 const SHIELD_SLOT_ORDER: readonly EquipmentSlotId[] = ['off-hand', ...PRIMARY_SLOT_IDS, ...EXTRA_SLOT_IDS]
+
+export function equipmentBonusSources(record: CharacterRecord) {
+  const equippedIds = new Set(Object.values(record.equipment.slots))
+  return record.inventory
+    .filter((item) => equippedIds.has(item.id) && !item.bonusesDisabled)
+    .map((item) => ({ id: item.id, name: itemName(item), bonuses: resolveItemProfile(item).bonuses }))
+}
+
+export function freeStatBonuses(sources: ReturnType<typeof equipmentBonusSources>, key: keyof ItemBonuses) {
+  return sources.flatMap(({ id, name, bonuses }) => {
+    const value = bonuses[key]
+    return value ? [{ id, name, value }] : []
+  })
+}
 
 /**
  * Numbers granted by equipped items. Rule warnings never change them: the player decides
@@ -48,10 +62,8 @@ export function equipmentStats(record: CharacterRecord): EquipmentStats {
   }
 
   const bonuses: ItemBonuses = {}
-  for (const slotId of [...PRIMARY_SLOT_IDS, ...EXTRA_SLOT_IDS]) {
-    const item = active(slotId)
-    if (!item) continue
-    for (const [key, value] of Object.entries(resolveItemProfile(item).bonuses)) {
+  for (const source of equipmentBonusSources(record)) {
+    for (const [key, value] of Object.entries(source.bonuses)) {
       const bonusKey = key as keyof ItemBonuses
       bonuses[bonusKey] = (bonuses[bonusKey] ?? 0) + value
     }
