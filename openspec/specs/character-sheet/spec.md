@@ -17,19 +17,27 @@ The system SHALL provide a Character List screen displaying all saved characters
 - **WHEN** пользователь взаимодействует со списком персонажей
 - **THEN** он может создать нового персонажа, открыть лист, редактировать профиль, дублировать персонажа и удалить его после явного подтверждения
 
-### Requirement: Step-by-step Character Creator
-The system SHALL provide a multi-step Character Creator for D&D 5e 2024 (SRD 5.2) covering Profile, Species, Class/Subclass, Ability Scores (Standard Array, Point Buy, Manual), Skills & Proficiencies, Starting Equipment, and Review & Create.
+### Requirement: Basic Character Creator
+The system SHALL provide a single profile form for D&D 5e 2024 and Free. It SHALL collect name, species, class, subclass from level 3, level, background, alignment, age, gender, height, weight, and languages.
 
-#### Scenario: Creating a valid character
-- **WHEN** пользователь заполняет обязательные шаги и нажимает Create Character на шаге Review
-- **THEN** персонаж сохраняется через persistence adapter и сразу открывается его Character Sheet
+#### Scenario: Создание по одному имени
+- **WHEN** пользователь вводит имя и нажимает Create Character
+- **THEN** персонаж сохраняется и сразу открывается в Short View с незаполненными характеристиками и HP, а также пустыми списками навыков, способностей, заклинаний и предметов
 
-#### Scenario: Validation and free navigation
-- **WHEN** пользователь переходит между шагами или оставляет обязательное поле незаполненным
-- **THEN** прогресс и введённые данные сохраняются, а ошибки подсвечиваются с возможностью вернуться к нужному шагу
+#### Scenario: Выбор уровня и подкласса
+- **WHEN** пользователь открывает форму создания
+- **THEN** начальный уровень подставляется из кампании для D&D и равен 1 для Free. Начиная с 3-го уровня, форма позволяет указать необязательный подкласс
 
 ### Requirement: Interactive Character Sheet
 The system SHALL provide an interactive Character Sheet with Header/Profile, Combat Overview (HP, Temp HP, AC, Initiative, Speed, Hit Dice, Death Saves), Ability Scores, Saving Throws, Skills, and Abilities & Features.
+
+#### Scenario: Редактирование из обоих видов
+- **WHEN** пользователь открывает редактор из существующей карточки или вкладки Short View либо Full View
+- **THEN** он использует общую форму редактирования. В обоих видах доступны одни и те же данные, включая портрет, который появляется в Short View после загрузки в листе
+
+#### Scenario: Незаданные HP
+- **WHEN** игрок открывает нового персонажа и пробует изменить текущие HP до заполнения максимума
+- **THEN** лист открывает редактор HP, а незаданные значения визуально отличаются от введённых 0 HP
 
 #### Scenario: Live combat updates
 - **WHEN** пользователь изменяет Current HP, Temporary HP, Death Saving Throws или счётчик применений способности
@@ -47,11 +55,11 @@ The system SHALL isolate D&D 5e 2024 game calculations in a pure Rules Engine in
 - **THEN** зависимые параметры пересчитываются автоматически, не затирая явные ручные переопределения других параметров
 
 ### Requirement: Spellbook
-The system SHALL provide a Spellbook section for spellcasting classes with level grouping, preparation/known rules, Spell Slots management, and automatic Spell Save DC and Spell Attack Bonus calculation.
+The system SHALL group saved spells by level and allow users to add them from the catalog or enter custom spells. D&D characters SHALL support preparation, spell slot management, and automatic Spell Save DC and Spell Attack Bonus calculation when the required character data is available.
 
 #### Scenario: Non-spellcasting class
 - **WHEN** у персонажа класс без заклинательства
-- **THEN** раздел Spellbook не занимает пустое место и не вводит пользователя в заблуждение
+- **THEN** пользователь всё равно может открыть редактор заклинаний и вручную добавить запись
 
 ### Requirement: Inventory and Equipment
 The system SHALL provide a slot-based Inventory (grid, SRD catalog, custom items, expandable slot capacity, currency CP/SP/EP/GP/PP) and an Equipment section (Main Hand, Off Hand, Armor, Shield, Accessories) with compatibility checks and automatic AC/attack recalculation.

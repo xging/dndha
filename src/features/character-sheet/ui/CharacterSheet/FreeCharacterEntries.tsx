@@ -1,18 +1,18 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { getSpell, SPELLS, type ClassDefinition } from '../../compendium'
+import { getBackground, getFeat, getSpecies, getSpell, getSubclass, SPELLS, type ClassDefinition, type SpeciesDefinition } from '../../compendium'
 import { freeSpellSuggestions } from '../../compendium/freeSpellSuggestions'
-import type { CharacterRecord, FreeCharacterData, FreeResource } from '../../domain/character'
+import type { CharacterFeatureRecord, CharacterRecord, FreeResource } from '../../domain/character'
+import { characterResources } from '../../domain/characterProfile'
 import { parseFreeInteger } from '../../domain/freeCharacter'
 import { FreeNumberField } from './FreeNumberField'
 
 type Props = {
   character: CharacterRecord
-  data: FreeCharacterData
-  creating?: boolean
-  section?: 'abilities' | 'spells' | 'resources'
+  section: 'abilities' | 'spells' | 'resources'
   characterClass?: ClassDefinition
+  species?: SpeciesDefinition
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
-  updateData: (change: (current: FreeCharacterData) => FreeCharacterData) => void
+  updateResources: (change: (current: FreeResource[]) => FreeResource[]) => void
 }
 
 type EntryKind = 'Ability' | 'Spell' | 'Resource'
@@ -104,7 +104,7 @@ function setCounter(current: number, max: number, value: number, asDelta?: boole
   return Math.min(max, Math.max(0, asDelta ? current + value : value))
 }
 
-export function FreeCharacterEntries({ character, data, creating, section, characterClass, updateCharacter, updateData }: Props) {
+export function FreeCharacterEntries({ character, section, characterClass, species, updateCharacter, updateResources }: Props) {
   const [editor, setEditor] = useState<EntryDraft | null>(null)
   const [search, setSearch] = useState('')
   const [spellId, setSpellId] = useState('')
@@ -115,12 +115,11 @@ export function FreeCharacterEntries({ character, data, creating, section, chara
     const id = draft.id ?? createEntryId(draft.kind)
     if (draft.kind === 'Resource') {
       const max = draft.number ?? 0
-      updateData((current) => {
+      updateResources((current) => {
         const resource: FreeResource = { id, name: draft.name, current: max, max }
-        const resources = draft.id ? current.resources.map((item) =>
+        return draft.id ? current.map((item) =>
           item.id === id ? { ...resource, current: Math.min(item.current, max) } : item,
-        ) : [...current.resources, resource]
-        return { ...current, resources }
+        ) : [...current, resource]
       })
     } else if (draft.kind === 'Spell') {
       const custom = { name: draft.name, description: draft.description, level: draft.number }
@@ -159,9 +158,33 @@ export function FreeCharacterEntries({ character, data, creating, section, chara
   const renderEditor = (kind: EntryKind) => editor?.kind === kind && (
     <EntryEditor key={editor.id ?? editor.kind} draft={editor} onSave={saveEntry} onCancel={() => setEditor(null)} />
   )
-  const classFeatures = characterClass?.features.map((feature, index) => ({
-    ...feature, id: `free-class-${characterClass.id}-${index}`,
-  })).filter((feature) => !character.features.some(({ id }) => id === feature.id)) ?? []
+  type Suggestion = Pick<CharacterFeatureRecord, 'id' | 'name' | 'description' | 'source'>
+  const speciesRef = species ?? getSpecies(character.speciesId)
+  const subclass = character.subclassId ? getSubclass(character.subclassId) : undefined
+  const background = getBackground(character.backgroundId)
+  const feat = background ? getFeat(background.originFeatId) : undefined
+  const suggestions: { label: string; entries: Suggestion[] }[] = []
+  if (characterClass) suggestions.push({
+    label: characterClass.name,
+    entries: characterClass.features.map((feature, index) => ({
+      ...feature, id: `class-${characterClass.id}-${index}`, source: 'class',
+    })),
+  })
+  if (speciesRef) suggestions.push({
+    label: speciesRef.name,
+    entries: speciesRef.traits.map((trait, index) => ({
+      ...trait, id: `species-${speciesRef.id}-${index}`, source: 'species',
+    })),
+  })
+  if (subclass) suggestions.push({
+    label: subclass.name, entries: [{ ...subclass, id: `subclass-${subclass.id}`, source: 'subclass' }],
+  })
+  if (feat && background) suggestions.push({
+    label: background.name, entries: [{ ...feat, id: `feat-${feat.id}`, source: 'feat' }],
+  })
+  const hasFeature = (record: CharacterRecord, feature: Suggestion) => record.features.some((entry) =>
+    entry.id === feature.id || (entry.source === feature.source && entry.name === feature.name),
+  )
   const suggestedSpells = freeSpellSuggestions(character.classId)
   const isAllSpells = showAllSpells || suggestedSpells.length === 0
   const availableSpells = (isAllSpells ? SPELLS : suggestedSpells).filter((spell) =>
@@ -172,39 +195,39 @@ export function FreeCharacterEntries({ character, data, creating, section, chara
 
   return (
     <>
-      {!creating && (!section || section === 'resources') && <section className="free-section" aria-label="Resources">
+      {section === 'resources' && <section className="free-section" aria-label="Resources">
         <h2 className="sheet-section-title">Resources</h2>
         <button type="button" className="sheet-btn" onClick={() => newEntry('Resource')}>Add Resource</button>
         {renderEditor('Resource')}
         <div className="free-grid">
-          {data.resources.map((resource) => (
+          {characterResources(character).map((resource) => (
             <EntryCard key={resource.id} name={resource.name}>
               <Counter name={resource.name} current={resource.current} max={resource.max}
-                onChange={(value, asDelta) => updateData((current) => ({
-                  ...current, resources: current.resources.map((item) => item.id === resource.id
-                    ? { ...item, current: setCounter(item.current, item.max, value, asDelta) } : item),
-                }))} />
+                onChange={(value, asDelta) => updateResources((current) => current.map((item) => item.id === resource.id
+                  ? { ...item, current: setCounter(item.current, item.max, value, asDelta) } : item))} />
               {editActions({ kind: 'Resource', ...resource, number: resource.max, description: '' }, () =>
-                updateData((current) => ({ ...current, resources: current.resources.filter(({ id }) => id !== resource.id) })),
+                updateResources((current) => current.filter(({ id }) => id !== resource.id)),
               )}
             </EntryCard>
           ))}
         </div>
       </section>}
-      {(!section || section === 'abilities') && <section className="free-section" aria-label="Abilities and features">
+      {section === 'abilities' && <section className="free-section" aria-label="Abilities and features">
         <h2 className="sheet-section-title">Abilities &amp; Features</h2>
         <button type="button" className="sheet-btn" onClick={() => newEntry('Ability')}>Add Custom Ability</button>
         {renderEditor('Ability')}
-        {classFeatures.length > 0 && (
-          <details className="free-card" open={creating || undefined}>
-            <summary>{characterClass?.name} Suggestions</summary>
+        {suggestions.map(({ label, entries }, index) => {
+          const available = entries.filter((entry) => !hasFeature(character, entry))
+          return available.length > 0 && (
+          <details key={`${label}-${index}`} className="free-card">
+            <summary>{label} Suggestions</summary>
             <div className="free-grid">
-              {classFeatures.map((feature) => (
+              {available.map((feature) => (
                 <EntryCard key={feature.id} name={feature.name} description={feature.description}>
                   <button type="button" className="sheet-btn" onClick={() => updateCharacter((current) =>
-                    current.features.some(({ id }) => id === feature.id) ? current : {
+                    hasFeature(current, feature) ? current : {
                       ...current, features: [...current.features, {
-                        ...feature, source: 'class', usesRemaining: null, maxUses: null, recharge: null,
+                        ...feature, usesRemaining: null, maxUses: null, recharge: null,
                       }],
                     },
                   )}>Add {feature.name}</button>
@@ -212,7 +235,8 @@ export function FreeCharacterEntries({ character, data, creating, section, chara
               ))}
             </div>
           </details>
-        )}
+          )
+        })}
         <div className="free-grid">
           {character.features.map((ability) => (
             <EntryCard key={ability.id} name={ability.name} description={ability.description}>
@@ -228,10 +252,10 @@ export function FreeCharacterEntries({ character, data, creating, section, chara
           ))}
         </div>
       </section>}
-      {(!section || section === 'spells') && <section className="free-section" aria-label="Spellbook">
+      {section === 'spells' && <section className="free-section" aria-label="Spellbook">
         <h2 className="sheet-section-title">Spellbook</h2>
             <button type="button" className="sheet-btn" onClick={() => newEntry('Spell')}>Add Custom Spell</button>
-            <details className="free-card" open={creating || undefined}>
+            <details className="free-card">
               <summary>Spell Catalog</summary>
               {suggestedSpells.length > 0 && (
                 <label className="free-actions">

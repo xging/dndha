@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCharacterRecord } from '../../domain/character'
 import { InMemoryCharacterRepository } from '../../services/characterRepository'
@@ -33,6 +33,48 @@ function makeHero() {
 }
 
 describe('CharacterSheet', () => {
+
+  it('saves the focused score, validates it and keeps the editor open for retry', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const hero = await repo.save(makeHero())
+    const persist = vi.spyOn(repo, 'save').mockRejectedValueOnce(new Error('Storage unavailable'))
+    render(<CharacterSheet character={hero} repository={repo} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /^STR\b/ }))
+    const panel = within(screen.getByRole('dialog', { name: 'Strength' }))
+    const input = panel.getByLabelText('Base Strength')
+    input.focus()
+    fireEvent.change(input, { target: { value: '31' } })
+    fireEvent.click(panel.getByRole('button', { name: 'Save' }))
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(persist).not.toHaveBeenCalled()
+    fireEvent.change(input, { target: { value: '17' } })
+    fireEvent.click(panel.getByRole('button', { name: 'Save' }))
+    expect(await panel.findByRole('alert')).toHaveTextContent('Storage unavailable')
+    expect(input).toHaveValue(17)
+    fireEvent.click(panel.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect((await repo.get(hero.id))?.abilities.str).toBe(17)
+  })
+
+  it.each([undefined, 20])('shows only the applied equipment gain with override %s', (override) => {
+    const hero = makeHero()
+    hero.abilities.str = 29
+    if (override !== undefined) hero.abilityOverrides.str = override
+    hero.inventory = [{ id: 'ring', catalogItemId: null, customName: 'Strong Ring', description: null,
+      quantity: 1, slotIndex: 0, customTraits: { bonuses: { str: 2 } } }]
+    hero.equipment.slots['ring-1'] = 'ring'
+    render(<CharacterSheet character={hero} repository={new InMemoryCharacterRepository()} onBack={vi.fn()} />)
+    for (const mode of ['full', 'short']) {
+      if (mode === 'short') fireEvent.click(screen.getByRole('button', { name: 'Short View' }))
+      const tile = within(screen.getByLabelText('Ability scores')).getByRole('button', { name: /STR/ })
+      if (override === undefined) expect(tile).toHaveTextContent('30 (+1)')
+      else {
+        expect(tile).toHaveTextContent('20')
+        expect(within(tile).queryByTitle('Equipment bonus')).toBeNull()
+      }
+    }
+  })
+
   it('shows the campaign line only for characters outside the base rules', () => {
     const renderWithCampaign = (campaignId: string, campaignName: string) => {
       const character = createCharacterRecord({
@@ -50,9 +92,7 @@ describe('CharacterSheet', () => {
         <CharacterSheet
           character={character}
           repository={new InMemoryCharacterRepository()}
-          onBack={vi.fn()}
-          onEdit={vi.fn()}
-        />,
+          onBack={vi.fn()}        />,
       )
     }
 
@@ -71,9 +111,7 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Decrease HP by 5' }))
@@ -98,9 +136,7 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: /^STR\b/ }))
@@ -120,9 +156,7 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={fighter}
         repository={repo}
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
     expect(screen.queryByRole('region', { name: 'Spellbook' })).not.toBeInTheDocument()
     fighterView.unmount()
@@ -143,9 +177,7 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={wizard}
         repository={repo}
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Spells' }))
@@ -171,9 +203,7 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Gear' }))
@@ -209,9 +239,7 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
@@ -243,9 +271,7 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Short Rest' }))
@@ -281,9 +307,7 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Level Up' }))

@@ -75,7 +75,8 @@ export const DND_5E_2024_EQUIPMENT: EquipmentRuleset = {
 
     'ability-requirement': ({ item }, context) => {
       const missing = ABILITY_IDS.filter(
-        (ability) => context.abilities[ability] < (item.abilityRequirements[ability] ?? 0),
+        (ability) => !context.unassignedAbilities?.includes(ability) &&
+          context.abilities[ability] < (item.abilityRequirements[ability] ?? 0),
       )
       if (missing.length === 0) return null
       const consequence = isArmorKind(item.kind)
@@ -95,7 +96,7 @@ export const DND_5E_2024_EQUIPMENT: EquipmentRuleset = {
     },
 
     'class-restriction': ({ item }, context) =>
-      item.classIds.length === 0 || item.classIds.includes(context.classId)
+      !context.classId || item.classIds.length === 0 || item.classIds.includes(context.classId)
         ? null
         : {
             reason: `Made for: ${joinNames(item.classIds, context)}. You are a ${context.className}.`,
@@ -103,7 +104,7 @@ export const DND_5E_2024_EQUIPMENT: EquipmentRuleset = {
           },
 
     'species-restriction': ({ item }, context) =>
-      item.speciesIds.length === 0 || item.speciesIds.includes(context.speciesId)
+      !context.speciesId || item.speciesIds.length === 0 || item.speciesIds.includes(context.speciesId)
         ? null
         : {
             reason: `Made for: ${joinNames(item.speciesIds, context)}. Your species is ${context.speciesName}.`,

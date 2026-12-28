@@ -32,9 +32,7 @@ describe('CharacterShortView & RPG Inventory', () => {
         character={hero}
         repository={repo}
         initialViewMode="short"
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     const img = screen.getByAltText('Default character silhouette') as HTMLImageElement
@@ -64,9 +62,7 @@ describe('CharacterShortView & RPG Inventory', () => {
         character={hero}
         repository={repo}
         initialViewMode="short"
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
@@ -82,7 +78,7 @@ describe('CharacterShortView & RPG Inventory', () => {
     const figure = 'data:image/webp;base64,BBBB'
     const hero = await repo.save({ ...makeFighter(), portraitDataUrl: portrait, fullBodyImageDataUrl: figure })
     render(
-      <CharacterSheet character={hero} repository={repo} initialViewMode="short" onBack={vi.fn()} onEdit={vi.fn()} />,
+      <CharacterSheet character={hero} repository={repo} initialViewMode="short" onBack={vi.fn()} />,
     )
 
     expect(screen.getByRole('img', { name: 'Bram full-body portrait' })).toHaveAttribute('src', figure)
@@ -99,9 +95,7 @@ describe('CharacterShortView & RPG Inventory', () => {
         character={hero}
         repository={repo}
         initialViewMode="short"
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Inventory' }))
@@ -153,9 +147,7 @@ describe('CharacterShortView & RPG Inventory', () => {
         character={hero}
         repository={repo}
         initialViewMode="short"
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
     const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
     const equipment = async () => (await repo.get(hero.id))?.equipment
@@ -234,9 +226,7 @@ describe('CharacterShortView & RPG Inventory', () => {
         character={hero}
         repository={repo}
         initialViewMode="short"
-        onBack={vi.fn()}
-        onEdit={vi.fn()}
-      />,
+        onBack={vi.fn()}      />,
     )
     fireEvent.click(screen.getByRole('tab', { name: 'Inventory' }))
 

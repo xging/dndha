@@ -39,9 +39,7 @@ async function renderWizard(inventory: InventoryItemRecord[], extra: Partial<Cha
       character={hero}
       repository={repo}
       initialViewMode="short"
-      onBack={vi.fn()}
-      onEdit={vi.fn()}
-    />,
+      onBack={vi.fn()}    />,
   )
   const stored = async () => {
     const record = await repo.get(hero.id)

@@ -49,8 +49,8 @@ export type FreeResource = {
 }
 
 export type FreeCharacterData = {
-  customProfile: Partial<Record<'speciesId' | 'classId' | 'backgroundId', string>>
-  profileLabels?: Partial<Record<'speciesId' | 'classId' | 'backgroundId', string>>
+  customProfile: Partial<Record<'speciesId' | 'classId' | 'backgroundId' | 'subclassId', string>>
+  profileLabels?: Partial<Record<'speciesId' | 'classId' | 'backgroundId' | 'subclassId', string>>
   abilityModifiers: Partial<AbilityScores>
   savingThrows: Partial<AbilityScores>
   skillBonuses: Partial<Record<string, number>>
@@ -147,11 +147,32 @@ export type CharacterNotes = {
   additionalNotes: string
 }
 
+export type CharacterProfile = {
+  alignment: string
+  age: string
+  gender: string
+  height: string
+  weight: string
+  languages: string[]
+}
+
+export type CharacterSetup = {
+  unassignedAbilities: AbilityId[]
+  hpUnset: boolean
+}
+
 export type CharacterRecord = {
   id: string
   schemaVersion: 1
   ruleset: RulesetId
   free?: FreeCharacterData
+  profile?: CharacterProfile
+  setup?: CharacterSetup
+  resources?: FreeResource[]
+  savingThrowProficiencies?: AbilityId[]
+  spellAttackOverride?: number | null
+  spellSaveDcOverride?: number | null
+  spellSlotCapacity?: number[]
   createdAt: number
   updatedAt: number
   name: string

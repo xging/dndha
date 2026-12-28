@@ -96,3 +96,12 @@
   white-space: pre-wrap;
 }
 
+.sheet-profile-form {
+  --character-text: var(--sheet-text);
+  --character-surface: var(--sheet-surface);
+  --character-surface-elevated: var(--sheet-elevated);
+  --character-line: var(--sheet-line);
+  --character-accent: var(--sheet-accent);
+  --character-accent-strong: var(--sheet-accent-strong);
+  --character-muted: var(--sheet-muted);
+}

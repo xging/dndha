@@ -15,13 +15,14 @@ export function FreeNumberField({ label, value, optional, min, max, onCommit }: 
   const [draft, setDraft] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
 
-  const commit = () => {
+  const commit = (input: HTMLInputElement) => {
     if (draft === null) return
     const parsed = parseFreeInteger(draft)
     const valid = parsed === null
       ? optional && draft.trim() === ''
       : (min === undefined || parsed >= min) && (max === undefined || parsed <= max)
-    if (valid) {
+    input.setCustomValidity(valid && !input.validity.badInput ? '' : 'Enter a valid whole number.')
+    if (input.validity.valid) {
       onCommit(parsed)
       setDraft(null)
       setInvalid(false)
@@ -38,10 +39,11 @@ export function FreeNumberField({ label, value, optional, min, max, onCommit }: 
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? `${fieldId}-error` : undefined}
         onChange={(event) => {
+          event.target.setCustomValidity('')
           setDraft(event.target.value)
           setInvalid(false)
         }}
-        onBlur={commit}
+        onBlur={(event) => commit(event.currentTarget)}
         onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
       />
       {invalid && <small id={`${fieldId}-error`} role="alert">Enter a whole number{min !== undefined ? ` of at least ${min}` : ''}{max !== undefined ? ` up to ${max}` : ''}.</small>}

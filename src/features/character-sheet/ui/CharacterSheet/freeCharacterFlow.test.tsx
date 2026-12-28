@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCharacterRecord, type CharacterRecord, type InventoryItemRecord } from '../../domain/character'
 import { IndexedDbCharacterRepository, InMemoryCharacterRepository } from '../../services/characterRepository'
 import { CharacterCreator } from '../CharacterCreator/CharacterCreator'
-import { ABILITY_LABELS } from '../CharacterCreator/creatorModel'
 import { CharacterSheet } from './CharacterSheet'
 
 afterEach(() => {
@@ -39,36 +38,19 @@ describe('Free characters', () => {
     const customOption = within(classSelect).getByRole('option', { name: 'Custom' }) as HTMLOptionElement
     fireEvent.change(classSelect, { target: { value: customOption.value } })
     fill('Custom Class', 'Warden')
-    fill('Class', 'wizard')
-    const suggestions = screen.getByText('Wizard Suggestions', { exact: true })
-    expect(suggestions.closest('details')).toHaveAttribute('open')
-    click('Add Arcane Recovery')
-    fill('Catalog Spell', 'magic-missile')
-    click('Add Catalog Spell')
-    click('Add Custom Ability')
-    fill('Ability Name', 'Ward')
-    click('Save Ability')
-    click('Add Custom Spell')
-    fill('Spell Name', 'Moon Gate')
-    click('Save Spell')
-    fill('Class', customOption.value)
-    for (const label of Object.values(ABILITY_LABELS)) fill(label, '41')
-    fill('Strength', '-3')
     fill('Level', '25')
-    fill('Maximum HP', '0')
+    fill('Subclass', customOption.value)
+    fill('Custom Subclass', 'Moon Warden')
     click('Create Character')
 
     await waitFor(async () => expect(await repository.list()).toHaveLength(1))
     const [created] = await repository.list()
     expect(created).toMatchObject({
-      ruleset: 'free', classId: '', level: 25, maxHp: 0, abilities: { str: -3, dex: 41 },
-      free: { customProfile: { classId: 'Warden' } }, inventory: [],
+      ruleset: 'free', classId: '', level: 25, maxHp: 0, setup: { hpUnset: true },
+      free: { customProfile: { classId: 'Warden', subclassId: 'Moon Warden' } }, inventory: [],
     })
-    expect(created.features.map(({ name }) => name)).toEqual(['Arcane Recovery', 'Ward'])
-    expect(created.spells).toEqual([
-      { spellId: 'magic-missile', prepared: false },
-      expect.objectContaining({ custom: { name: 'Moon Gate', description: '', level: null } }),
-    ])
+    expect(created.features).toEqual([])
+    expect(created.spells).toEqual([])
     view.unmount()
 
     render(<CharacterCreator existing={created} onSave={save} onCancel={vi.fn()} />)
@@ -81,7 +63,7 @@ describe('Free characters', () => {
     }))
   })
 
-  it('applies and removes item bonuses in both views and rolls with the displayed bonuses', async () => {
+  it('applies and removes item bonuses in both views and highlights the equipped ability bonus', async () => {
     const sword: InventoryItemRecord = {
       id: 'sword', catalogItemId: null, customName: 'Star Sword', description: null, quantity: 1, slotIndex: 0,
       customEquipType: 'weapon', customTraits: { minLevel: 100, bonuses: { str: 1, initiative: 2 } },
@@ -95,7 +77,7 @@ describe('Free characters', () => {
       ...freeCharacter(), inventory: [sword, ring], equipment: { slots: { 'ring-1': ring.id } },
     })
     const onBack = vi.fn()
-    render(<CharacterSheet character={hero} repository={repository} onBack={onBack} onEdit={vi.fn()} />)
+    render(<CharacterSheet character={hero} repository={repository} onBack={onBack} />)
     const combat = screen.getByRole('region', { name: 'Combat overview' })
     expect(within(combat).getByRole('button', { name: 'Decrease HP by 5' })).toBeInTheDocument()
     expect(within(combat).getByRole('button', { name: 'Heal' })).toBeInTheDocument()
@@ -110,23 +92,21 @@ describe('Free characters', () => {
     const fullAbility = screen.getByRole('dialog', { name: 'Strength' })
     expect(fullAbility).toHaveTextContent('Star Sword')
     expect(screen.getByLabelText('Base Strength')).toHaveValue(14)
-    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    expect(strength(15)).toHaveTextContent('(+1)')
     commitNumber('Strength Modifier', '4')
-    click('Roll Strength Check')
-    expect(screen.getByLabelText('Strength Check roll result')).toHaveTextContent('11 +4 = 15')
+    expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
     click('Close details')
     fireEvent.click(screen.getByRole('button', { name: /^Initiative/ }))
     commitNumber('Base Initiative', '-4')
-    click('Roll Initiative')
-    expect(screen.getByLabelText('Initiative roll result')).toHaveTextContent('11 -3 = 8')
+    expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
     click('Close details')
     click('Spells')
     fireEvent.click(screen.getByRole('button', { name: /^Spell Attack/ }))
-    click('Roll Spell Attack Bonus')
-    expect(screen.getByLabelText('Spell Attack Bonus roll result')).toHaveTextContent('11 +0 = 11')
+    expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
     click('Close details')
 
     click('Short View')
+    expect(strength(15)).toHaveTextContent('(+1)')
     const summary = screen.getByRole('banner', { name: 'Character summary' })
     expect(within(summary).getByRole('group', { name: 'Hit Points' })).toBeInTheDocument()
     const tabs = screen.getByRole('tablist', { name: 'Short view sections' })
@@ -135,13 +115,12 @@ describe('Free characters', () => {
     fireEvent.click(screen.getByRole('button', { name: /STR 15/ }))
     const ability = screen.getByRole('dialog', { name: 'Strength' })
     expect(ability).toHaveTextContent('Star Sword')
-    click('Roll Strength')
-    expect(screen.getByLabelText('Strength roll result')).toHaveTextContent('11 +4 = 15')
+    expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
     click('Close details')
     click('Main Hand: Star Sword')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Apply bonuses while equipped' }))
     click('Close Star Sword')
-    expect(screen.getByRole('button', { name: /STR 14/ })).toBeInTheDocument()
+    expect(strength(14)).not.toHaveTextContent('(+1)')
     click('Main Hand: Star Sword')
     click('Unequip')
     expect(screen.getByRole('button', { name: /STR 14/ })).toBeInTheDocument()
@@ -159,8 +138,8 @@ describe('Free characters', () => {
     const database = `free-character-flow-${crypto.randomUUID()}`
     const repository = new IndexedDbCharacterRepository(database)
     const hero = await repository.save(freeCharacter())
-    const onEdit = vi.fn()
-    const view = render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} onEdit={onEdit} />)
+    const onBack = vi.fn()
+    const view = render(<CharacterSheet character={hero} repository={repository} onBack={onBack} />)
 
     click('Manage Abilities')
     fireEvent.click(screen.getByText('Wizard Suggestions', { exact: true }))
@@ -199,9 +178,12 @@ describe('Free characters', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     click('Use Second Breath')
     click('Decrease Focus')
-    click('Full View')
     click('Edit character')
-    await waitFor(() => expect(onEdit).toHaveBeenCalledOnce())
+    fill('Class', 'cleric')
+    fill('Level', '26')
+    click('Save Changes')
+    click('Back to characters')
+    await waitFor(() => expect(onBack).toHaveBeenCalledOnce())
     view.unmount()
 
     const reopened = new IndexedDbCharacterRepository(database)
@@ -209,7 +191,7 @@ describe('Free characters', () => {
     const duplicate = await reopened.duplicate(hero.id, 'Second Vela')
     expect(duplicate?.id).not.toBe(hero.id)
     expect(duplicate).toMatchObject({ ruleset: 'free', free: saved?.free, features: saved?.features, spells: saved?.spells })
-    expect(saved).toMatchObject({ free: { resources: [{ name: 'Focus', current: 2, max: 3 }] } })
+    expect(saved).toMatchObject({ classId: 'cleric', level: 26, free: { resources: [{ name: 'Focus', current: 2, max: 3 }] } })
     expect(saved?.features).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: 'Arcane Recovery' }),
       expect.objectContaining({ name: 'Second Breath', usesRemaining: 1 }),
@@ -219,14 +201,6 @@ describe('Free characters', () => {
       expect.objectContaining({ custom: { name: 'Silver Path', description: 'A trail of silver light.', level: 12 } }),
     ]))
 
-    if (!saved) throw new Error('Free character was not saved')
-    render(<CharacterCreator existing={saved} onSave={async (record) => { await reopened.save(record) }} onCancel={vi.fn()} />)
-    fill('Class', 'cleric')
-    fill('Level', '26')
-    click('Save Changes')
-    await waitFor(async () => expect(await reopened.get(hero.id)).toMatchObject({
-      classId: 'cleric', level: 26, features: saved.features, spells: saved.spells, free: { resources: saved.free?.resources },
-    }))
   })
 
   it('keeps unsaved changes in the sheet after a write failure and retries them', async () => {
@@ -234,16 +208,16 @@ describe('Free characters', () => {
     const hero = await repository.save(freeCharacter())
     vi.spyOn(repository, 'save').mockRejectedValueOnce(new Error('Storage unavailable'))
     const onBack = vi.fn()
-    render(<CharacterSheet character={hero} repository={repository} onBack={onBack} onEdit={vi.fn()} />)
+    render(<CharacterSheet character={hero} repository={repository} onBack={onBack} />)
 
     fireEvent.click(screen.getByRole('button', { name: /STR.*14/ }))
     commitNumber('Base Strength', '23')
     click('Close details')
     click('Back to characters')
-    expect(await screen.findByRole('alert')).toHaveAttribute('title', 'Storage unavailable')
+    expect(await screen.findByRole('button', { name: 'Retry save' })).toHaveAttribute('title', 'Storage unavailable')
     expect(onBack).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: /STR.*23/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('alert'))
+    click('Retry save')
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'))
     click('Back to characters')
     await waitFor(() => expect(onBack).toHaveBeenCalledOnce())

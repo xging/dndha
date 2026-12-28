@@ -1,58 +1,49 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CharacterRecord } from '../../domain/character'
+import { HEROIC_START_PACK, resolveCampaignRules } from '../../domain/campaignRules'
 import { CharacterCreator } from './CharacterCreator'
 
 afterEach(cleanup)
 
-describe('CharacterCreator', () => {
-  it('validates required name and saves a created character on Review', async () => {
-    const onSave = vi.fn<(record: CharacterRecord) => Promise<void>>(async () => undefined)
-    render(<CharacterCreator onSave={onSave} onCancel={vi.fn()} />)
+describe('Basic character creation', () => {
+  it('saves with only a name and the campaign level, without assigning game data', async () => {
+    const onSave = vi.fn(async () => {})
+    render(<CharacterCreator campaignRules={resolveCampaignRules(HEROIC_START_PACK)} onSave={onSave} onCancel={vi.fn()} />)
+    const submit = screen.getByRole('button', { name: 'Create Character' })
+    expect(submit).toBeDisabled()
+    expect(screen.getByLabelText('Level')).toHaveValue(3)
+    expect(screen.queryByLabelText('Maximum HP')).not.toBeInTheDocument()
+    expect(screen.queryByText('Upload portrait')).not.toBeInTheDocument()
 
-    // Jump straight to Review without a name: Create button must be disabled and issue shown.
-    fireEvent.click(screen.getByRole('button', { name: '7. Review' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Character name is required.')
-    expect(screen.getByRole('button', { name: 'Create Character' })).toBeDisabled()
-
-    // Use the Fix button to jump back to Profile and fill the name.
-    fireEvent.click(screen.getByRole('button', { name: 'Fix' }))
-    fireEvent.change(screen.getByLabelText('Character Name *'), {
-      target: { value: 'Kaelen' },
-    })
-
-    // Pick Elf on Species step and Wizard on Class step.
-    fireEvent.click(screen.getByRole('button', { name: '2. Species' }))
-    fireEvent.click(screen.getByRole('radio', { name: /Elf/i }))
-
-    fireEvent.click(screen.getByRole('button', { name: '3. Class' }))
-    fireEvent.click(screen.getByRole('radio', { name: /Wizard/i }))
-
-    // Go to Review and create.
-    fireEvent.click(screen.getByRole('button', { name: '7. Review' }))
-    const createBtn = screen.getByRole('button', { name: 'Create Character' })
-    expect(createBtn).toBeEnabled()
-    fireEvent.click(createBtn)
-
-    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
-    const saved = onSave.mock.calls[0]?.[0]
-    expect(saved).toMatchObject({
-      name: 'Kaelen',
-      speciesId: 'elf',
-      classId: 'wizard',
-      level: 1,
-      ruleset: 'dnd-5e-2024',
-    })
-    expect(saved?.inventory.length).toBeGreaterThan(0)
+    fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Bryn' } })
+    fireEvent.click(submit)
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      ruleset: 'dnd-5e-2024', name: 'Bryn', level: 3, campaignId: 'heroic-start',
+      speciesId: '', classId: '', backgroundId: '', subclassId: null,
+      setup: { unassignedAbilities: ['str', 'dex', 'con', 'int', 'wis', 'cha'], hpUnset: true },
+      inventory: [], skills: [], features: [], spells: [], currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+    })))
   })
 
-  it('supports Point Buy budget tracking on the Abilities step', () => {
-    render(<CharacterCreator onSave={vi.fn()} onCancel={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: '4. Abilities' }))
-    fireEvent.click(screen.getByRole('radio', { name: /Point Buy/i }))
-    expect(screen.getByRole('radio', { name: /27 pts left/i })).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Increase Strength' }))
-    expect(screen.getByRole('radio', { name: /26 pts left/i })).toBeInTheDocument()
+  it.each(['dnd-5e-2024', 'free'])('offers an optional class-specific subclass starting at level 3 in %s', async (mode) => {
+    const onSave = vi.fn(async () => {})
+    render(<CharacterCreator onSave={onSave} onCancel={vi.fn()} />)
+    const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } })
+    fill('Character mode', mode)
+    fill('Character Name', 'Mira')
+    fill('Class', 'fighter')
+    fill('Level', '2')
+    expect(screen.queryByLabelText('Subclass')).not.toBeInTheDocument()
+    fill('Level', '3')
+    expect(screen.getByRole('option', { name: 'Champion' })).toBeInTheDocument()
+    fill('Subclass', 'champion')
+    fill('Class', 'wizard')
+    expect(screen.getByLabelText('Subclass')).toHaveValue('')
+    expect(screen.queryByRole('option', { name: 'Champion' })).not.toBeInTheDocument()
+    fill('Languages', 'Common, Elvish, common')
+    fireEvent.click(screen.getByRole('button', { name: 'Create Character' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      level: 3, classId: 'wizard', subclassId: null, profile: expect.objectContaining({ languages: ['Common', 'Elvish'] }),
+    })))
   })
 })

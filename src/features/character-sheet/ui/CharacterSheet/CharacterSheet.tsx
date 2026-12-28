@@ -1,9 +1,10 @@
+import { SheetSaveStatus } from './SheetSaveStatus'
+import { AbilityScore } from './AbilityScore'
 import { useState } from 'react'
 import {
   CLASSES,
   getClass,
   getSpecies,
-  getSubclass,
   SPECIES,
   SPELLS,
   SKILLS,
@@ -23,7 +24,7 @@ import {
   type ResolvedCampaignRules,
 } from '../../domain/campaignRules'
 import { equipmentBonusSources, equipmentStats, freeStatBonuses } from '../../domain/equipmentStats'
-import { freeProfileLabel } from '../../domain/freeCharacter'
+import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned, isSkillRecorded, profileLabel } from '../../domain/characterProfile'
 import { useCharacterSheet } from '../../hooks/useCharacterSheet'
 import {
   abilityModifier,
@@ -54,19 +55,9 @@ import { useEquipment } from '../Equipment/useEquipment'
 import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
 import { useCharacterInventory } from '../Inventory/useCharacterInventory'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
-import { FreeRollButton } from './FreeRollButton'
 import { FreeSheetPanel, type FreeSheetSelection } from './FreeSheetPanel'
 import './FreeCharacterControls.css'
 import './CharacterSheet.css'
-
-const ABILITY_DESCRIPTIONS: Record<AbilityId, string> = {
-  str: 'Measures bodily power, athletic training, and the extent to which you can exert raw physical force.',
-  dex: 'Measures agility, reflexes, balance, stealth, and precision with finesse or ranged weapons.',
-  con: 'Measures health, stamina, vital force, Hit Points, and resilience against poison or exhaustion.',
-  int: 'Measures mental acuity, accuracy of recall, arcane knowledge, and logical deduction.',
-  wis: 'Measures awareness, intuition, insight into others, and attunement to the world around you.',
-  cha: 'Measures force of personality, persuasiveness, leadership, and confidence.',
-}
 
 export type CharacterSheetProps = {
   character: CharacterRecord
@@ -74,7 +65,6 @@ export type CharacterSheetProps = {
   repository: CharacterRepository
   initialViewMode?: 'short' | 'full'
   onBack: () => void
-  onEdit: (character: CharacterRecord) => void
   onSaved?: (saved: CharacterRecord) => void
 }
 
@@ -86,10 +76,9 @@ export function CharacterSheet({
   repository,
   initialViewMode = 'full',
   onBack,
-  onEdit,
   onSaved,
 }: CharacterSheetProps) {
-  const { character, saveStatus, saveError, updateCharacter, retrySave, flushSave, getLatestCharacter } = useCharacterSheet(
+  const { character, saveStatus, saveError, updateCharacter, retrySave, flushSave } = useCharacterSheet(
     initialCharacter,
     repository,
     onSaved,
@@ -100,7 +89,7 @@ export function CharacterSheet({
   } = useCharacterInventory(updateCharacter)
   const [viewMode, setViewMode] = useState<'short' | 'full'>(initialViewMode)
   const [hpInput, setHpInput] = useState('')
-  const [info, setInfo] = useState<(InfoPanelContent & { rollBonus?: number }) | null>(null)
+  const [info, setInfo] = useState<InfoPanelContent | null>(null)
   const [freeSelection, setFreeSelection] = useState<FreeSheetSelection | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [restModal, setRestModal] = useState<'short' | 'long' | null>(null)
@@ -119,7 +108,7 @@ export function CharacterSheet({
   const cls =
     campaignRules?.classes.find((entry) => entry.id === character.classId) ??
     getClass(character.classId)
-  const subclass = character.subclassId ? getSubclass(character.subclassId) : null
+  const subclass = profileLabel(character, 'subclassId')
   const free = character.ruleset === 'free' ? character.free ?? createFreeCharacterData() : null
   const itemStats = equipmentStats(character)
   const freeStat = (base: number | null, key: keyof ItemBonuses): number | null => {
@@ -140,50 +129,66 @@ export function CharacterSheet({
   const maxLevel = campaignRules?.maxLevel ?? 20
   const abilityCap = campaignRules?.abilityCap ?? 20
 
+  const dexterityAssigned = isAbilityAssigned(character, 'dex')
+  const hpConfigured = hasConfiguredHp(character)
+  const resources = characterResources(character)
   const computedAc =
     character.armorClassOverride ??
-    armorClass({
+    (dexterityAssigned ? armorClass({
       dexScore: abilities.dex,
       armor: itemStats.armor,
       shieldBonus: itemStats.shieldBonus,
       miscBonus: itemStats.bonuses.ac,
-    })
+    }) : null)
 
   const computedInitiative =
     character.initiativeBonusOverride ??
-    initiativeBonus({ dexScore: abilities.dex, miscBonus: itemStats.bonuses.initiative })
+    (dexterityAssigned ? initiativeBonus({ dexScore: abilities.dex, miscBonus: itemStats.bonuses.initiative }) : null)
   const computedSpeed =
-    character.speedOverride ?? Math.max(0, (species?.speed ?? 30) + (itemStats.bonuses.speed ?? 0))
+    character.speedOverride ?? (!character.setup ? Math.max(0, (species?.speed ?? 30) + (itemStats.bonuses.speed ?? 0)) : null)
   const hitDiceRemaining = Math.max(0, character.level - character.hitDiceUsed)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
   const canCastSpells = cls?.spellcasting !== undefined && cls.spellcasting !== 'none'
   const spellAbility = cls?.spellcastingAbility
   const spellAbilityScore = spellAbility ? abilities[spellAbility] : 10
-  const spellSaveDC = canCastSpells
+  const hasSpellScore = spellAbility && isAbilityAssigned(character, spellAbility)
+  const spellSaveDC = character.spellSaveDcOverride ??
+    (canCastSpells && hasSpellScore
     ? spellSaveDc({ castingAbilityScore: spellAbilityScore, level: character.level }) +
       (itemStats.bonuses.spellSaveDc ?? 0)
-    : null
-  const spellAttack = canCastSpells
+    : null)
+  const spellAttack = character.spellAttackOverride ??
+    (canCastSpells && hasSpellScore
     ? spellAttackBonus({ castingAbilityScore: spellAbilityScore, level: character.level }) +
       (itemStats.bonuses.spellAttack ?? 0)
-    : null
-  const spellSlots = canCastSpells
+    : null)
+  const spellSlots = character.spellSlotCapacity ?? (!character.setup && canCastSpells
     ? spellSlotsForLevel(character.level, cls?.spellcasting ?? 'none')
-    : []
+    : [])
+  const showSpellbook = free || canCastSpells || character.setup || character.spells.length > 0
 
-  const leave = async (edit: boolean) => {
+  const leave = async () => {
     if (leaving) return
-    if (free) {
-      setLeaving(true)
-      const saved = await flushSave()
-      setLeaving(false)
-      if (!saved) return
+    setLeaving(true)
+    const saved = await flushSave()
+    setLeaving(false)
+    if (saved) onBack()
+  }
+
+  const consumeItem = (id: string) => {
+    const catalogId = character.inventory.find((item) => item.id === id)?.catalogItemId
+    if (!free && !hpConfigured && (catalogId === 'potion-of-healing' || catalogId === 'potion-of-greater-healing')) {
+      setFreeSelection({ kind: 'hp' })
+      return
     }
-    if (edit) onEdit(getLatestCharacter())
-    else onBack()
+    consumeInventoryItem(id)
   }
 
   const adjustHp = (delta: number) => {
+    if (!hpConfigured) {
+      setFreeSelection({ kind: 'hp' })
+      return
+    }
     updateCharacter((current) => {
       if (free) {
         return { ...current, currentHp: Math.min(current.maxHp, Math.max(0, current.currentHp + delta)) }
@@ -233,15 +238,10 @@ export function CharacterSheet({
   }
 
   const adjustFreeResource = (id: string, delta: number) => updateCharacter((current) => {
-    if (!current.free) return current
-    return {
-      ...current, free: {
-        ...current.free,
-        resources: current.free.resources.map((resource) => resource.id === id ? {
-          ...resource, current: Math.min(resource.max, Math.max(0, resource.current + delta)),
-        } : resource),
-      },
-    }
+    const resources = characterResources(current).map((resource) => resource.id === id ? {
+      ...resource, current: Math.min(resource.max, Math.max(0, resource.current + delta)),
+    } : resource)
+    return current.free ? { ...current, free: { ...current.free, resources } } : { ...current, resources }
   })
 
   const addSpell = (spellId: string) => {
@@ -404,30 +404,12 @@ export function CharacterSheet({
     setLevelUpModal(false)
   }
 
-  const openAbilityInfo = (ability: AbilityId) => {
-    if (free) {
-      setFreeSelection({ kind: 'ability', ability })
-      return
-    }
-    const score = abilities[ability]
-    const linkedSkills = SKILLS.filter((s) => s.ability === ability).map((s) => s.name)
-    setInfo({
-      title: ABILITY_LABELS[ability],
-      subtitle: `Score ${score} (${formatSigned(abilityModifier(score))})`,
-      description: ABILITY_DESCRIPTIONS[ability],
-      details: [
-        { label: 'Base score', value: String(character.abilities[ability]) },
-        ...(itemStats.bonuses[ability] && character.abilityOverrides[ability] === undefined
-          ? [{ label: 'Item bonus', value: formatSigned(itemStats.bonuses[ability]) }]
-          : []),
-        { label: 'Modifier', value: formatSigned(abilityModifier(score)) },
-        {
-          label: 'Linked skills',
-          value: linkedSkills.length > 0 ? linkedSkills.join(', ') : 'None',
-        },
-      ],
-    })
-  }
+  const editor = freeSelection && <FreeSheetPanel
+    key={JSON.stringify(freeSelection)}
+    selection={freeSelection} character={character} characterClass={cls} campaignRules={campaignRules}
+    spellSlots={spellSlots} flushSave={flushSave} saveError={saveError}
+    updateCharacter={updateCharacter} onClose={() => setFreeSelection(null)}
+  />
 
   if (viewMode === 'short') {
     return (
@@ -448,13 +430,13 @@ export function CharacterSheet({
             saveError={saveError}
             inventoryError={inventoryError}
             equipment={equipment}
-            onBack={() => void leave(false)}
+            onBack={() => void leave()}
             onSwitchToFullView={() => setViewMode('full')}
             onRetrySave={retrySave}
             onAdjustHp={adjustHp}
-            onOpenAbilityInfo={openAbilityInfo}
+            onOpenEditor={setFreeSelection}
             onOpenInfo={setInfo}
-            onOpenFreeRoll={(content, rollBonus) => setInfo({ ...content, rollBonus })}
+            savingThrowItemBonus={itemStats.bonuses.savingThrows}
             onAdjustFreeResource={adjustFreeResource}
             onAdjustFeatureUses={adjustFeatureUses}
             onToggleSpellPrepared={toggleSpellPrepared}
@@ -467,14 +449,13 @@ export function CharacterSheet({
             onMoveOrStackItem={moveInventoryItem}
             onAdjustCapacity={adjustCapacity}
             onSetCurrency={setCurrency}
-            onConsumeItem={consumeInventoryItem}
+            onConsumeItem={consumeItem}
             onRemoveItem={removeInventoryItem}
           />
         </div>
         <EquipmentDialogs equipment={equipment} />
-        <InfoPanel content={info} onClose={() => setInfo(null)}>
-          {info?.rollBonus !== undefined && <FreeRollButton key={info.title} label={info.title} bonus={info.rollBonus} />}
-        </InfoPanel>
+        <InfoPanel content={info} onClose={() => setInfo(null)} />
+        {editor}
       </main>
     )
   }
@@ -484,7 +465,7 @@ export function CharacterSheet({
       <div className="sheet-inner">
         <nav className="sheet-topbar" aria-label="Character sheet navigation">
           <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Back to characters"
-            disabled={leaving} onClick={() => void leave(false)}>
+            disabled={leaving} onClick={() => void leave()}>
             <span className="sheet-topbar-icon" aria-hidden="true">←</span>
             <span className="sheet-topbar-label">Characters</span>
           </button>
@@ -499,41 +480,23 @@ export function CharacterSheet({
               <span className="sheet-topbar-icon" aria-hidden="true">◫</span>
               <span className="sheet-topbar-label">Short View</span>
             </button>
-            {saveStatus === 'saving' && (
-              <span className="sheet-save-status" role="status">
-                Saving…
-              </span>
-            )}
-            {saveStatus === 'saved' && (
-              <span className="sheet-save-status is-saved" role="status">
-                Saved
-              </span>
-            )}
-            {saveStatus === 'error' && (
-              <button
-                type="button"
-                className="sheet-save-status is-error"
-                role="alert"
-                title={saveError ?? 'Save failed'}
-                onClick={retrySave}
-              >
-                Save failed · Retry
-              </button>
-            )}
+            <SheetSaveStatus status={saveStatus} error={saveError} onSave={retrySave} />
             <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Edit character"
-              disabled={leaving} onClick={() => void leave(true)}>
+              disabled={leaving} onClick={() => setFreeSelection({ kind: 'profile' })}>
               <span className="sheet-topbar-icon" aria-hidden="true">✎</span>
               <span className="sheet-topbar-label">Edit</span>
             </button>
-            {!free && <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Short Rest" title="Short Rest" onClick={openShortRest}>
+            {!free && <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Short Rest" title="Short Rest"
+              onClick={() => !hpConfigured ? setFreeSelection({ kind: 'hp' }) : isAbilityAssigned(character, 'con') ? openShortRest() : setFreeSelection({ kind: 'ability', ability: 'con' })}>
               <span className="sheet-topbar-icon" aria-hidden="true">☾</span>
               <span className="sheet-topbar-label">Short Rest</span>
             </button>}
-            {!free && <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Long Rest" title="Long Rest" onClick={() => setRestModal('long')}>
+            {!free && <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Long Rest" title="Long Rest"
+              onClick={() => hpConfigured ? setRestModal('long') : setFreeSelection({ kind: 'hp' })}>
               <span className="sheet-topbar-icon" aria-hidden="true">☀</span>
               <span className="sheet-topbar-label">Long Rest</span>
             </button>}
-            {!free && character.level < maxLevel && (
+            {!free && hpConfigured && cls && ABILITY_IDS.every((ability) => isAbilityAssigned(character, ability)) && character.level < maxLevel && (
               <button type="button" className="sheet-btn sheet-topbar-icon-btn" aria-label="Level Up" title="Level Up" onClick={openLevelUp}>
                 <span className="sheet-topbar-icon" aria-hidden="true">↑</span>
                 <span className="sheet-topbar-label">Level Up</span>
@@ -554,12 +517,11 @@ export function CharacterSheet({
             <h1 className="sheet-name">{character.name}</h1>
             <p className="sheet-subtitle">
               {free ? [
-                `Level ${character.level}`, freeProfileLabel(character, 'speciesId'), freeProfileLabel(character, 'classId'),
-              ].filter(Boolean).join(' ') + ' · Free' : <>
-                Level {character.level} {species?.name ?? character.speciesId}{' '}
-                {cls?.name ?? character.classId}
-                {subclass ? ` · ${subclass.name}` : ''}
-              </>}
+                `Level ${character.level}`, profileLabel(character, 'speciesId'), profileLabel(character, 'classId'),
+              ].filter(Boolean).join(' ') + ' · Free' : [
+                `Level ${character.level}`, species?.name, cls?.name,
+              ].filter(Boolean).join(' ')}
+              {subclass && ` · ${subclass}`}
             </p>
             <p className="sheet-xp">
               XP {character.experience.toLocaleString()}{!free && ` · Proficiency Bonus ${formatSigned(pb)}`}
@@ -577,11 +539,11 @@ export function CharacterSheet({
           <div className="sheet-hp-card">
             <div className="sheet-hp-head">
               <div>
-                {free ? <button type="button" className="sheet-kicker free-stat-trigger" aria-label="Edit Hit Points"
-                  onClick={() => setFreeSelection({ kind: 'hp' })}>Hit Points</button> : <span className="sheet-kicker">Hit Points</span>}
+                <button type="button" className="sheet-kicker free-stat-trigger" aria-label="Edit Hit Points"
+                  onClick={() => setFreeSelection({ kind: 'hp' })}>Hit Points</button>
                 <div className="sheet-hp-numbers">
-                  <strong>{character.currentHp}</strong>
-                  <span>/ {character.maxHp}</span>
+                  <strong>{hpConfigured ? character.currentHp : '—'}</strong>
+                  {hpConfigured && <span>/ {character.maxHp}</span>}
                   {character.tempHp > 0 && (
                     <span className="sheet-temp-badge">+{character.tempHp} Temp</span>
                   )}
@@ -594,6 +556,7 @@ export function CharacterSheet({
                   type="number"
                   min={0}
                   value={character.tempHp}
+                  disabled={!hpConfigured}
                   onChange={(e) => setTempHp(e.target.value)}
                 />
               </label>
@@ -664,48 +627,25 @@ export function CharacterSheet({
           </div>
 
           <div className="sheet-stat-tiles">
-            {free ? (
-              <>
-                {([
-                  ['armorClassOverride', 'Armor Class', 'ac'],
-                  ['initiativeBonusOverride', 'Initiative', 'initiative'],
-                  ['speedOverride', 'Speed', 'speed'],
-                ] as const).map(([field, label, key]) => {
-                  const value = freeStat(character[field], key)
-                  return (
-                    <button type="button" className="sheet-stat-tile free-stat-trigger" key={field}
-                      onClick={() => setFreeSelection({ kind: 'combat', field })}>
-                      <span className="sheet-kicker">{label}</span>
-                      <strong>{value === null ? '—' : key === 'initiative' ? formatSigned(value) : value}</strong>
-                    </button>
-                  )
-                })}
-                <button type="button" className="sheet-stat-tile free-stat-trigger"
-                  onClick={() => setFreeSelection({ kind: 'progress' })}>
-                  <span className="sheet-kicker">Level</span>
-                  <strong>{character.level}</strong>
+            {([
+              ['armorClassOverride', 'Armor Class', 'ac', computedAc],
+              ['initiativeBonusOverride', 'Initiative', 'initiative', computedInitiative],
+              ['speedOverride', 'Speed', 'speed', computedSpeed],
+            ] as const).map(([field, label, key, computed]) => {
+              const value = free ? freeStat(character[field], key) : computed
+              return (
+                <button type="button" className="sheet-stat-tile free-stat-trigger" key={field}
+                  onClick={() => setFreeSelection({ kind: 'combat', field })}>
+                  <span className="sheet-kicker">{label}</span>
+                  <strong>{value === null ? '?' : key === 'initiative' ? formatSigned(value) : key === 'speed' && !free ? value + ' ft' : value}</strong>
                 </button>
-              </>
-            ) : <>
-            <div className="sheet-stat-tile">
-              <span className="sheet-kicker">Armor Class</span>
-              <strong>{computedAc}</strong>
-            </div>
-            <div className="sheet-stat-tile">
-              <span className="sheet-kicker">Initiative</span>
-              <strong>{formatSigned(computedInitiative)}</strong>
-            </div>
-            <div className="sheet-stat-tile">
-              <span className="sheet-kicker">Speed</span>
-              <strong>{computedSpeed} ft</strong>
-            </div>
-            <div className="sheet-stat-tile">
-              <span className="sheet-kicker">Hit Dice</span>
-              <strong>
-                {hitDiceRemaining}/{character.level} d{cls?.hitDie ?? 8}
-              </strong>
-            </div>
-            </>}
+              )
+            })}
+            <button type="button" className="sheet-stat-tile free-stat-trigger"
+              onClick={() => setFreeSelection({ kind: 'progress' })}>
+              <span className="sheet-kicker">{free || !cls ? 'Level' : 'Hit Dice'}</span>
+              <strong>{free || !cls ? character.level : hitDiceRemaining + '/' + character.level + ' d' + cls.hitDie}</strong>
+            </button>
           </div>
 
           {!free && <div className="sheet-death-saves" aria-label="Death saving throws">
@@ -753,7 +693,7 @@ export function CharacterSheet({
             <span aria-hidden="true">◆</span>
             Core
           </button>
-          {(free || canCastSpells) && (
+          {showSpellbook && (
             <button
               type="button"
               className={`sheet-tab${activeTab === 'spells' ? ' is-active' : ''}`}
@@ -790,19 +730,20 @@ export function CharacterSheet({
           <div className="sheet-abilities-grid">
             {ABILITY_IDS.map((ability) => {
               const score = abilities[ability]
-              const mod = free ? free.abilityModifiers[ability] : abilityModifier(score)
+              const assigned = isAbilityAssigned(character, ability)
+              const mod = free ? free.abilityModifiers[ability] : assigned ? abilityModifier(score) : undefined
               const bonuses = freeStatBonuses(freeItems, ability)
               return (
                 <button
                   key={ability}
                   type="button"
                   className="sheet-ability-tile"
-                  onClick={() => openAbilityInfo(ability)}
+                  onClick={() => setFreeSelection({ kind: 'ability', ability })}
                   title={bonuses.map(({ name, value }) => `${formatSigned(value)} ${name}`).join(', ') || undefined}
                 >
                   <span className="sheet-ability-code">{ability.toUpperCase()}</span>
                   <strong className="sheet-ability-mod">{mod === undefined ? '—' : formatSigned(mod)}</strong>
-                  <span className="sheet-ability-score">{score}</span>
+                  <AbilityScore className="sheet-ability-score" character={character} ability={ability} score={score} />
                 </button>
               )
             })}
@@ -816,8 +757,8 @@ export function CharacterSheet({
             <h2 className="sheet-section-title">Saving Throws</h2>
             <ul className="sheet-list">
               {ABILITY_IDS.map((ability) => {
-                const proficient = !free && (cls?.savingThrows.includes(ability) ?? false)
-                const bonus = free ? freeStat(free.savingThrows[ability] ?? null, 'savingThrows') : savingThrowBonus({
+                const proficient = !free && hasSavingThrowProficiency(character, ability, cls?.savingThrows)
+                const bonus = free ? freeStat(free.savingThrows[ability] ?? null, 'savingThrows') : !isAbilityAssigned(character, ability) ? null : savingThrowBonus({
                   score: abilities[ability],
                   proficient,
                   level: character.level,
@@ -828,21 +769,7 @@ export function CharacterSheet({
                     <button
                       type="button"
                       className="sheet-list-row"
-                      onClick={() =>
-                        free ? setFreeSelection({ kind: 'savingThrow', ability }) : setInfo({
-                          title: `${ABILITY_LABELS[ability]} Saving Throw`,
-                          subtitle: proficient ? 'Proficient' : 'Not proficient',
-                          description: ABILITY_DESCRIPTIONS[ability],
-                          details: [
-                            { label: 'Ability modifier', value: formatSigned(abilityModifier(abilities[ability])) },
-                            { label: 'Proficiency bonus', value: proficient ? formatSigned(pb) : '+0' },
-                            ...(itemStats.bonuses.savingThrows
-                              ? [{ label: 'Item bonus', value: formatSigned(itemStats.bonuses.savingThrows) }]
-                              : []),
-                            { label: 'Total bonus', value: formatSigned(bonus ?? 0) },
-                          ],
-                        })
-                      }
+                      onClick={() => setFreeSelection({ kind: 'savingThrow', ability })}
                     >
                       <span className={`sheet-prof-dot${proficient ? ' is-filled' : ''}`} aria-hidden="true" />
                       <span className="sheet-list-label">{ABILITY_LABELS[ability]}</span>
@@ -856,12 +783,13 @@ export function CharacterSheet({
 
           <section aria-label="Skills">
             <h2 className="sheet-section-title">Skills</h2>
+            <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'skills' })}>Manage Skills</button>
             <ul className="sheet-list">
-              {SKILLS.map((skill) => {
+              {SKILLS.filter((skill) => isSkillRecorded(character, skill.id)).map((skill) => {
                 const record = character.skills.find((s) => s.skillId === skill.id)
                 const proficiency = free ? 'none' : record?.proficiency ?? 'none'
                 const customBonus = record?.customBonus ?? 0
-                const bonus = free ? free.skillBonuses[skill.id] ?? null : skillBonus({
+                const bonus = free ? free.skillBonuses[skill.id] ?? null : !isAbilityAssigned(character, skill.ability) ? null : skillBonus({
                   score: abilities[skill.ability],
                   proficiency,
                   level: character.level,
@@ -872,24 +800,7 @@ export function CharacterSheet({
                     <button
                       type="button"
                       className="sheet-list-row"
-                      onClick={() =>
-                        free ? setFreeSelection({ kind: 'skill', id: skill.id }) : setInfo({
-                          title: skill.name,
-                          subtitle: `${ABILITY_LABELS[skill.ability]} skill`,
-                          description: `Uses your ${ABILITY_LABELS[skill.ability]} modifier${
-                            proficiency === 'expertise'
-                              ? ' plus double your Proficiency Bonus (Expertise).'
-                              : proficiency === 'proficient'
-                                ? ' plus your Proficiency Bonus.'
-                                : '.'
-                          }`,
-                          details: [
-                            { label: 'Proficiency', value: proficiency },
-                            { label: 'Ability modifier', value: formatSigned(abilityModifier(abilities[skill.ability])) },
-                            { label: 'Total bonus', value: formatSigned(bonus ?? 0) },
-                          ],
-                        })
-                      }
+                      onClick={() => setFreeSelection({ kind: 'skill', id: skill.id })}
                     >
                       <span
                         className={`sheet-prof-dot${
@@ -915,39 +826,29 @@ export function CharacterSheet({
         </div>
         )}
 
-        {activeTab === 'spells' && (free || canCastSpells) && (
+        {activeTab === 'spells' && showSpellbook && (
           <section aria-label="Spellbook">
             <h2 className="sheet-section-title">Spellbook</h2>
             <div className="sheet-spell-summary">
-              {free ? (
-                <>
-                  {(['spellSaveDc', 'spellAttack'] as const).map((field) => {
-                    const value = freeStat(free[field], field)
-                    return (
-                      <button key={field} type="button" className="sheet-stat-tile free-stat-trigger"
-                        onClick={() => setFreeSelection({ kind: 'spellStat', field })}>
-                        <span className="sheet-kicker">{field === 'spellAttack' ? 'Spell Attack' : 'Spell Save DC'}</span>
-                        <strong>{value === null ? '—' : field === 'spellAttack' ? formatSigned(value) : value}</strong>
-                      </button>
-                    )
-                  })}
-                </>
-              ) : <>
-              <div className="sheet-stat-tile">
-                <span className="sheet-kicker">Spell Save DC</span>
-                <strong>{spellSaveDC}</strong>
-              </div>
-              <div className="sheet-stat-tile">
-                <span className="sheet-kicker">Spell Attack</span>
-                <strong>{spellAttack !== null ? formatSigned(spellAttack) : '+0'}</strong>
-              </div>
-              {spellAbility && (
+              {([
+                ['spellSaveDc', 'Spell Save DC', spellSaveDC],
+                ['spellAttack', 'Spell Attack', spellAttack],
+              ] as const).map(([field, label, computed]) => {
+                const value = free ? freeStat(free[field], field) : computed
+                return (
+                  <button key={field} type="button" className="sheet-stat-tile free-stat-trigger"
+                    onClick={() => setFreeSelection({ kind: 'spellStat', field })}>
+                    <span className="sheet-kicker">{label}</span>
+                    <strong>{value === null ? '?' : field === 'spellAttack' ? formatSigned(value) : value}</strong>
+                  </button>
+                )
+              })}
+              {!free && spellAbility && (
                 <div className="sheet-stat-tile">
                   <span className="sheet-kicker">Spellcasting Ability</span>
                   <strong>{ABILITY_LABELS[spellAbility]}</strong>
                 </div>
               )}
-              </>}
             </div>
 
             {!free && <div className="sheet-spell-slots" aria-label="Spell slots">
@@ -1003,8 +904,10 @@ export function CharacterSheet({
                 ))}
               </select>
             </label>
-            {free &&
-              <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'spells' })}>Manage Spells</button>}
+            <div className="free-actions">
+              <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'spells' })}>Manage Spells</button>
+              {!free && <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'spellSlots' })}>Manage Spell Slots</button>}
+            </div>
 
             {groupCharacterSpells(character.spells).map(({ level, spells }) => {
               const levelLabel = level === null ? 'Unleveled' : level === 0 ? 'Cantrips' : `Level ${level}`
@@ -1073,12 +976,13 @@ export function CharacterSheet({
           <section aria-label="Inventory and equipment">
           <h2 className="sheet-section-title">Inventory &amp; Equipment</h2>
           <EquipmentBar equipment={equipment} />
+          <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'photos' })}>Character Photos</button>
           <div className="equip-layout">
             <EquipmentDoll
               equipment={equipment}
               figure={
                 <img
-                  src={character.fullBodyImageDataUrl || DEFAULT_FULL_BODY_IMAGE}
+                  src={character.fullBodyImageDataUrl || character.portraitDataUrl || DEFAULT_FULL_BODY_IMAGE}
                   alt=""
                   className="equip-figure"
                 />
@@ -1097,7 +1001,7 @@ export function CharacterSheet({
             onMoveOrStackItem={moveInventoryItem}
             onAdjustCapacity={adjustCapacity}
             onSetCurrency={setCurrency}
-            onConsumeItem={consumeInventoryItem}
+            onConsumeItem={consumeItem}
             onRemoveItem={removeInventoryItem}
           />
 
@@ -1107,6 +1011,7 @@ export function CharacterSheet({
         {activeTab === 'details' && (
           <section aria-label="Character details">
           <h2 className="sheet-section-title">Character Details</h2>
+          <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'notes' })}>Edit Notes</button>
           <div className="sheet-details-grid">
             {(
               [
@@ -1136,7 +1041,10 @@ export function CharacterSheet({
         {activeTab === 'core' && (
         <section aria-label="Abilities and features">
           <h2 className="sheet-section-title">Abilities &amp; Features</h2>
-          {free && <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'abilities' })}>Manage Abilities</button>}
+          <div className="free-actions">
+            <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'abilities' })}>Manage Abilities</button>
+            {!showSpellbook && <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'spells' })}>Manage Spells</button>}
+          </div>
           {character.features.length === 0 ? (
             <p className="sheet-empty">No features recorded yet.</p>
           ) : (
@@ -1200,12 +1108,12 @@ export function CharacterSheet({
         </section>
         )}
 
-        {activeTab === 'core' && free && (
+        {activeTab === 'core' && (
           <section aria-label="Resources">
             <h2 className="sheet-section-title">Resources</h2>
             <button type="button" className="sheet-btn" onClick={() => setFreeSelection({ kind: 'resources' })}>Manage Resources</button>
             <ul className="sheet-feature-list">
-              {free.resources.map((resource) => (
+              {resources.map((resource) => (
                 <li key={resource.id} className="sheet-feature-item">
                   <span className="sheet-feature-name">{resource.name}</span>
                   <div className="sheet-feature-uses">
@@ -1445,11 +1353,7 @@ export function CharacterSheet({
 
       <EquipmentDialogs equipment={equipment} />
       <InfoPanel content={info} onClose={() => setInfo(null)} />
-      {freeSelection && <FreeSheetPanel
-        key={JSON.stringify(freeSelection)}
-        selection={freeSelection} character={character} characterClass={cls}
-        updateCharacter={updateCharacter} onClose={() => setFreeSelection(null)}
-      />}
+      {editor}
     </main>
   )
 }

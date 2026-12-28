@@ -120,6 +120,17 @@
   object-fit: cover;
 }
 
+.short-view .short-progress-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 .short-identity-meta {
   flex: 1;
   min-width: 0;
@@ -142,18 +153,6 @@
   font-size: 12px;
   line-height: 1.35;
   color: var(--sheet-muted);
-}
-
-.short-save-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #6fbf82;
-}
-
-.short-save-dot.is-saving {
-  background: var(--sheet-accent-strong);
 }
 
 .short-text-btn {

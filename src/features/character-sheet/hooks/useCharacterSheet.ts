@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CharacterRecord } from '../domain/character'
 import type { CharacterRepository } from '../services/characterRepository'
 
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+export type SaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
 
 const AUTOSAVE_DEBOUNCE_MS = 450
 
@@ -69,7 +69,7 @@ export function useCharacterSheet(
       if (current === next) return
       latestRecordRef.current = next
       setCharacter(next)
-      setSaveStatus('saving')
+      setSaveStatus(inFlightRef.current ? 'saving' : 'pending')
       setSaveError(null)
       if (timerRef.current !== null) clearTimeout(timerRef.current)
       timerRef.current = setTimeout(() => { void flushSave() }, AUTOSAVE_DEBOUNCE_MS)
@@ -88,6 +88,5 @@ export function useCharacterSheet(
     updateCharacter,
     retrySave,
     flushSave,
-    getLatestCharacter: () => latestRecordRef.current,
   }
 }

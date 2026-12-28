@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { getClass, getSpecies, getSubclass } from '../../compendium'
 import type { CharacterRecord } from '../../domain/character'
-import { freeProfileLabel } from '../../domain/freeCharacter'
+import { hasConfiguredHp, profileLabel } from '../../domain/characterProfile'
 import './CharacterList.css'
 
 export type CharacterListProps = {
@@ -19,13 +18,9 @@ export type CharacterListProps = {
 }
 
 function describeCharacter(character: CharacterRecord): string {
-  if (character.ruleset === 'free') {
-    const identity = [freeProfileLabel(character, 'speciesId'), freeProfileLabel(character, 'classId')].filter(Boolean)
-    return ['Free', [`Level ${character.level}`, ...identity].join(' ')].join(' · ')
-  }
-  const species = getSpecies(character.speciesId)?.name ?? character.speciesId
-  const className = getClass(character.classId)?.name ?? character.classId
-  return `Level ${character.level} ${species} ${className}`
+  const identity = [`Level ${character.level}`, profileLabel(character, 'speciesId'), profileLabel(character, 'classId')]
+    .filter(Boolean).join(' ')
+  return character.ruleset === 'free' ? `Free · ${identity}` : identity
 }
 
 function CharacterRow({
@@ -41,7 +36,8 @@ function CharacterRow({
   onDuplicate?: (character: CharacterRecord) => void
   onRequestDelete?: (character: CharacterRecord) => void
 }) {
-  const subclass = character.subclassId ? getSubclass(character.subclassId)?.name : null
+  const subclass = profileLabel(character, 'subclassId')
+  const hpConfigured = hasConfiguredHp(character)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
   return (
@@ -64,8 +60,8 @@ function CharacterRow({
         </span>
         <span className="character-hp">
           <span className="character-hp-value">
-            {character.currentHp}
-            <span className="character-hp-max">/{character.maxHp} HP</span>
+            {hpConfigured ? character.currentHp : '—'}
+            <span className="character-hp-max">{hpConfigured ? `/${character.maxHp} HP` : ' HP'}</span>
           </span>
           <span className="character-hp-track" aria-hidden="true">
             <span className="character-hp-fill" style={{ transform: `scaleX(${hpShare})` }} />

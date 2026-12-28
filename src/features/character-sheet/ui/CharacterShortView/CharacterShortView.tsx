@@ -1,8 +1,10 @@
+import type { SaveStatus } from '../../hooks/useCharacterSheet'
+import { SheetSaveStatus } from '../CharacterSheet/SheetSaveStatus'
+import { AbilityScore } from '../CharacterSheet/AbilityScore'
 import { useRef, useState } from 'react'
 import {
   getClass,
   getSpecies,
-  getSubclass,
   SKILLS,
 } from '../../compendium'
 import { groupCharacterSpells } from '../../compendium/spells'
@@ -14,10 +16,11 @@ import {
   type ItemBonuses,
 } from '../../domain/character'
 import { equipmentBonusSources, freeStatBonuses } from '../../domain/equipmentStats'
-import { freeProfileLabel } from '../../domain/freeCharacter'
+import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned, isSkillRecorded, profileLabel } from '../../domain/characterProfile'
 import {
   abilityModifier,
   skillBonus,
+  savingThrowBonus,
 } from '../../rules/engine'
 import { FULL_BODY_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
@@ -27,6 +30,7 @@ import type { EquipmentController } from '../Equipment/useEquipment'
 import type { CustomItemInput } from '../Inventory/customItem'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
 import { ShortTabIcon } from '../Inventory/RpgIcons'
+import type { FreeSheetSelection } from '../CharacterSheet/FreeSheetPanel'
 import './CharacterShortView.css'
 
 export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.webp'
@@ -36,15 +40,15 @@ type ShortTab = 'character' | 'spells' | 'skills' | 'inventory'
 export type CharacterShortViewProps = {
   character: CharacterRecord
   abilities?: Record<AbilityId, number>
-  computedAc?: number
-  computedInitiative?: number
-  computedSpeed?: number
+  computedAc?: number | null
+  computedInitiative?: number | null
+  computedSpeed?: number | null
   canCastSpells?: boolean
   spellSaveDC?: number | null
   spellAttack?: number | null
   spellAbility?: AbilityId
   spellSlots?: number[]
-  saveStatus: 'idle' | 'saving' | 'saved' | 'error'
+  saveStatus: SaveStatus
   saveError: string | null
   inventoryError: string | null
   equipment: EquipmentController
@@ -52,9 +56,9 @@ export type CharacterShortViewProps = {
   onSwitchToFullView: () => void
   onRetrySave: () => void
   onAdjustHp: (delta: number) => void
-  onOpenAbilityInfo?: (ability: AbilityId) => void
+  onOpenEditor: (selection: FreeSheetSelection) => void
+  savingThrowItemBonus?: number
   onOpenInfo: (info: InfoPanelContent) => void
-  onOpenFreeRoll?: (info: InfoPanelContent, bonus: number) => void
   onAdjustFreeResource?: (resourceId: string, delta: number) => void
   onAdjustFeatureUses: (featureId: string, delta: number) => void
   onToggleSpellPrepared?: (spellId: string) => void
@@ -90,9 +94,9 @@ export function CharacterShortView({
   onSwitchToFullView,
   onRetrySave,
   onAdjustHp,
-  onOpenAbilityInfo,
+  onOpenEditor,
+  savingThrowItemBonus,
   onOpenInfo,
-  onOpenFreeRoll,
   onAdjustFreeResource,
   onAdjustFeatureUses,
   onToggleSpellPrepared,
@@ -114,7 +118,9 @@ export function CharacterShortView({
 
   const species = getSpecies(character.speciesId)
   const cls = getClass(character.classId)
-  const subclass = character.subclassId ? getSubclass(character.subclassId) : null
+  const subclass = profileLabel(character, 'subclassId')
+  const resources = characterResources(character)
+  const hpConfigured = hasConfiguredHp(character)
   const characterArt = character.fullBodyImageDataUrl || character.portraitDataUrl
   const characterArtLabel = character.fullBodyImageDataUrl
     ? `${character.name} full-body portrait`
@@ -124,30 +130,19 @@ export function CharacterShortView({
   const freeMetric = (base: number | null, key: keyof ItemBonuses, signed = false) => {
     const items = freeStatBonuses(sources, key)
     const total = (base ?? 0) + items.reduce((sum, item) => sum + item.value, 0)
-    const details = [
-      { label: 'Base', value: base === null ? '—' : String(base) },
-      ...items.map(({ name, value }) => ({ label: name, value: formatSigned(value) })),
-    ]
     return {
-      total, details, items,
+      total, items,
       display: base === null && items.length === 0 ? '—' : signed ? formatSigned(total) : String(total),
     }
   }
-  const renderFreeMetric = (label: string, base: number | null, key: keyof ItemBonuses, roll = false) => {
-    const stat = freeMetric(base, key, roll)
-    return (
-      <button type="button" className="short-stat-button" aria-label={`${label}: ${stat.display}`}
-        onClick={() => {
-          const info = { title: label, subtitle: stat.display, description: '', details: stat.details }
-          if (roll) onOpenFreeRoll?.(info, stat.total)
-          else onOpenInfo(info)
-        }}>{stat.display}</button>
-    )
-  }
+  const metricButton = (label: string, value: string | number, selection: FreeSheetSelection) => (
+    <button type="button" className="short-stat-button" aria-label={label + ": " + value}
+      onClick={() => onOpenEditor(selection)}>{value}</button>
+  )
   const spellGroups = groupCharacterSpells(character.spells)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
-  const hpTone = hpShare > 0.5 ? '' : hpShare > 0.25 ? ' is-hurt' : ' is-critical'
+  const hpTone = !hpConfigured || hpShare > 0.5 ? '' : hpShare > 0.25 ? ' is-hurt' : ' is-critical'
 
   const renderHpButton = (delta: number) => (
     <button
@@ -196,32 +191,19 @@ export function CharacterShortView({
           </span>
           <div className="short-identity-meta">
             <h1 className="short-name">{character.name}</h1>
-            <p className="short-sub">
+            <button type="button" className="short-sub short-progress-btn" aria-label="Level and experience"
+              onClick={() => onOpenEditor({ kind: 'progress' })}>
               {free ? [
-                `Level ${character.level}`, freeProfileLabel(character, 'speciesId'), freeProfileLabel(character, 'classId'),
+                `Level ${character.level}`, profileLabel(character, 'speciesId'), profileLabel(character, 'classId'),
               ].filter(Boolean).join(' ') + ' · Free' : <>
                 Level {character.level} {species?.name ?? character.speciesId}{' '}
                 {cls?.name ?? character.classId}
-                {subclass ? `, ${subclass.name}` : ''}
+                {subclass ? `, ${subclass}` : ''}
               </>}
-            </p>
-          </div>
-          {(saveStatus === 'saving' || saveStatus === 'saved') && (
-            <span className={`short-save-dot is-${saveStatus}`} role="status">
-              <span className="short-sr-only">{saveStatus === 'saving' ? 'Saving…' : 'Saved'}</span>
-            </span>
-          )}
-          {saveStatus === 'error' && (
-            <button
-              type="button"
-              className="short-text-btn is-error"
-              role="alert"
-              title={saveError ?? 'Save failed'}
-              onClick={onRetrySave}
-            >
-              Retry save
             </button>
-          )}
+          </div>
+          <SheetSaveStatus status={saveStatus} error={saveError} onSave={onRetrySave} />
+          <button type="button" className="short-icon-btn" aria-label="Edit character" onClick={() => onOpenEditor({ kind: 'profile' })}>✎</button>
           <button type="button" className="short-text-btn" onClick={onSwitchToFullView}>
             Full View
           </button>
@@ -237,7 +219,10 @@ export function CharacterShortView({
               aria-hidden="true"
             />
             <span className="short-hp-value">
-              <strong>{character.currentHp}</strong> / {character.maxHp}
+              <button type="button" className="short-stat-button" aria-label="Edit Hit Points"
+                onClick={() => onOpenEditor({ kind: 'hp' })}>
+                <strong>{hpConfigured ? character.currentHp : '—'}</strong>{hpConfigured && ' / ' + character.maxHp}
+              </button>
               {character.tempHp > 0 && (
                 <span className="short-hp-temp"> +{character.tempHp} temp</span>
               )}
@@ -250,15 +235,15 @@ export function CharacterShortView({
         <dl className="short-stats">
           <div>
             <dt>AC</dt>
-            <dd>{free ? renderFreeMetric('Armor Class', character.armorClassOverride, 'ac') : computedAc}</dd>
+            <dd>{metricButton('Armor Class', free ? freeMetric(character.armorClassOverride, 'ac').display : computedAc ?? '—', { kind: 'combat', field: 'armorClassOverride' })}</dd>
           </div>
           <div>
             <dt>Initiative</dt>
-            <dd>{free ? renderFreeMetric('Initiative', character.initiativeBonusOverride, 'initiative', true) : formatSigned(computedInitiative ?? 0)}</dd>
+            <dd>{metricButton('Initiative', free ? freeMetric(character.initiativeBonusOverride, 'initiative', true).display : computedInitiative == null ? '—' : formatSigned(computedInitiative), { kind: 'combat', field: 'initiativeBonusOverride' })}</dd>
           </div>
           <div>
             <dt>Speed</dt>
-            <dd>{free ? renderFreeMetric('Speed', character.speedOverride, 'speed') : `${computedSpeed} ft`}</dd>
+            <dd>{metricButton('Speed', free ? freeMetric(character.speedOverride, 'speed').display : computedSpeed == null ? '—' : computedSpeed + ' ft', { kind: 'combat', field: 'speedOverride' })}</dd>
           </div>
         </dl>
       </header>
@@ -278,6 +263,18 @@ export function CharacterShortView({
             }
             controls={
               <>
+                <button type="button" className="short-icon-btn" aria-label="Character Photos" title="Character Photos"
+                  onClick={() => onOpenEditor({ kind: 'photos' })}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4" y="5" width="16" height="14" rx="2" />
+                    <circle cx="9" cy="10" r="1.5" />
+                    <path d="m5 17 4-4 3 2 4-5 3 4" />
+                  </svg>
+                </button>
+                <button type="button" className="short-icon-btn" aria-label="Edit Notes" title="Edit Notes"
+                  onClick={() => onOpenEditor({ kind: 'notes' })}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6m-6 4h6" /></svg>
+                </button>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -322,35 +319,21 @@ export function CharacterShortView({
 
           <div className="short-abilities-strip" aria-label="Ability scores">
             {ABILITY_IDS.map((ability) => {
-              const adjusted = free ? freeMetric(character.abilities[ability], ability) : null
+              const assigned = isAbilityAssigned(character, ability)
+              const adjusted = free && assigned ? freeMetric(character.abilities[ability], ability) : null
               const score = adjusted?.total ?? abilities[ability]
-              const mod = free ? free.abilityModifiers[ability] : abilityModifier(score)
-              const showAbility = () => {
-                if (!adjusted) {
-                  onOpenAbilityInfo?.(ability)
-                  return
-                }
-                onOpenFreeRoll?.({
-                  title: ABILITY_LABELS[ability],
-                  subtitle: `Score ${score}`,
-                  description: '',
-                  details: [
-                    ...adjusted.details,
-                    { label: 'Check modifier', value: mod === undefined ? '—' : formatSigned(mod) },
-                  ],
-                }, mod ?? 0)
-              }
+              const mod = free ? free.abilityModifiers[ability] : assigned ? abilityModifier(score) : undefined
               return (
                 <button
                   key={ability}
                   type="button"
                   className="short-ability-pill"
-                  onClick={showAbility}
+                  onClick={() => onOpenEditor({ kind: 'ability', ability })}
                   title={adjusted?.items.map(({ name, value }) => `${formatSigned(value)} ${name}`).join(', ') || undefined}
                 >
                   <strong className="short-ability-mod">{mod === undefined ? '—' : formatSigned(mod)}</strong>
                   <span className="short-ability-code">
-                    {ability.toUpperCase()} <span className="short-ability-score">{score}</span>
+                    {ability.toUpperCase()} <AbilityScore className="short-ability-score" character={character} ability={ability} score={score} />
                   </span>
                 </button>
               )
@@ -361,7 +344,9 @@ export function CharacterShortView({
 
       {activeTab === 'spells' && (
         <section className="short-panel" aria-label="Spells">
-          {!free && !canCastSpells ? (
+          {!free && <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spellSlots' })}>Manage Spell Slots</button>}
+          <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spells' })}>Manage Spells</button>
+          {!free && !canCastSpells && spellGroups.length === 0 && !character.setup ? (
             <div className="short-empty-state">
               <p>This character does not have spellcasting.</p>
             </div>
@@ -370,11 +355,11 @@ export function CharacterShortView({
               <dl className="short-stats">
                 <div>
                   <dt>Save DC</dt>
-                  <dd>{free ? renderFreeMetric('Spell Save DC', free.spellSaveDc, 'spellSaveDc') : spellSaveDC}</dd>
+                  <dd>{metricButton('Spell Save DC', free ? freeMetric(free.spellSaveDc, 'spellSaveDc').display : spellSaveDC ?? '—', { kind: 'spellStat', field: 'spellSaveDc' })}</dd>
                 </div>
                 <div>
                   <dt>Attack</dt>
-                  <dd>{free ? renderFreeMetric('Spell Attack Bonus', free.spellAttack, 'spellAttack', true) : formatSigned(spellAttack ?? 0)}</dd>
+                  <dd>{metricButton('Spell Attack Bonus', free ? freeMetric(free.spellAttack, 'spellAttack', true).display : spellAttack == null ? '—' : formatSigned(spellAttack), { kind: 'spellStat', field: 'spellAttack' })}</dd>
                 </div>
                 {spellAbility && (
                   <div>
@@ -401,9 +386,10 @@ export function CharacterShortView({
                         >
                           <span>Lvl {levelIndex + 1}</span>
                           <span className="short-pips" aria-hidden="true">
-                            {Array.from({ length: maxSlots }, (_, index) => (
+                            {Array.from({ length: Math.min(maxSlots, 12) }, (_, index) => (
                               <i key={index} className={index < remaining ? 'is-full' : ''} />
                             ))}
+                            {maxSlots > 12 && <span>{remaining}/{maxSlots}</span>}
                           </span>
                         </button>
                         <button
@@ -486,12 +472,13 @@ export function CharacterShortView({
         <section className="short-panel" aria-label="Skills and features">
           <div className="short-section-block">
             <h2 className="short-sr-only">Skills</h2>
+            <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'skills' })}>Manage Skills</button>
             <ul className="sheet-list">
-              {SKILLS.map((skill) => {
+              {SKILLS.filter((skill) => isSkillRecorded(character, skill.id)).map((skill) => {
                 const record = character.skills.find((s) => s.skillId === skill.id)
                 const proficiency = record?.proficiency ?? 'none'
                 const manual = free?.skillBonuses[skill.id]
-                const bonus = free ? manual ?? 0 : skillBonus({
+                const bonus = free ? manual ?? null : !isAbilityAssigned(character, skill.ability) ? null : skillBonus({
                   score: abilities[skill.ability],
                   proficiency,
                   level: character.level,
@@ -502,29 +489,7 @@ export function CharacterShortView({
                     <button
                       type="button"
                       className="sheet-list-row"
-                      onClick={() => {
-                        if (free) {
-                          onOpenFreeRoll?.({
-                            title: skill.name,
-                            description: '',
-                            details: [{ label: 'Bonus', value: manual === undefined ? '—' : formatSigned(manual) }],
-                          }, bonus)
-                          return
-                        }
-                        onOpenInfo({
-                          title: skill.name,
-                          subtitle: `${ABILITY_LABELS[skill.ability]} skill`,
-                          description: `Uses ${ABILITY_LABELS[skill.ability]} modifier (${proficiency}).`,
-                          details: [
-                            { label: 'Proficiency', value: proficiency },
-                            {
-                              label: 'Ability modifier',
-                              value: formatSigned(abilityModifier(abilities[skill.ability])),
-                            },
-                            { label: 'Total bonus', value: formatSigned(bonus) },
-                          ],
-                        })
-                      }}
+                      onClick={() => onOpenEditor({ kind: 'skill', id: skill.id })}
                     >
                       <span
                         className={`sheet-prof-dot${
@@ -539,7 +504,7 @@ export function CharacterShortView({
                       <span className="sheet-list-label">
                         {skill.name}
                       </span>
-                      <strong className="sheet-list-bonus">{free && manual === undefined ? '—' : formatSigned(bonus)}</strong>
+                      <strong className="sheet-list-bonus">{bonus === null ? '—' : formatSigned(bonus)}</strong>
                     </button>
                   </li>
                 )
@@ -547,30 +512,31 @@ export function CharacterShortView({
             </ul>
           </div>
 
-          {free && (
-            <div className="short-section-block">
-              <h2 className="sheet-section-title">Saving Throws</h2>
-              <ul className="sheet-list">
-                {ABILITY_IDS.map((ability) => {
-                  const label = `${ABILITY_LABELS[ability]} Saving Throw`
-                  const stat = freeMetric(free.savingThrows[ability] ?? null, 'savingThrows', true)
-                  return (
-                    <li key={ability}>
-                      <button type="button" className="sheet-list-row" onClick={() =>
-                        onOpenFreeRoll?.({ title: label, description: '', details: stat.details }, stat.total)
-                      }>
-                        <span className="sheet-list-label">{ABILITY_LABELS[ability]}</span>
-                        <strong className="sheet-list-bonus">{stat.display}</strong>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
+          <div className="short-section-block">
+            <h2 className="sheet-section-title">Saving Throws</h2>
+            <ul className="sheet-list">
+              {ABILITY_IDS.map((ability) => {
+                const bonus = free ? freeMetric(free.savingThrows[ability] ?? null, 'savingThrows', true).display :
+                  !isAbilityAssigned(character, ability) ? '—' : formatSigned(savingThrowBonus({
+                    score: abilities[ability], proficient: hasSavingThrowProficiency(character, ability, cls?.savingThrows),
+                    level: character.level, miscBonus: savingThrowItemBonus,
+                  }))
+                return (
+                  <li key={ability}>
+                    <button type="button" className="sheet-list-row"
+                      onClick={() => onOpenEditor({ kind: 'savingThrow', ability })}>
+                      <span className="sheet-list-label">{ABILITY_LABELS[ability]}</span>
+                      <strong className="sheet-list-bonus">{bonus}</strong>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
 
           <div className="short-section-block">
             <h2 className="sheet-section-title">Features &amp; Abilities</h2>
+            <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'abilities' })}>Manage Abilities</button>
             {character.features.length === 0 ? (
               <p className="sheet-empty">No features recorded yet.</p>
             ) : (
@@ -633,11 +599,12 @@ export function CharacterShortView({
             )}
           </div>
 
-          {free && free.resources.length > 0 && (
+          {(
             <div className="short-section-block">
               <h2 className="sheet-section-title">Resources</h2>
+              <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'resources' })}>Manage Resources</button>
               <ul className="sheet-feature-list">
-                {free.resources.map((resource) => (
+                {resources.map((resource) => (
                   <li key={resource.id} className="sheet-feature-item has-uses">
                     <span className="sheet-feature-name">{resource.name}</span>
                     <div className="sheet-feature-uses">

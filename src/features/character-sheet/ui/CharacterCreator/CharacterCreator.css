@@ -330,6 +330,11 @@
 }
 
 .creator-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--character-surface, #16121f);
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
   display: flex;
   justify-content: space-between;
   gap: 10px;

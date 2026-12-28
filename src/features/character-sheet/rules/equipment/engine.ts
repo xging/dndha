@@ -39,6 +39,7 @@ export function buildEquipmentContext(
     speciesId: record.speciesId,
     speciesName: nameOf(record.speciesId),
     abilities: equipmentStats(record).abilities,
+    unassignedAbilities: record.setup?.unassignedAbilities,
     armorProficiencies: cls?.armorProficiencies ?? null,
     weaponProficiencies: cls?.weaponProficiencies ?? null,
     nameOf,

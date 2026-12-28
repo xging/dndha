@@ -1,4 +1,5 @@
 import { ABILITY_IDS, type CharacterRecord } from './character'
+import { characterResources, hasConfiguredHp, isAbilityAssigned } from './characterProfile'
 
 export type CharacterValidationError =
   | 'name-required'
@@ -12,6 +13,7 @@ export type CharacterValidationError =
   | 'duplicate-skill'
   | 'duplicate-spell'
   | 'invalid-free-data'
+  | 'invalid-setup'
 
 export type CharacterValidationLimits = {
   maxLevel?: number
@@ -33,7 +35,8 @@ export function validateCharacterRecord(
   for (const ability of ABILITY_IDS) {
     const value = record.abilities[ability]
     const override = record.abilityOverrides[ability]
-    if (isFree ? !Number.isSafeInteger(value) : !Number.isFinite(value) || value < 1 || value > 30) {
+    if (isAbilityAssigned(record, ability) &&
+      (isFree ? !Number.isSafeInteger(value) : !Number.isFinite(value) || value < 1 || value > 30)) {
       errors.add('ability-out-of-range')
     }
     if (!isFree && override !== undefined && (!Number.isFinite(override) || override < 1 || override > 30)) {
@@ -43,7 +46,7 @@ export function validateCharacterRecord(
 
   if (
     !Number.isFinite(record.maxHp) ||
-    (isFree ? record.maxHp < 0 : record.maxHp <= 0) ||
+    (isFree || !hasConfiguredHp(record) ? record.maxHp < 0 : record.maxHp <= 0) ||
     !Number.isFinite(record.currentHp) ||
     record.currentHp < 0 ||
     record.currentHp > record.maxHp ||
@@ -95,6 +98,14 @@ export function validateCharacterRecord(
   const spellIds = record.spells.map((spell) => spell.spellId)
   if (new Set(spellIds).size !== spellIds.length) errors.add('duplicate-spell')
 
+  const resources = characterResources(record)
+  if (
+    record.spellSlotCapacity?.some((value) => !Number.isSafeInteger(value) || value < 0) ||
+    new Set(resources.map(({ id }) => id)).size !== resources.length ||
+    resources.some(({ name, current, max }) => !name.trim() ||
+      !Number.isSafeInteger(current) || !Number.isSafeInteger(max) || current < 0 || current > max)
+  ) errors.add(isFree ? 'invalid-free-data' : 'invalid-setup')
+
   if (isFree) {
     const data = record.free
     const stats = [
@@ -107,14 +118,10 @@ export function validateCharacterRecord(
       ...Object.values(data?.savingThrows ?? {}),
       ...Object.values(data?.skillBonuses ?? {}),
     ]
-    const resources = data?.resources ?? []
     if (
       !data ||
       !Number.isSafeInteger(record.experience) ||
       stats.some((value) => value != null && !Number.isSafeInteger(value)) ||
-      new Set(resources.map(({ id }) => id)).size !== resources.length ||
-      resources.some(({ name, current, max }) => !name.trim() ||
-        !Number.isSafeInteger(current) || !Number.isSafeInteger(max) || current < 0 || current > max) ||
       record.features.some(({ name, usesRemaining, maxUses }) => !name.trim() ||
         (maxUses === null ? usesRemaining !== null : !Number.isSafeInteger(maxUses) ||
           usesRemaining === null || !Number.isSafeInteger(usesRemaining) ||

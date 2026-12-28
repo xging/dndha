@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Creator follows active campaign pack
-The system SHALL apply the active campaign pack in the Character Creator: starting level and starting gold for new characters, allowed ability methods with their limits, HP per level mode, and content availability from the resolved rules.
+The system SHALL apply the active campaign pack in the Character Creator for the default D&D starting level and catalog availability. Ability assignment methods and HP-per-level rules SHALL be available in the character sheet. Starting gold and equipment SHALL remain unassigned until the player enters them.
 
 #### Scenario: Heroic start character
 - **WHEN** активен пресет «Героический старт» (уровень 3, Point Buy 30, 150 gp) и пользователь создаёт персонажа

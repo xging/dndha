@@ -50,6 +50,7 @@ export type EquipmentRuleContext = {
   speciesId: string
   speciesName: string
   abilities: AbilityScores
+  unassignedAbilities?: readonly (keyof AbilityScores)[]
   /** Null when the class is unknown, so proficiency cannot be judged. */
   armorProficiencies: readonly string[] | null
   weaponProficiencies: readonly string[] | null

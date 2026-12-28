@@ -85,7 +85,6 @@ export function CharacterSheetPlayground() {
           load()
           setView({ kind: 'list' })
         }}
-        onEdit={(character) => setView({ kind: 'edit', character })}
         onSaved={() => load()}
       />
     )
