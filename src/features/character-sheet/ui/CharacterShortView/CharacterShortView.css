@@ -271,6 +271,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.short-stat-button {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--sheet-accent-strong);
+  background: transparent;
+  cursor: pointer;
+}
+
 /* Body: the only region allowed to scroll */
 .short-body {
   flex: 1;

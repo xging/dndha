@@ -1,3 +1,5 @@
+import type { CharacterSpellRecord } from '../domain/character'
+
 export type SpellDefinition = {
   id: string
   name: string
@@ -52,4 +54,19 @@ export function getSpell(id: string): SpellDefinition | undefined {
 
 export function getSpellsByLevel(level: number): SpellDefinition[] {
   return SPELLS.filter((spell) => spell.level === level)
+}
+
+
+export function groupCharacterSpells(records: CharacterSpellRecord[]) {
+  const entries = records.flatMap((known) => {
+    const catalog = known.custom ? undefined : getSpell(known.spellId)
+    const spell = known.custom ?? catalog
+    return spell ? [{ known, spell, catalog }] : []
+  })
+  const levels = [...new Set(entries.map(({ spell }) => spell.level))]
+    .sort((left, right) => (left ?? Infinity) - (right ?? Infinity))
+  return levels.map((level) => ({
+    level,
+    spells: entries.filter(({ spell }) => spell.level === level),
+  }))
 }

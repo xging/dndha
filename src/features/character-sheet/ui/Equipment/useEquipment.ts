@@ -22,6 +22,8 @@ export const EQUIPPED_DRAG_TYPE = 'application/x-equipped-item'
 
 type CharacterChange = (current: CharacterRecord) => CharacterRecord
 
+const FREE_EQUIPMENT_RULES: EquipmentRulesConfig = { ...DEFAULT_EQUIPMENT_RULES, mode: 'free' }
+
 export type EquipmentDialogState =
   | { type: 'slot'; slotId: EquipmentSlotId }
   | { type: 'item'; itemId: string }
@@ -52,7 +54,9 @@ export function useEquipment({ character, updateCharacter, classes, species }: U
   const [pending, setPending] = useState<PendingChange | null>(null)
 
   const reference = useMemo<EquipmentReference>(() => ({ classes, species }), [classes, species])
-  const config = character.equipmentRules ?? DEFAULT_EQUIPMENT_RULES
+  const config = character.ruleset === 'free'
+    ? FREE_EQUIPMENT_RULES
+    : character.equipmentRules ?? DEFAULT_EQUIPMENT_RULES
   const rules = useMemo(() => resolveEquipmentRules(config), [config])
   const evaluate = (record: CharacterRecord) =>
     evaluateEquipment(buildEquipmentContext(record, reference), rules)
@@ -88,7 +92,7 @@ export function useEquipment({ character, updateCharacter, classes, species }: U
     }))
 
   const setRules = (next: EquipmentRulesConfig) =>
-    updateCharacter((current) => ({ ...current, equipmentRules: next }))
+    updateCharacter((current) => current.ruleset === 'free' ? current : { ...current, equipmentRules: next })
 
   return {
     character,

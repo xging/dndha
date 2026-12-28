@@ -143,14 +143,14 @@ export function EquipmentBar({
   const extraCount = EXTRA_SLOT_IDS.filter((slotId) => character.equipment.slots[slotId]).length
   return (
     <div className="equip-bar">
-      <button
+      {character.ruleset !== 'free' && <button
         type="button"
         className="equip-bar-btn"
         aria-label={`Equipment rules: ${MODE_LABELS[rules.mode]}`}
         onClick={() => equipment.openDialog({ type: 'settings' })}
       >
         Rules: <strong>{MODE_LABELS[rules.mode]}</strong>
-      </button>
+      </button>}
       <span className="equip-bar-text">
         Attuned{' '}
         <strong>

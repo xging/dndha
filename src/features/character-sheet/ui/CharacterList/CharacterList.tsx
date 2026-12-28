@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { getClass, getSpecies, getSubclass } from '../../compendium'
 import type { CharacterRecord } from '../../domain/character'
+import { freeProfileLabel } from '../../domain/freeCharacter'
 import './CharacterList.css'
 
 export type CharacterListProps = {
@@ -18,6 +19,10 @@ export type CharacterListProps = {
 }
 
 function describeCharacter(character: CharacterRecord): string {
+  if (character.ruleset === 'free') {
+    const identity = [freeProfileLabel(character, 'speciesId'), freeProfileLabel(character, 'classId')].filter(Boolean)
+    return ['Free', [`Level ${character.level}`, ...identity].join(' ')].join(' · ')
+  }
   const species = getSpecies(character.speciesId)?.name ?? character.speciesId
   const className = getClass(character.classId)?.name ?? character.classId
   return `Level ${character.level} ${species} ${className}`

@@ -11,6 +11,7 @@ export type CharacterValidationError =
   | 'invalid-quantity'
   | 'duplicate-skill'
   | 'duplicate-spell'
+  | 'invalid-free-data'
 
 export type CharacterValidationLimits = {
   maxLevel?: number
@@ -21,30 +22,34 @@ export function validateCharacterRecord(
   limits?: CharacterValidationLimits,
 ): CharacterValidationError[] {
   const errors = new Set<CharacterValidationError>()
+  const isFree = record.ruleset === 'free'
   const maxLevel = limits?.maxLevel ?? 20
 
   if (!record.name.trim()) errors.add('name-required')
-  if (!Number.isInteger(record.level) || record.level < 1 || record.level > maxLevel) {
+  if (!Number.isSafeInteger(record.level) || record.level < 1 || (!isFree && record.level > maxLevel)) {
     errors.add('level-out-of-range')
   }
 
   for (const ability of ABILITY_IDS) {
     const value = record.abilities[ability]
     const override = record.abilityOverrides[ability]
-    if (!Number.isFinite(value) || value < 1 || value > 30) errors.add('ability-out-of-range')
-    if (override !== undefined && (!Number.isFinite(override) || override < 1 || override > 30)) {
+    if (isFree ? !Number.isSafeInteger(value) : !Number.isFinite(value) || value < 1 || value > 30) {
+      errors.add('ability-out-of-range')
+    }
+    if (!isFree && override !== undefined && (!Number.isFinite(override) || override < 1 || override > 30)) {
       errors.add('ability-out-of-range')
     }
   }
 
   if (
     !Number.isFinite(record.maxHp) ||
-    record.maxHp <= 0 ||
+    (isFree ? record.maxHp < 0 : record.maxHp <= 0) ||
     !Number.isFinite(record.currentHp) ||
     record.currentHp < 0 ||
     record.currentHp > record.maxHp ||
     !Number.isFinite(record.tempHp) ||
-    record.tempHp < 0
+    record.tempHp < 0 ||
+    (isFree && ![record.maxHp, record.currentHp, record.tempHp].every(Number.isSafeInteger))
   ) {
     errors.add('hp-out-of-range')
   }
@@ -89,6 +94,35 @@ export function validateCharacterRecord(
 
   const spellIds = record.spells.map((spell) => spell.spellId)
   if (new Set(spellIds).size !== spellIds.length) errors.add('duplicate-spell')
+
+  if (isFree) {
+    const data = record.free
+    const stats = [
+      record.speedOverride,
+      record.armorClassOverride,
+      record.initiativeBonusOverride,
+      data?.spellAttack,
+      data?.spellSaveDc,
+      ...Object.values(data?.abilityModifiers ?? {}),
+      ...Object.values(data?.savingThrows ?? {}),
+      ...Object.values(data?.skillBonuses ?? {}),
+    ]
+    const resources = data?.resources ?? []
+    if (
+      !data ||
+      !Number.isSafeInteger(record.experience) ||
+      stats.some((value) => value != null && !Number.isSafeInteger(value)) ||
+      new Set(resources.map(({ id }) => id)).size !== resources.length ||
+      resources.some(({ name, current, max }) => !name.trim() ||
+        !Number.isSafeInteger(current) || !Number.isSafeInteger(max) || current < 0 || current > max) ||
+      record.features.some(({ name, usesRemaining, maxUses }) => !name.trim() ||
+        (maxUses === null ? usesRemaining !== null : !Number.isSafeInteger(maxUses) ||
+          usesRemaining === null || !Number.isSafeInteger(usesRemaining) ||
+          usesRemaining < 0 || usesRemaining > maxUses)) ||
+      record.spells.some(({ custom }) => custom && (!custom.name.trim() ||
+        (custom.level != null && (!Number.isSafeInteger(custom.level) || custom.level < 0))))
+    ) errors.add('invalid-free-data')
+  }
 
   return [...errors]
 }

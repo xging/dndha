@@ -1,0 +1,98 @@
+.free-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.free-stat-trigger {
+  cursor: pointer;
+  text-align: left;
+}
+
+.free-stat-trigger.sheet-stat-tile {
+  font: inherit;
+  color: inherit;
+}
+
+.free-stat-trigger.sheet-kicker {
+  font-family: inherit;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.free-stat-trigger:focus-visible {
+  outline: 2px solid var(--sheet-accent-strong);
+  outline-offset: 2px;
+}
+
+.free-creator-entries {
+  --sheet-surface: var(--character-surface);
+  --sheet-text: var(--character-text);
+  --sheet-line: var(--character-line);
+  --sheet-accent: var(--character-accent);
+}
+
+.free-section {
+  margin-top: 1.25rem;
+}
+
+.free-section > summary,
+.free-card summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.free-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: 0.6rem;
+}
+
+.free-grid:not(:first-child),
+.free-section > .free-card {
+  margin-top: 0.6rem;
+}
+
+.free-card {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--sheet-line);
+  border-radius: 0.65rem;
+  background: var(--sheet-surface);
+  overflow-wrap: anywhere;
+}
+
+.free-field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.free-field :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.5rem;
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--sheet-line);
+  border-radius: 0.35rem;
+  background: var(--sheet-surface);
+  color-scheme: dark;
+}
+
+.free-field :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--sheet-accent);
+  outline-offset: 1px;
+}
+
+.free-description {
+  white-space: pre-wrap;
+}
+
