@@ -17,7 +17,8 @@
 }
 
 .equip-col,
-.equip-hands {
+.equip-hands,
+.equip-controls {
   --equip-slot: clamp(40px, calc((100cqh - 32px) / 6), 68px);
   position: absolute;
   display: flex;
@@ -51,10 +52,16 @@
 }
 
 .equip-controls {
-  display: flex;
+  inset-block-start: 4px;
+  inset-inline: calc(var(--equip-slot) + 6px);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 2px;
+  pointer-events: none;
 }
 
 .equip-controls .short-icon-btn {
+  pointer-events: auto;
   background: rgb(17 18 20 / 70%);
 }
 

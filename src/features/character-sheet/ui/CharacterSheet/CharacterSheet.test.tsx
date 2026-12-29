@@ -39,7 +39,7 @@ describe('CharacterSheet', () => {
     const hero = await repo.save(makeHero())
     const persist = vi.spyOn(repo, 'save').mockRejectedValueOnce(new Error('Storage unavailable'))
     render(<CharacterSheet character={hero} repository={repo} onBack={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: /^STR\b/ }))
+    fireEvent.click(screen.getByRole('button', { name: /STR\b/ }))
     const panel = within(screen.getByRole('dialog', { name: 'Strength' }))
     const input = panel.getByLabelText('Base Strength')
     input.focus()
@@ -64,8 +64,7 @@ describe('CharacterSheet', () => {
       quantity: 1, slotIndex: 0, customTraits: { bonuses: { str: 2 } } }]
     hero.equipment.slots['ring-1'] = 'ring'
     render(<CharacterSheet character={hero} repository={new InMemoryCharacterRepository()} onBack={vi.fn()} />)
-    for (const mode of ['full', 'short']) {
-      if (mode === 'short') fireEvent.click(screen.getByRole('button', { name: 'Short View' }))
+    {
       const tile = within(screen.getByLabelText('Ability scores')).getByRole('button', { name: /STR/ })
       if (override === undefined) expect(tile).toHaveTextContent('30 (+1)')
       else {
@@ -115,7 +114,10 @@ describe('CharacterSheet', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Decrease HP by 5' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Hit Points' }))
     fireEvent.click(screen.getByRole('button', { name: 'Death save success 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     fireEvent.click(screen.getByRole('button', { name: 'Use Second Wind' }))
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
@@ -139,7 +141,7 @@ describe('CharacterSheet', () => {
         onBack={vi.fn()}      />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /^STR\b/ }))
+    fireEvent.click(screen.getByRole('button', { name: /STR\b/ }))
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent('Strength')
     expect(dialog).toHaveTextContent('Athletics')
@@ -180,11 +182,15 @@ describe('CharacterSheet', () => {
         onBack={vi.fn()}      />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Spells' }))
-    const spellSelect = screen.getByRole('combobox', { name: 'Add spell' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Spells' }))
+    fireEvent.click(screen.getByText('Spell Catalog'))
+    const spellSelect = screen.getByLabelText('Catalog Spell')
     fireEvent.change(spellSelect, { target: { value: 'magic-missile' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Catalog Spell' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     fireEvent.click(screen.getByRole('button', { name: 'Prepare Magic Missile' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Use 1-level spell slot' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Use 1-level spell slot/ }))
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
       timeout: 2000,
@@ -206,7 +212,7 @@ describe('CharacterSheet', () => {
         onBack={vi.fn()}      />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gear' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventory' }))
     fireEvent.click(screen.getByRole('button', { name: '+ Add Item' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add Chain Mail' }))
     fireEvent.change(screen.getByRole('spinbutton', { name: 'GP currency' }), {
@@ -242,7 +248,7 @@ describe('CharacterSheet', () => {
         onBack={vi.fn()}      />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Notes' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Backstory' }), {
       target: { value: 'Lyra guarded the northern roads.' },
     })
@@ -274,6 +280,7 @@ describe('CharacterSheet', () => {
         onBack={vi.fn()}      />,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Rest' }))
     fireEvent.click(screen.getByRole('button', { name: 'Short Rest' }))
     expect(screen.getByRole('dialog', { name: 'Short Rest' })).toHaveTextContent('Hit Dice spent')
     fireEvent.click(screen.getByRole('button', { name: 'Take Short Rest' }))
@@ -285,6 +292,7 @@ describe('CharacterSheet', () => {
     let persisted = await repo.get(hero.id)
     expect(persisted?.hitDiceUsed).toBe(2)
 
+    fireEvent.click(screen.getByRole('button', { name: 'Rest' }))
     fireEvent.click(screen.getByRole('button', { name: 'Long Rest' }))
     expect(screen.getByRole('dialog', { name: 'Long Rest' })).toHaveTextContent('Spell slots restored')
     fireEvent.click(screen.getByRole('button', { name: 'Take Long Rest' }))
@@ -310,6 +318,7 @@ describe('CharacterSheet', () => {
         onBack={vi.fn()}      />,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Level and experience' }))
     fireEvent.click(screen.getByRole('button', { name: 'Level Up' }))
     expect(screen.getByRole('dialog', { name: 'Level Up' })).toHaveTextContent('Level 4')
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Level Up' }))

@@ -166,7 +166,7 @@ export function itemStatDetails(
         : [{ label: 'Base AC', value: String(armorClass) }]),
     ...(weight === undefined ? [] : [{ label: 'Weight', value: `${weight} lb` }]),
     ...(cost ? [{ label: 'Cost', value: cost }] : []),
-    ...ITEM_BONUS_KEYS.flatMap((key) => {
+    ...ITEM_BONUS_KEYS.filter(key => key !== 'initiative').flatMap((key) => {
       const value = bonuses[key]
       return value ? [{ label: ITEM_BONUS_LABELS[key], value: value > 0 ? `+${value}` : String(value) }] : []
     }),

@@ -288,7 +288,8 @@ export function FreeCharacterEntries({ character, section, characterClass, speci
             const spell = custom ?? getSpell(id)
             const name = spell?.name ?? id
             const remove = () => updateCharacter((current) => ({
-              ...current, spells: current.spells.filter((item) => item.spellId !== id),
+              ...current, ...(current.concentrationSpellId === id && { concentrationSpellId: null }),
+              spells: current.spells.filter((item) => item.spellId !== id),
             }))
             const catalogSpell = custom ? undefined : getSpell(id)
             const description = catalogSpell ? [

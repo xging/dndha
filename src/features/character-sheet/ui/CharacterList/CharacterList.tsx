@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { CharacterRecord } from '../../domain/character'
+import { characterPhoto, type CharacterRecord } from '../../domain/character'
 import { hasConfiguredHp, profileLabel } from '../../domain/characterProfile'
 import './CharacterList.css'
 
@@ -37,6 +37,7 @@ function CharacterRow({
   onRequestDelete?: (character: CharacterRecord) => void
 }) {
   const subclass = profileLabel(character, 'subclassId')
+  const photo = characterPhoto(character)
   const hpConfigured = hasConfiguredHp(character)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
@@ -49,8 +50,8 @@ function CharacterRow({
         aria-label={`Open ${character.name}`}
       >
         <span className="character-portrait" aria-hidden="true">
-          {character.portraitDataUrl
-            ? <img src={character.portraitDataUrl} alt="" />
+          {photo
+            ? <img src={photo} alt="" />
             : character.name.trim().charAt(0).toUpperCase()}
         </span>
         <span className="character-identity">

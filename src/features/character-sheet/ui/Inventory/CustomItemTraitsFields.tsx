@@ -154,7 +154,7 @@ export function CustomItemTraitsFields({
       <details className="inv-more">
         <summary>Bonuses and effects</summary>
         <div className="inv-number-grid">
-          {ITEM_BONUS_KEYS.map((key) => (
+          {ITEM_BONUS_KEYS.filter(key => key !== 'initiative').map((key) => (
             <label className="inv-field" key={key}>
               <span>{ITEM_BONUS_LABELS[key]}</span>
               <input

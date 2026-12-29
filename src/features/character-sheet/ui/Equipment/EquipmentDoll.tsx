@@ -107,11 +107,11 @@ export function EquipmentDoll({
   return (
     <div className="equip-stage" role="group" aria-label="Equipment">
       {figure}
+      {controls && <div className="equip-controls">{controls}</div>}
       <div className="equip-col is-left">{LEFT_SLOTS.map(renderSlot)}</div>
       <div className="equip-col is-right">{RIGHT_SLOTS.map(renderSlot)}</div>
       <div className="equip-hands">
         {renderSlot('main-hand')}
-        <div className="equip-controls">{controls}</div>
         {renderSlot('off-hand')}
       </div>
     </div>

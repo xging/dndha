@@ -13,8 +13,7 @@ const repository = createCharacterRepository()
 type ViewState =
   | { kind: 'list' }
   | { kind: 'create' }
-  | { kind: 'edit'; character: CharacterRecord }
-  | { kind: 'sheet'; character: CharacterRecord }
+  | { kind: 'sheet'; character: CharacterRecord; editProfile?: boolean }
 
 export function CharacterSheetPlayground() {
   const campaign = useCampaignRules()
@@ -62,25 +61,14 @@ export function CharacterSheetPlayground() {
     )
   }
 
-  if (view.kind === 'edit') {
-    return (
-      <CharacterCreator
-        existing={view.character}
-        campaignRules={campaign.resolveById(view.character.campaignId)}
-        onSave={handleSave}
-        onCancel={() => setView({ kind: 'sheet', character: view.character })}
-      />
-    )
-  }
-
   if (view.kind === 'sheet') {
     return (
       <CharacterSheet
         key={view.character.id}
         character={view.character}
+        editProfileOnOpen={view.editProfile}
         campaignRules={campaign.resolveById(view.character.campaignId)}
         repository={repository}
-        initialViewMode="short"
         onBack={() => {
           load()
           setView({ kind: 'list' })
@@ -107,7 +95,7 @@ export function CharacterSheetPlayground() {
       onRetry={load}
       onCreate={() => setView({ kind: 'create' })}
       onOpen={(character) => setView({ kind: 'sheet', character })}
-      onEdit={(character) => setView({ kind: 'edit', character })}
+      onEdit={(character) => setView({ kind: 'sheet', character, editProfile: true })}
       onDuplicate={(character) => void handleDuplicate(character)}
       onDelete={(character) => void handleDelete(character)}
     />

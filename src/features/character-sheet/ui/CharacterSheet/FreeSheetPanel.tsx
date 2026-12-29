@@ -2,19 +2,17 @@ import { useRef, useState, type ReactNode } from 'react'
 import { getClass, SKILLS, type ClassDefinition } from '../../compendium'
 import { createFreeCharacterData, type AbilityId, type CharacterRecord, type ItemBonuses, type SkillProficiencyLevel } from '../../domain/character'
 import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned } from '../../domain/characterProfile'
-import { equipmentBonusSources, equipmentStats, freeStatBonuses } from '../../domain/equipmentStats'
+import { equipmentBonusSources, equipmentStats, freeStatBreakdown } from '../../domain/equipmentStats'
 import { resolveCampaignRules, type ResolvedCampaignRules } from '../../domain/campaignRules'
 import { CharacterProfileForm } from '../CharacterCreator/CharacterCreator'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
 import { FreeCharacterEntries } from './FreeCharacterEntries'
 import { FreeNumberField } from './FreeNumberField'
-import { CharacterPhotos } from './CharacterPhotos'
 import { AbilityAssignmentTools } from './AbilityAssignmentTools'
 
 const COMBAT_FIELDS = {
   armorClassOverride: { label: 'Armor Class', itemKey: 'ac' },
-  initiativeBonusOverride: { label: 'Initiative', itemKey: 'initiative' },
   speedOverride: { label: 'Speed', itemKey: 'speed' },
 } as const
 
@@ -28,9 +26,10 @@ export type FreeSheetSelection =
   | { kind: 'skill'; id: string }
   | { kind: 'combat'; field: keyof typeof COMBAT_FIELDS }
   | { kind: 'spellStat'; field: keyof typeof SPELL_FIELDS }
-  | { kind: 'hp' | 'progress' | 'abilities' | 'spells' | 'resources' | 'profile' | 'photos' | 'notes' | 'spellSlots' | 'skills' }
+  | { kind: 'effects' | 'hp' | 'progress' | 'abilities' | 'spells' | 'resources' | 'profile' | 'notes' | 'spellSlots' | 'skills' }
 
 type Props = {
+  extraControls?: ReactNode
   selection: FreeSheetSelection
   character: CharacterRecord
   characterClass?: ClassDefinition
@@ -43,11 +42,10 @@ type Props = {
 }
 
 export function FreeSheetPanel({
-  selection, character, characterClass, campaignRules, spellSlots = [],
+  extraControls, selection, character, characterClass, campaignRules, spellSlots = [],
   flushSave, saveError, updateCharacter, onClose,
 }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null)
-  const [photoBusy, setPhotoBusy] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const save = async () => {
     const controls = controlsRef.current
@@ -62,6 +60,7 @@ export function FreeSheetPanel({
     if (await flushSave()) onClose()
     else setSubmitting(false)
   }
+  const [effectName, setEffectName] = useState('')
   const [pickedSkill, setPickedSkill] = useState('')
   const isFree = character.ruleset === 'free'
   const data = character.free ?? createFreeCharacterData()
@@ -69,10 +68,10 @@ export function FreeSheetPanel({
   const sources = equipmentBonusSources(character)
   const closeable = (title: string, controls: ReactNode, details?: InfoPanelContent['details']) =>
     <InfoPanel content={{ title, description: '', details }} onClose={onClose}>
-      <div className="sheet-editor-controls" ref={controlsRef}>{controls}</div>
+      <div className="sheet-editor-controls" ref={controlsRef}>{controls}{extraControls}</div>
       {selection.kind !== 'profile' && <footer className="sheet-editor-footer">
         {saveError && <span role="alert">{saveError}</span>}
-        <button type="button" className="sheet-btn" disabled={submitting || photoBusy} onClick={() => void save()}>
+        <button type="button" className="sheet-btn" disabled={submitting} onClick={() => void save()}>
           {submitting ? 'Saving…' : 'Save'}
         </button>
       </footer>}
@@ -86,14 +85,13 @@ export function FreeSheetPanel({
   )
 
   const breakdown = (base: number | null, itemKey: keyof ItemBonuses) => {
-    const items = freeStatBonuses(sources, itemKey)
-    const total = (base ?? 0) + items.reduce((sum, item) => sum + item.value, 0)
+    const { items, total, assigned } = freeStatBreakdown(base, sources, itemKey)
     return {
       total,
       details: [
         { label: 'Base', value: base === null ? '—' : String(base) },
         ...items.map(({ name, value }) => ({ label: name, value: formatSigned(value) })),
-        { label: 'Total', value: base === null && items.length === 0 ? '—' : String(total) },
+        { label: 'Total', value: !assigned ? '—' : String(total) },
       ],
     }
   }
@@ -107,10 +105,6 @@ export function FreeSheetPanel({
           else throw new Error('Could not save character. Try again.')
         }} onCancel={onClose} />
     </div>)
-  }
-
-  if (selection.kind === 'photos') {
-    return closeable('Character Photos', <CharacterPhotos busy={photoBusy} setBusy={setPhotoBusy} character={character} updateCharacter={updateCharacter} />)
   }
 
   if (selection.kind === 'notes') {
@@ -265,6 +259,25 @@ export function FreeSheetPanel({
     </>, stat.details)
   }
 
+  if (selection.kind === 'effects') {
+    return closeable('Active effects', <>
+      <ul>{character.activeEffects?.map(effect => <li key={effect}>{effect}
+        <button className="sheet-chip-btn" aria-label={'Remove ' + effect} onClick={() => updateCharacter(current => ({
+          ...current, activeEffects: current.activeEffects?.filter(name => name !== effect),
+        }))}>×</button></li>)}</ul>
+      <form onSubmit={event => {
+        event.preventDefault()
+        const name = effectName.trim()
+        if (!name) return
+        updateCharacter(current => ({ ...current, activeEffects: [...new Set([...(current.activeEffects ?? []), name])] }))
+        setEffectName('')
+      }}>
+        <label className="free-field">Condition or effect<input value={effectName} onChange={event => setEffectName(event.target.value)} /></label>
+        <button className="sheet-btn" disabled={!effectName.trim()}>Add effect</button>
+      </form>
+    </>)
+  }
+
   if (selection.kind === 'hp') {
     const ready = hasConfiguredHp(character)
     return closeable('Hit Points', <>
@@ -283,6 +296,14 @@ export function FreeSheetPanel({
 
   if (selection.kind === 'progress') {
     return closeable('Level & Experience', <>
+      {!isFree && <fieldset><legend>Level-up rules</legend>
+        {([['autoLevelHp', 'Apply HP increases'], ['autoLevelAbilities', 'Apply ability increases']] as const).map(([key, label]) =>
+          <label key={key} className="free-check"><input type="checkbox" checked={character[key] !== false}
+            onChange={event => {
+              const enabled = event.target.checked
+              updateCharacter(current => ({ ...current, [key]: enabled }))
+            }} />{label}</label>)}
+      </fieldset>}
       {field('Level', character.level, (current, value) =>
         value === null ? current : {
           ...current, level: value, hitDiceUsed: Math.min(current.hitDiceUsed, value),

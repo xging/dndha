@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import './InfoPanel.css'
 
 export type InfoPanelContent = {
@@ -15,6 +15,18 @@ export type InfoPanelProps = {
 }
 
 export function InfoPanel({ content, onClose, children }: InfoPanelProps) {
+  const panel = useRef<HTMLElement>(null)
+  const titleId = useId()
+  const open = !!content
+  useEffect(() => {
+    if (!open) return
+    const trigger = document.activeElement
+    panel.current?.querySelector<HTMLButtonElement>('button')?.focus()
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+    }
+  }, [open])
+
   useEffect(() => {
     if (!content) return
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -32,13 +44,29 @@ export function InfoPanel({ content, onClose, children }: InfoPanelProps) {
         className="info-panel"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="info-panel-title"
+        ref={panel}
+        aria-labelledby={titleId}
+        onKeyDown={event => {
+          if (event.key !== 'Tab') return
+          const elements = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
+          )).filter(element => element.getClientRects().length > 0)
+          const first = elements[0]
+          const last = elements[elements.length - 1]
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault()
+            last?.focus()
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first?.focus()
+          }
+        }}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="info-panel-handle" aria-hidden="true" />
         <header className="info-panel-header">
           <div>
-            <h2 id="info-panel-title" className="info-panel-title">
+            <h2 id={titleId} className="info-panel-title">
               {content.title}
             </h2>
             {content.subtitle && <p className="info-panel-subtitle">{content.subtitle}</p>}

@@ -1,7 +1,6 @@
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
-export const PORTRAIT_MAX_SIDE = 512
-export const FULL_BODY_MAX_SIDE = 1600
+export const CHARACTER_PHOTO_MAX_SIDE = 1600
 const WEBP_QUALITY = 0.85
 
 function readAsDataUrl(blob: Blob): Promise<string> {

@@ -1,5 +1,6 @@
 import { getItem } from '../compendium'
-import { effectiveAbilities, type ArmorSpec } from '../rules/engine'
+import { isAbilityAssigned } from './characterProfile'
+import { initiativeBonus, effectiveAbilities, type ArmorSpec } from '../rules/engine'
 import {
   ABILITY_IDS,
   type AbilityScores,
@@ -28,11 +29,13 @@ export function equipmentBonusSources(record: CharacterRecord) {
     .map((item) => ({ id: item.id, name: itemName(item), bonuses: resolveItemProfile(item).bonuses }))
 }
 
-export function freeStatBonuses(sources: ReturnType<typeof equipmentBonusSources>, key: keyof ItemBonuses) {
-  return sources.flatMap(({ id, name, bonuses }) => {
+export function freeStatBreakdown(base: number | null, sources: ReturnType<typeof equipmentBonusSources>, key: keyof ItemBonuses) {
+  const items = sources.flatMap(({ id, name, bonuses }) => {
     const value = bonuses[key]
     return value ? [{ id, name, value }] : []
   })
+  const total = (base ?? 0) + items.reduce((sum, item) => sum + item.value, 0)
+  return { items, total, assigned: base !== null || items.length > 0 }
 }
 
 /**
@@ -76,4 +79,16 @@ export function equipmentStats(record: CharacterRecord): EquipmentStats {
     if (bonus) abilities[ability] = Math.min(30, Math.max(1, abilities[ability] + bonus))
   }
   return { armor, shieldBonus, bonuses, abilities }
+}
+
+/** Retained for consumers of the character model outside the sheet. */
+export function characterInitiative(record: CharacterRecord): number | null {
+  const stats = equipmentStats(record)
+  if (record.ruleset === 'free') {
+    const bonus = stats.bonuses.initiative
+    return record.initiativeBonusOverride === null && bonus === undefined
+      ? null : (record.initiativeBonusOverride ?? 0) + (bonus ?? 0)
+  }
+  return record.initiativeBonusOverride ?? (isAbilityAssigned(record, 'dex')
+    ? initiativeBonus({ dexScore: stats.abilities.dex, miscBonus: stats.bonuses.initiative }) : null)
 }

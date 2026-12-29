@@ -177,6 +177,7 @@ export type CharacterRecord = {
   updatedAt: number
   name: string
   portraitDataUrl: string | null
+  /** Legacy artwork used until the player replaces or removes their photo. */
   fullBodyImageDataUrl?: string | null
   speciesId: string
   classId: string
@@ -189,6 +190,10 @@ export type CharacterRecord = {
   currentHp: number
   maxHp: number
   tempHp: number
+  activeEffects?: string[]
+  concentrationSpellId?: string | null
+  autoLevelHp?: boolean
+  autoLevelAbilities?: boolean
   hitDiceUsed: number
   deathSavesSuccesses: number
   deathSavesFailures: number
@@ -265,7 +270,6 @@ export function createCharacterRecord(input: CreateCharacterInput): CharacterRec
     updatedAt: now,
     name: input.name,
     portraitDataUrl: input.portraitDataUrl ?? null,
-    fullBodyImageDataUrl: null,
     speciesId: input.speciesId,
     classId: input.classId,
     subclassId: input.subclassId ?? null,
@@ -296,6 +300,10 @@ export function createCharacterRecord(input: CreateCharacterInput): CharacterRec
     ...(input.campaignName ? { campaignName: input.campaignName } : {}),
     ...(input.campaignVersion ? { campaignVersion: input.campaignVersion } : {}),
   }
+}
+
+export function characterPhoto(record: CharacterRecord): string | null {
+  return record.fullBodyImageDataUrl || record.portraitDataUrl
 }
 
 export function cloneCharacterRecord(record: CharacterRecord): CharacterRecord {

@@ -1,28 +1,31 @@
 import type { SaveStatus } from '../../hooks/useCharacterSheet'
-import { SheetSaveStatus } from '../CharacterSheet/SheetSaveStatus'
-import { AbilityScore } from '../CharacterSheet/AbilityScore'
+import { SheetSaveStatus } from './SheetSaveStatus'
+import { AbilityScore } from './AbilityScore'
 import { useRef, useState } from 'react'
 import {
-  getClass,
-  getSpecies,
+  getSpell,
+  type ClassDefinition,
+  type SpeciesDefinition,
   SKILLS,
 } from '../../compendium'
 import { groupCharacterSpells } from '../../compendium/spells'
 import {
   ABILITY_IDS,
   createFreeCharacterData,
+  characterPhoto,
   type AbilityId,
   type CharacterRecord,
   type ItemBonuses,
 } from '../../domain/character'
-import { equipmentBonusSources, freeStatBonuses } from '../../domain/equipmentStats'
+import { equipmentBonusSources, freeStatBreakdown } from '../../domain/equipmentStats'
 import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned, isSkillRecorded, profileLabel } from '../../domain/characterProfile'
 import {
   abilityModifier,
   skillBonus,
+  proficiencyBonus,
   savingThrowBonus,
 } from '../../rules/engine'
-import { FULL_BODY_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
+import { CHARACTER_PHOTO_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import type { InfoPanelContent } from '../InfoPanel/InfoPanel'
 import { EquipmentBar, EquipmentDoll } from '../Equipment/EquipmentDoll'
@@ -30,18 +33,17 @@ import type { EquipmentController } from '../Equipment/useEquipment'
 import type { CustomItemInput } from '../Inventory/customItem'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
 import { ShortTabIcon } from '../Inventory/RpgIcons'
-import type { FreeSheetSelection } from '../CharacterSheet/FreeSheetPanel'
-import './CharacterShortView.css'
+import type { FreeSheetSelection } from './FreeSheetPanel'
+import './SheetLayout.css'
 
 export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.webp'
 
-type ShortTab = 'character' | 'spells' | 'skills' | 'inventory'
+type SheetTab = 'character' | 'spells' | 'skills' | 'inventory'
 
-export type CharacterShortViewProps = {
+export type SheetLayoutProps = {
   character: CharacterRecord
   abilities?: Record<AbilityId, number>
   computedAc?: number | null
-  computedInitiative?: number | null
   computedSpeed?: number | null
   canCastSpells?: boolean
   spellSaveDC?: number | null
@@ -53,7 +55,11 @@ export type CharacterShortViewProps = {
   inventoryError: string | null
   equipment: EquipmentController
   onBack: () => void
-  onSwitchToFullView: () => void
+  onRest: () => void
+  updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
+  cls?: ClassDefinition
+  species?: SpeciesDefinition
+  showCampaign: boolean
   onRetrySave: () => void
   onAdjustHp: (delta: number) => void
   onOpenEditor: (selection: FreeSheetSelection) => void
@@ -63,7 +69,7 @@ export type CharacterShortViewProps = {
   onAdjustFeatureUses: (featureId: string, delta: number) => void
   onToggleSpellPrepared?: (spellId: string) => void
   onAdjustSpellSlot?: (levelIndex: number, delta: number) => void
-  onSetFullBodyImage: (dataUrl: string | null) => void
+  onSetPhoto: (dataUrl: string | null) => void
   onAddCatalogItem: (catalogItemId: string) => void
   onAddCustomItem: (input: CustomItemInput) => void
   onEditCustomItem: (itemId: string, updates: CustomItemInput) => void
@@ -75,11 +81,10 @@ export type CharacterShortViewProps = {
   onRemoveItem: (itemId: string) => void
 }
 
-export function CharacterShortView({
+export function SheetLayout({
   character,
   abilities = character.abilities,
   computedAc,
-  computedInitiative,
   computedSpeed,
   canCastSpells,
   spellSaveDC,
@@ -91,7 +96,7 @@ export function CharacterShortView({
   inventoryError,
   equipment,
   onBack,
-  onSwitchToFullView,
+  onRest, updateCharacter, cls, species, showCampaign,
   onRetrySave,
   onAdjustHp,
   onOpenEditor,
@@ -101,7 +106,7 @@ export function CharacterShortView({
   onAdjustFeatureUses,
   onToggleSpellPrepared,
   onAdjustSpellSlot,
-  onSetFullBodyImage,
+  onSetPhoto,
   onAddCatalogItem,
   onAddCustomItem,
   onEditCustomItem,
@@ -111,34 +116,39 @@ export function CharacterShortView({
   onSetCurrency,
   onConsumeItem,
   onRemoveItem,
-}: CharacterShortViewProps) {
-  const [activeTab, setActiveTab] = useState<ShortTab>('character')
+}: SheetLayoutProps) {
+  const [activeTab, setActiveTab] = useState<SheetTab>('character')
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [imageError, setImageError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  const species = getSpecies(character.speciesId)
-  const cls = getClass(character.classId)
   const subclass = profileLabel(character, 'subclassId')
   const resources = characterResources(character)
   const hpConfigured = hasConfiguredHp(character)
-  const characterArt = character.fullBodyImageDataUrl || character.portraitDataUrl
-  const characterArtLabel = character.fullBodyImageDataUrl
-    ? `${character.name} full-body portrait`
-    : character.portraitDataUrl ? `${character.name} portrait` : 'Default character silhouette'
+  const photo = characterPhoto(character)
+  const photoLabel = photo ? character.name + ' portrait' : 'Default character silhouette'
   const free = character.ruleset === 'free' ? character.free ?? createFreeCharacterData() : null
   const sources = free ? equipmentBonusSources(character) : []
   const freeMetric = (base: number | null, key: keyof ItemBonuses, signed = false) => {
-    const items = freeStatBonuses(sources, key)
-    const total = (base ?? 0) + items.reduce((sum, item) => sum + item.value, 0)
+    const { items, total, assigned } = freeStatBreakdown(base, sources, key)
     return {
       total, items,
-      display: base === null && items.length === 0 ? '—' : signed ? formatSigned(total) : String(total),
+      display: !assigned ? '—' : signed ? formatSigned(total) : String(total),
     }
   }
   const metricButton = (label: string, value: string | number, selection: FreeSheetSelection) => (
     <button type="button" className="short-stat-button" aria-label={label + ": " + value}
       onClick={() => onOpenEditor(selection)}>{value}</button>
   )
+  const bonusForSkill = (skill: (typeof SKILLS)[number]) => {
+    if (free) return free.skillBonuses[skill.id] ?? null
+    if (!isAbilityAssigned(character, skill.ability)) return null
+    const record = character.skills.find(entry => entry.skillId === skill.id)
+    return skillBonus({ score: abilities[skill.ability], level: character.level,
+      proficiency: record?.proficiency ?? 'none', customBonus: record?.customBonus ?? 0 })
+  }
+  const concentrating = character.spells.find(spell => spell.spellId === character.concentrationSpellId)
+  const spellName = (spell: CharacterRecord['spells'][number]) => spell.custom?.name ?? getSpell(spell.spellId)?.name ?? spell.spellId
   const spellGroups = groupCharacterSpells(character.spells)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
@@ -156,20 +166,23 @@ export function CharacterShortView({
     </button>
   )
 
-  const handleFullBodyUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file) return
+    if (!file || photoBusy) return
+    setPhotoBusy(true)
     setImageError(null)
     try {
-      onSetFullBodyImage(await readImageAsWebp(file, FULL_BODY_MAX_SIDE))
+      onSetPhoto(await readImageAsWebp(file, CHARACTER_PHOTO_MAX_SIDE))
     } catch (error) {
       setImageError(error instanceof Error ? error.message : 'Could not read this image.')
+    } finally {
+      setPhotoBusy(false)
     }
   }
 
   return (
-    <div className="short-view">
+    <div className="character-layout">
       <header className="short-hud" aria-label="Character summary">
         <div className="short-top">
           <button
@@ -183,8 +196,8 @@ export function CharacterShortView({
             </svg>
           </button>
           <span className="short-avatar" aria-hidden="true">
-            {character.portraitDataUrl ? (
-              <img src={character.portraitDataUrl} alt="" />
+            {photo ? (
+              <img src={photo} alt="" />
             ) : (
               character.name.trim().charAt(0).toUpperCase()
             )}
@@ -194,19 +207,17 @@ export function CharacterShortView({
             <button type="button" className="short-sub short-progress-btn" aria-label="Level and experience"
               onClick={() => onOpenEditor({ kind: 'progress' })}>
               {free ? [
-                `Level ${character.level}`, profileLabel(character, 'speciesId'), profileLabel(character, 'classId'),
+                `Level ${character.level}`, profileLabel(character, 'speciesId'), profileLabel(character, 'classId'), subclass,
               ].filter(Boolean).join(' ') + ' · Free' : <>
                 Level {character.level} {species?.name ?? character.speciesId}{' '}
                 {cls?.name ?? character.classId}
                 {subclass ? `, ${subclass}` : ''}
-              </>}
+              </>} · {character.experience.toLocaleString()} XP
             </button>
           </div>
           <SheetSaveStatus status={saveStatus} error={saveError} onSave={onRetrySave} />
           <button type="button" className="short-icon-btn" aria-label="Edit character" onClick={() => onOpenEditor({ kind: 'profile' })}>✎</button>
-          <button type="button" className="short-text-btn" onClick={onSwitchToFullView}>
-            Full View
-          </button>
+          {!free && <button type="button" className="short-text-btn" onClick={onRest}>Rest</button>}
         </div>
 
         <div className="short-hp" role="group" aria-label="Hit Points">
@@ -238,10 +249,6 @@ export function CharacterShortView({
             <dd>{metricButton('Armor Class', free ? freeMetric(character.armorClassOverride, 'ac').display : computedAc ?? '—', { kind: 'combat', field: 'armorClassOverride' })}</dd>
           </div>
           <div>
-            <dt>Initiative</dt>
-            <dd>{metricButton('Initiative', free ? freeMetric(character.initiativeBonusOverride, 'initiative', true).display : computedInitiative == null ? '—' : formatSigned(computedInitiative), { kind: 'combat', field: 'initiativeBonusOverride' })}</dd>
-          </div>
-          <div>
             <dt>Speed</dt>
             <dd>{metricButton('Speed', free ? freeMetric(character.speedOverride, 'speed').display : computedSpeed == null ? '—' : computedSpeed + ' ft', { kind: 'combat', field: 'speedOverride' })}</dd>
           </div>
@@ -251,45 +258,43 @@ export function CharacterShortView({
       <div className="short-body" key={activeTab}>
       {activeTab === 'character' && (
         <section className="short-character-tab" aria-label="Character overview">
+          {showCampaign && character.campaignName && <small>Campaign: {character.campaignName}{character.campaignVersion ? ' v' + character.campaignVersion : ''}</small>}
+          <button className="sheet-btn sheet-effects" onClick={() => onOpenEditor({ kind: 'effects' })}>
+            Effects{character.activeEffects?.length ? ' · ' + character.activeEffects.join(', ') : ''}{concentrating && ' · ' + spellName(concentrating)}
+          </button>
           <EquipmentBar equipment={equipment} showExtras />
           <EquipmentDoll
             equipment={equipment}
             figure={
               <img
-                src={characterArt || DEFAULT_FULL_BODY_IMAGE}
-                alt={characterArtLabel}
+                src={photo || DEFAULT_FULL_BODY_IMAGE}
+                alt={photoLabel}
                 className="equip-figure"
               />
             }
             controls={
               <>
-                <button type="button" className="short-icon-btn" aria-label="Character Photos" title="Character Photos"
-                  onClick={() => onOpenEditor({ kind: 'photos' })}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="4" y="5" width="16" height="14" rx="2" />
-                    <circle cx="9" cy="10" r="1.5" />
-                    <path d="m5 17 4-4 3 2 4-5 3 4" />
-                  </svg>
-                </button>
                 <button type="button" className="short-icon-btn" aria-label="Edit Notes" title="Edit Notes"
                   onClick={() => onOpenEditor({ kind: 'notes' })}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6m-6 4h6" /></svg>
                 </button>
                 <input
+                  disabled={photoBusy}
                   ref={fileInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  aria-label="Upload full-body character image"
+                  aria-label="Character photo file"
                   className="short-file-input"
-                  onChange={(event) => void handleFullBodyUpload(event)}
+                  onChange={(event) => void handlePhotoUpload(event)}
                 />
-                {character.fullBodyImageDataUrl && (
+                {photo && (
                   <button
                     type="button"
                     className="short-icon-btn"
-                    aria-label="Remove character art"
-                    title="Remove character art"
-                    onClick={() => onSetFullBodyImage(null)}
+                    disabled={photoBusy}
+                    aria-label="Remove character photo"
+                    title="Remove character photo"
+                    onClick={() => onSetPhoto(null)}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
@@ -299,8 +304,9 @@ export function CharacterShortView({
                 <button
                   type="button"
                   className="short-icon-btn"
-                  aria-label={character.fullBodyImageDataUrl ? 'Replace character art' : 'Upload character art'}
-                  title={character.fullBodyImageDataUrl ? 'Replace character art' : 'Upload character art'}
+                  disabled={photoBusy}
+                  aria-label={photo ? 'Replace character photo' : 'Upload character photo'}
+                  title={photo ? 'Replace character photo' : 'Upload character photo'}
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -344,9 +350,18 @@ export function CharacterShortView({
 
       {activeTab === 'spells' && (
         <section className="short-panel" aria-label="Spells">
-          {!free && <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spellSlots' })}>Manage Spell Slots</button>}
+          {character.spells.length > 0 && <label className="free-field">Concentration
+            <select value={concentrating?.spellId ?? ''} onChange={event => {
+              const id = event.target.value || null
+              updateCharacter(current => ({ ...current, concentrationSpellId: id }))
+            }}>
+              <option value="">None</option>
+              {character.spells.map(spell => <option key={spell.spellId} value={spell.spellId}>{spellName(spell)}</option>)}
+            </select>
+          </label>}
+          <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spellSlots' })}>Manage Spell Slots</button>
           <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spells' })}>Manage Spells</button>
-          {!free && !canCastSpells && spellGroups.length === 0 && !character.setup ? (
+          {!free && !canCastSpells && spellGroups.length === 0 && !character.setup && !spellSlots.some(Boolean) && spellSaveDC == null && spellAttack == null ? (
             <div className="short-empty-state">
               <p>This character does not have spellcasting.</p>
             </div>
@@ -409,7 +424,7 @@ export function CharacterShortView({
 
               {spellGroups.length === 0 ? (
                 <div className="short-empty-state">
-                  <p>No spells learned yet. Add spells in Full View.</p>
+                  <p>No spells learned yet.</p>
                 </div>
               ) : (
                 spellGroups.map(({ level, spells }) => {
@@ -433,6 +448,7 @@ export function CharacterShortView({
                                       { label: 'Range', value: catalog.range },
                                       { label: 'Components', value: catalog.components },
                                       { label: 'Duration', value: catalog.duration },
+                                      ...(catalog.higherLevel ? [{ label: 'At higher levels', value: catalog.higherLevel }] : []),
                                     ] : undefined,
                                   })
                                 }
@@ -443,7 +459,7 @@ export function CharacterShortView({
                                   {catalog?.concentration ? ', concentration' : ''}
                                 </span>
                               </button>
-                              {!free && level !== null && level > 0 && (
+                              {level !== null && level > 0 && (
                                 <button
                                   type="button"
                                   className="short-prepare"
@@ -477,13 +493,7 @@ export function CharacterShortView({
               {SKILLS.filter((skill) => isSkillRecorded(character, skill.id)).map((skill) => {
                 const record = character.skills.find((s) => s.skillId === skill.id)
                 const proficiency = record?.proficiency ?? 'none'
-                const manual = free?.skillBonuses[skill.id]
-                const bonus = free ? manual ?? null : !isAbilityAssigned(character, skill.ability) ? null : skillBonus({
-                  score: abilities[skill.ability],
-                  proficiency,
-                  level: character.level,
-                  customBonus: record?.customBonus ?? 0,
-                })
+                const bonus = bonusForSkill(skill)
                 return (
                   <li key={skill.id}>
                     <button
@@ -512,6 +522,19 @@ export function CharacterShortView({
             </ul>
           </div>
 
+          <section>
+            <h2 className="sheet-section-title">Passive scores</h2>
+            <dl className="sheet-list">{SKILLS.filter(skill => ['perception', 'insight', 'investigation'].includes(skill.id)).map(skill => {
+              const bonus = bonusForSkill(skill)
+              return <div key={skill.id} className="sheet-list-row"><dt>{skill.name}</dt><dd>{bonus === null ? '—' : 10 + bonus}</dd></div>
+            })}</dl>
+            <h2 className="sheet-section-title">Proficiencies</h2>
+            {!free && <p>Proficiency Bonus {formatSigned(proficiencyBonus(character.level))}</p>}
+            <p>{cls && [...cls.armorProficiencies, ...cls.weaponProficiencies, ...(cls.toolProficiencies ?? [])].join(', ')}</p>
+            <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'profile' })}>
+              Languages · {character.profile?.languages.join(', ') || 'Edit'}
+            </button>
+          </section>
           <div className="short-section-block">
             <h2 className="sheet-section-title">Saving Throws</h2>
             <ul className="sheet-list">
@@ -642,7 +665,7 @@ export function CharacterShortView({
       )}
       </div>
 
-      <div className="short-tabs" role="tablist" aria-label="Short view sections">
+      <div className="short-tabs" role="tablist" aria-label="Character sheet sections">
         {(
           [
             ['character', 'Character'],

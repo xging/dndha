@@ -1,3 +1,4 @@
+import { characterInitiative } from '../../domain/equipmentStats'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -38,7 +39,6 @@ async function renderWizard(inventory: InventoryItemRecord[], extra: Partial<Cha
     <CharacterSheet
       character={hero}
       repository={repo}
-      initialViewMode="short"
       onBack={vi.fn()}    />,
   )
   const stored = async () => {
@@ -203,7 +203,7 @@ describe('Equipment', () => {
     type('Custom item name', 'Storm Crown')
     type('Custom item type', 'accessory')
     type('Custom item worn on', 'head')
-    type('Custom item bonus Initiative', '3')
+    expect(screen.queryByLabelText('Custom item bonus Initiative')).toBeNull()
     type('Custom item bonus DEX', '-2')
     type('Custom item required level', '5')
     type('Custom item effects', 'Lightning obeys you.')
@@ -216,19 +216,19 @@ describe('Equipment', () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Made for: Fighter. You are a Wizard.')
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Requires level 5, you are level 1.')
     click('Equip anyway')
-    // DEX 14 - 2 = 12 (+1), item +3.
-    expect(screen.getAllByText('Initiative', { selector: 'dt' })[0].nextElementSibling).toHaveTextContent('+4')
+    expect(screen.queryByText('Initiative')).toBeNull()
 
     await waitFor(
       async () => {
         const record = await stored()
+        expect(characterInitiative(record)).toBe(1)
         expect(record.equipment.slots.head).toBe(record.inventory[0].id)
         expect(record.inventory[0].customTraits).toEqual({
           wearSlot: 'head',
           minLevel: 5,
           classIds: ['fighter'],
           effects: 'Lightning obeys you.',
-          bonuses: { initiative: 3, dex: -2 },
+          bonuses: { dex: -2 },
         })
       },
       { timeout: 2000 },

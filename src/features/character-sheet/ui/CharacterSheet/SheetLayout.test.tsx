@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCharacterRecord } from '../../domain/character'
 import { InMemoryCharacterRepository } from '../../services/characterRepository'
 import { CharacterSheet } from './CharacterSheet'
-import { DEFAULT_FULL_BODY_IMAGE } from '../CharacterShortView/CharacterShortView'
+import { DEFAULT_FULL_BODY_IMAGE } from './SheetLayout'
 
 afterEach(cleanup)
 
@@ -22,8 +22,8 @@ function makeFighter() {
   }
 }
 
-describe('CharacterShortView & RPG Inventory', () => {
-  it('renders default silhouette, switches between Short View and Full View with shared state', async () => {
+describe('Character Sheet & RPG Inventory', () => {
+  it('renders default silhouette, shares HP across all four tabs', async () => {
     const repo = new InMemoryCharacterRepository()
     const hero = await repo.save(makeFighter())
 
@@ -31,25 +31,23 @@ describe('CharacterShortView & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        initialViewMode="short"
         onBack={vi.fn()}      />,
     )
 
     const img = screen.getByAltText('Default character silhouette') as HTMLImageElement
     expect(img.getAttribute('src')).toBe(DEFAULT_FULL_BODY_IMAGE)
 
-    // Adjust HP in Short View
     fireEvent.click(screen.getByRole('button', { name: 'Decrease HP by 5' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
       timeout: 2000,
     })
 
-    // Switch to Full View and verify same HP state
-    fireEvent.click(screen.getByRole('button', { name: 'Full View' }))
-    expect(screen.getByText('19')).toBeInTheDocument()
-
-    // Switch back to Short View
-    fireEvent.click(screen.getByRole('button', { name: 'Short View' }))
+    expect(screen.queryByRole('button', { name: /Full View|Short View/ })).toBeNull()
+    expect(screen.queryByText('Initiative')).toBeNull()
+    for (const name of ['Inventory', 'Skills', 'Spells', 'Character']) {
+      fireEvent.click(screen.getByRole('tab', { name }))
+      expect(screen.getByRole('group', { name: 'Hit Points' })).toHaveTextContent('19 / 30')
+    }
     expect(screen.getByAltText('Default character silhouette')).toBeInTheDocument()
   })
 
@@ -61,7 +59,6 @@ describe('CharacterShortView & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        initialViewMode="short"
         onBack={vi.fn()}      />,
     )
 
@@ -72,18 +69,22 @@ describe('CharacterShortView & RPG Inventory', () => {
     expect(screen.getByText('Athletics')).toBeInTheDocument()
   })
 
-  it('prefers separate character art and shows the creator portrait again when that art is removed', async () => {
+  it('uses legacy artwork for both images and clears both on removal', async () => {
     const repo = new InMemoryCharacterRepository()
     const portrait = 'data:image/webp;base64,AAAA'
     const figure = 'data:image/webp;base64,BBBB'
     const hero = await repo.save({ ...makeFighter(), portraitDataUrl: portrait, fullBodyImageDataUrl: figure })
     render(
-      <CharacterSheet character={hero} repository={repo} initialViewMode="short" onBack={vi.fn()} />,
+      <CharacterSheet character={hero} repository={repo} onBack={vi.fn()} />,
     )
 
-    expect(screen.getByRole('img', { name: 'Bram full-body portrait' })).toHaveAttribute('src', figure)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove character art' }))
-    expect(screen.getByRole('img', { name: 'Bram portrait' })).toHaveAttribute('src', portrait)
+    expect(screen.getByRole('img', { name: 'Bram portrait' })).toHaveAttribute('src', figure)
+    expect(screen.getByRole('banner').querySelector('img')).toHaveAttribute('src', figure)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove character photo' }))
+    expect(screen.getByAltText('Default character silhouette')).toBeInTheDocument()
+    expect(screen.getByRole('banner').querySelector('img')).toBeNull()
+    await waitFor(async () => expect((await repo.get(hero.id))?.portraitDataUrl).toBeNull())
+    expect((await repo.get(hero.id))?.fullBodyImageDataUrl).toBeUndefined()
   })
 
   it('adds custom & catalog items, moves slots, and merges identical stacks', async () => {
@@ -94,7 +95,6 @@ describe('CharacterShortView & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        initialViewMode="short"
         onBack={vi.fn()}      />,
     )
 
@@ -146,7 +146,6 @@ describe('CharacterShortView & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        initialViewMode="short"
         onBack={vi.fn()}      />,
     )
     const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
@@ -225,7 +224,6 @@ describe('CharacterShortView & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        initialViewMode="short"
         onBack={vi.fn()}      />,
     )
     fireEvent.click(screen.getByRole('tab', { name: 'Inventory' }))

@@ -63,7 +63,7 @@ describe('Free characters', () => {
     }))
   })
 
-  it('applies and removes item bonuses in both views and highlights the equipped ability bonus', async () => {
+  it('applies and removes item bonuses across tabs and highlights the equipped ability bonus', async () => {
     const sword: InventoryItemRecord = {
       id: 'sword', catalogItemId: null, customName: 'Star Sword', description: null, quantity: 1, slotIndex: 0,
       customEquipType: 'weapon', customTraits: { minLevel: 100, bonuses: { str: 1, initiative: 2 } },
@@ -74,20 +74,20 @@ describe('Free characters', () => {
     }
     const repository = new InMemoryCharacterRepository()
     const hero = await repository.save({
-      ...freeCharacter(), inventory: [sword, ring], equipment: { slots: { 'ring-1': ring.id } },
+      ...freeCharacter(), initiativeBonusOverride: -4, inventory: [sword, ring], equipment: { slots: { 'ring-1': ring.id } },
     })
     const onBack = vi.fn()
     render(<CharacterSheet character={hero} repository={repository} onBack={onBack} />)
-    const combat = screen.getByRole('region', { name: 'Combat overview' })
+    const combat = screen.getByRole('group', { name: 'Hit Points' })
     expect(within(combat).getByRole('button', { name: 'Decrease HP by 5' })).toBeInTheDocument()
-    expect(within(combat).getByRole('button', { name: 'Heal' })).toBeInTheDocument()
+    click('Edit Hit Points')
+    expect(button('Heal')).toBeInTheDocument()
+    click('Close details')
     const strength = (score: number) => screen.getByRole('button', { name: new RegExp(`STR.*${score}`) })
     expect(strength(14)).toBeInTheDocument()
-    click('Gear')
     click('Main Hand: Empty')
     click('Star Sword')
     expect(screen.queryByRole('alertdialog')).toBeNull()
-    click('Core')
     fireEvent.click(strength(15))
     const fullAbility = screen.getByRole('dialog', { name: 'Strength' })
     expect(fullAbility).toHaveTextContent('Star Sword')
@@ -96,20 +96,17 @@ describe('Free characters', () => {
     commitNumber('Strength Modifier', '4')
     expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
     click('Close details')
-    fireEvent.click(screen.getByRole('button', { name: /^Initiative/ }))
-    commitNumber('Base Initiative', '-4')
-    expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
-    click('Close details')
-    click('Spells')
+    expect(screen.queryByText('Initiative')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     fireEvent.click(screen.getByRole('button', { name: /^Spell Attack/ }))
     expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
     click('Close details')
 
-    click('Short View')
+    fireEvent.click(screen.getByRole('tab', { name: 'Character' }))
     expect(strength(15)).toHaveTextContent('(+1)')
     const summary = screen.getByRole('banner', { name: 'Character summary' })
     expect(within(summary).getByRole('group', { name: 'Hit Points' })).toBeInTheDocument()
-    const tabs = screen.getByRole('tablist', { name: 'Short view sections' })
+    const tabs = screen.getByRole('tablist', { name: 'Character sheet sections' })
     expect(within(tabs).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Character', 'Spells', 'Skills', 'Inventory'])
     expect(screen.getByAltText('Default character silhouette')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /STR 15/ }))
@@ -141,6 +138,7 @@ describe('Free characters', () => {
     const onBack = vi.fn()
     const view = render(<CharacterSheet character={hero} repository={repository} onBack={onBack} />)
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     click('Manage Abilities')
     fireEvent.click(screen.getByText('Wizard Suggestions', { exact: true }))
     click('Add Arcane Recovery')
@@ -156,7 +154,7 @@ describe('Free characters', () => {
     fill('Maximum', '3')
     click('Save Resource')
     click('Close details')
-    click('Spells')
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     click('Manage Spells')
     click('Add Custom Spell')
     fill('Spell Name', 'Silver Path')
@@ -171,9 +169,8 @@ describe('Free characters', () => {
     fill('Catalog Spell', 'eldritch-blast')
     click('Add Catalog Spell')
     click('Close details')
-    click('Short View')
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
-    expect(screen.getByRole('button', { name: /Silver Path/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Silver Path/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Level 12' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     click('Use Second Breath')
