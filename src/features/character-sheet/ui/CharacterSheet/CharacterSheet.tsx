@@ -1,6 +1,6 @@
 import { isAbilityImprovementLevel, levelUpCharacter } from '../../rules/levelUp'
 import { SheetLayout } from './SheetLayout'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   CLASSES,
   getClass,
@@ -40,13 +40,12 @@ import type { CharacterRepository } from '../../services/characterRepository'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import { EquipmentDialogs } from '../Equipment/EquipmentDialogs'
 import { useEquipment } from '../Equipment/useEquipment'
-import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
+import { InfoPanel } from '../InfoPanel/InfoPanel'
 import { useI18n } from '../../i18n/useI18n'
 import { useCharacterInventory } from '../Inventory/useCharacterInventory'
 import { FreeSheetPanel, type FreeSheetSelection } from './FreeSheetPanel'
 import { DND_2024_PRESET } from '../../compendium/dnd2024Preset'
-import { restoreAllUses, restoredNames, restoreElements, syncWithLibrary } from '../../domain/characterElements'
-import { listLibrary } from '../../services/elementLibrary'
+import { restoreAllUses, restoredNames, restoreElements } from '../../domain/characterElements'
 import './FreeCharacterControls.css'
 import './CharacterSheet.css'
 
@@ -73,15 +72,11 @@ export function CharacterSheet({
     repository,
     onSaved,
   )
-  useEffect(() => {
-    updateCharacter((current) => syncWithLibrary(current, listLibrary()))
-  }, [updateCharacter])
   const {
     inventoryError, addCatalogItem, addCustomItem, editCustomItem, adjustInventoryQuantity,
     moveInventoryItem, adjustCapacity, setCurrency, consumeInventoryItem, removeInventoryItem,
   } = useCharacterInventory(updateCharacter)
   const [hpInput, setHpInput] = useState('')
-  const [info, setInfo] = useState<InfoPanelContent | null>(null)
   const [freeSelection, setFreeSelection] = useState<FreeSheetSelection | null>(editProfileOnOpen ? { kind: 'profile' } : null)
   const [leaving, setLeaving] = useState(false)
   const [restModal, setRestModal] = useState<'choose' | 'short' | 'long' | null>(null)
@@ -216,15 +211,6 @@ export function CharacterSheet({
     return current.free ? { ...current, free: { ...current.free, resources } } : { ...current, resources }
   })
 
-  const toggleSpellPrepared = (spellId: string) => {
-    updateCharacter((current) => ({
-      ...current,
-      spells: current.spells.map((spell) =>
-        spell.spellId === spellId ? { ...spell, prepared: !spell.prepared } : spell,
-      ),
-    }))
-  }
-
   const adjustSpellSlot = (levelIndex: number, delta: number) => {
     const maxSlots = spellSlots[levelIndex] ?? 0
     if (maxSlots <= 0) return
@@ -308,7 +294,8 @@ export function CharacterSheet({
   const editor = freeSelection && <FreeSheetPanel
     key={JSON.stringify(freeSelection)}
     selection={freeSelection} character={character} characterClass={cls} campaignRules={campaignRules}
-    spellSlots={spellSlots} flushSave={flushSave} saveError={saveError}
+    spellSlots={spellSlots} spellSaveDC={spellSaveDC} spellAttack={spellAttack} spellAbility={spellAbility}
+    flushSave={flushSave} saveError={saveError}
     extraControls={freeSelection.kind === 'hp' && hpConfigured ? <>
       <div className="sheet-hp-custom">
         <input
@@ -370,6 +357,7 @@ export function CharacterSheet({
     </> : freeSelection.kind === 'progress' && canLevelUp ?
       <button className="sheet-btn" onClick={() => { setFreeSelection(null); openLevelUp() }}>Level Up</button> : null}
     updateCharacter={updateCharacter} onClose={() => setFreeSelection(null)}
+    onNavigate={setFreeSelection} onAdjustSpellSlot={adjustSpellSlot} onAdjustFeatureUses={adjustFeatureUses}
   />
 
   return (
@@ -380,11 +368,6 @@ export function CharacterSheet({
           abilities={abilities}
           computedAc={computedAc}
           computedSpeed={computedSpeed}
-          canCastSpells={canCastSpells}
-          spellSaveDC={spellSaveDC}
-          spellAttack={spellAttack}
-          spellAbility={spellAbility}
-          spellSlots={spellSlots}
           saveStatus={saveStatus}
           saveError={saveError}
           inventoryError={inventoryError}
@@ -398,12 +381,8 @@ export function CharacterSheet({
           onRetrySave={retrySave}
           onAdjustHp={adjustHp}
           onOpenEditor={setFreeSelection}
-          onOpenInfo={setInfo}
           savingThrowItemBonus={itemStats.bonuses.savingThrows}
           onAdjustFreeResource={adjustFreeResource}
-          onAdjustFeatureUses={adjustFeatureUses}
-          onToggleSpellPrepared={toggleSpellPrepared}
-          onAdjustSpellSlot={adjustSpellSlot}
           onSetPhoto={setPhoto}
           onAddCatalogItem={addCatalogItem}
           onAddCustomItem={addCustomItem}
@@ -591,7 +570,6 @@ export function CharacterSheet({
       )}
 
       <EquipmentDialogs equipment={equipment} />
-      <InfoPanel content={info} onClose={() => setInfo(null)} />
       {editor}
     </main>
   )

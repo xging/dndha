@@ -1,32 +1,38 @@
 import type { CharacterRecord } from '../../domain/character'
 import { elementStatus, isUsable, markReady, restoreUse, spendElement } from '../../domain/characterElements'
-import type { CharacterElement, GameItemCategory, RecoveryEvent } from '../../domain/gameContent'
+import { itemSpellLevel, type CharacterElement, type GameItemCategory, type RecoveryEvent } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
 import { ElementDetails } from './ElementDetails'
 import './GameCatalog.css'
+import { SpellActions } from './SpellActions'
+import { SpellProgression } from './SpellProgression'
 
 type Props = {
   character: CharacterRecord
   categories: readonly GameItemCategory[]
   recoveryEvents: readonly RecoveryEvent[]
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
+  onEditSpell: (id: string) => void
+  onCastSpell: (id: string) => void
+  hasSpellSlots: boolean
 }
 
 /** The character's own items of the given categories, with usage tracking. */
-export function ElementList({ character, categories, recoveryEvents, updateCharacter }: Props) {
+export function ElementList({ character, categories, recoveryEvents, updateCharacter, onEditSpell, onCastSpell, hasSpellSlots }: Props) {
   const elements = character.elements?.filter(({ definition }) => categories.includes(definition.category)) ?? []
   if (!elements.length) return null
   return (
     <ul className="catalog-list">
       {elements.map((element) => (
         <ElementRow key={element.definition.id} character={character} element={element}
-          recoveryEvents={recoveryEvents} updateCharacter={updateCharacter} />
+          recoveryEvents={recoveryEvents} updateCharacter={updateCharacter} onEditSpell={onEditSpell}
+          onCastSpell={onCastSpell} hasSpellSlots={hasSpellSlots} />
       ))}
     </ul>
   )
 }
 
-function ElementRow({ character, element, recoveryEvents, updateCharacter }: Omit<Props, 'categories'> & {
+function ElementRow({ character, element, recoveryEvents, updateCharacter, onEditSpell, onCastSpell, hasSpellSlots }: Omit<Props, 'categories'> & {
   element: CharacterElement
 }) {
   const { m } = useI18n()
@@ -61,6 +67,12 @@ function ElementRow({ character, element, recoveryEvents, updateCharacter }: Omi
           {t.prepared}
         </label>
       )}
+      {definition.category === 'spell' && <SpellActions item={definition}
+        onEdit={() => onEditSpell(definition.id)}
+        onCast={hasSpellSlots && (itemSpellLevel(definition) ?? 0) > 0 ? () => onCastSpell(definition.id) : undefined}
+        updateCharacter={updateCharacter} />}
+      {definition.category === 'spell' && <SpellProgression character={character} item={definition}
+        upgradeLevel={element.upgradeLevel} updateCharacter={updateCharacter} />}
       {isUsable(definition) && (
         <div className="catalog-uses">
           <span role="status">

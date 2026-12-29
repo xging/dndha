@@ -46,9 +46,11 @@ function legacyCustomSpell(spellId: string, custom: NonNullable<CharacterRecord[
   }
 }
 
-function findFeature(character: CharacterRecord, item: GameItemDefinition) {
+export function findCharacterFeature(character: CharacterRecord, item: GameItemDefinition) {
   return character.features.find((feature) => feature.id === item.id ||
-    (item.source.kind === 'preset' && feature.source === item.type && feature.name === item.name))
+    (item.source.kind === 'preset' && feature.source === item.type && feature.name === item.name &&
+      (!item.classIds?.length || item.classIds.includes(character.classId)) &&
+      (!item.speciesIds?.length || item.speciesIds.includes(character.speciesId))))
 }
 
 export function buildCatalog(
@@ -58,6 +60,7 @@ export function buildCatalog(
   library: readonly GameItemDefinition[],
 ): CatalogEntry[] {
   const entries = new Map<string, CatalogEntry>()
+  const matched = new Set<CharacterFeatureRecord>()
   const put = (definition: GameItemDefinition, onCharacter: boolean, removable = true) =>
     entries.set(`${definition.category}:${definition.id}`, { definition, onCharacter, removable })
 
@@ -66,17 +69,23 @@ export function buildCatalog(
     else if (item.category === 'skill') {
       const recorded = isSkillRecorded(character, item.id)
       put(item, recorded, !recorded || Boolean(character.setup))
-    } else put(item, Boolean(findFeature(character, item)))
+    } else {
+      const feature = findCharacterFeature(character, item)
+      if (feature) matched.add(feature)
+      put(item, Boolean(feature))
+    }
   }
-  const matched = new Set<CharacterFeatureRecord>()
   for (const item of characterItems) {
-    const feature = findFeature(character, item)
+    const feature = findCharacterFeature(character, item)
     if (feature) matched.add(feature)
     put(item, Boolean(feature))
   }
-  for (const item of library) put(item, false)
+  for (const item of library) {
+    if (!character.elements?.some(({ definition }) => definition.id === item.id)) put(item, false)
+  }
   for (const spell of character.spells) {
     if (spell.custom) put(legacyCustomSpell(spell.spellId, spell.custom), true)
+    if (spell.definition) put(spell.definition, true)
   }
   for (const feature of character.features) {
     if (!matched.has(feature)) put(featureDefinition(feature, preset), true)
@@ -87,12 +96,17 @@ export function buildCatalog(
     onCharacter || definition.source.kind === 'custom' || character.contentPreset !== 'none')
 }
 
-/** Brings the character's custom items up to date with newer versions saved in the library. */
-export function syncWithLibrary(character: CharacterRecord, library: readonly GameItemDefinition[]): CharacterRecord {
-  return (character.elements ?? []).reduce((current, { definition }) => {
-    const saved = library.find((item) => item.id === definition.id)
-    return saved && (saved.updatedAt ?? 0) > (definition.updatedAt ?? 0) ? saveCustomElement(current, saved) : current
-  }, character)
+/** Updates a spell snapshot without moving or resetting its selection state. */
+export function saveCharacterSpell(character: CharacterRecord, item: GameItemDefinition): CharacterRecord {
+  return {
+    ...character,
+    spells: character.spells.map((spell) => spell.spellId === item.id
+      ? {
+        ...spell, definition: item,
+        ...(spell.upgradeLevel !== undefined && !item.upgrades?.some(({ level }) => level === spell.upgradeLevel) &&
+          { upgradeLevel: undefined }),
+      } : spell),
+  }
 }
 
 export function addToCharacter(character: CharacterRecord, item: GameItemDefinition): CharacterRecord {
@@ -111,7 +125,7 @@ export function addToCharacter(character: CharacterRecord, item: GameItemDefinit
     }
     return { ...character, skills: [...character.skills, { skillId: item.id, proficiency: 'none', customBonus: 0 }] }
   }
-  if (findFeature(character, item)) return character
+  if (findCharacterFeature(character, item)) return character
   const limit = item.usage?.limit ?? null
   return {
     ...character,
@@ -142,7 +156,7 @@ export function removeFromCharacter(character: CharacterRecord, item: GameItemDe
       next.free = { ...character.free, skillBonuses }
     }
   } else {
-    const feature = findFeature(character, item)
+    const feature = findCharacterFeature(character, item)
     next.features = character.features.filter((entry) => entry !== feature)
   }
   return next
@@ -163,6 +177,8 @@ export function saveCustomElement(character: CharacterRecord, item: GameItemDefi
         ...element,
         definition: item,
         used: limit === undefined ? element.used : Math.min(element.used, limit),
+        ...(element.upgradeLevel !== undefined && !item.upgrades?.some(({ level }) => level === element.upgradeLevel) &&
+          { upgradeLevel: undefined }),
         ...(!item.usage?.cooldown && { coolingDown: false }),
       }),
     }

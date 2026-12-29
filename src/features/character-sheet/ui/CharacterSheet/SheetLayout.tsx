@@ -8,7 +8,6 @@ import {
   type SpeciesDefinition,
   SKILLS,
 } from '../../compendium'
-import { groupCharacterSpells } from '../../compendium/spells'
 import {
   ABILITY_IDS,
   createFreeCharacterData,
@@ -18,7 +17,7 @@ import {
   type ItemBonuses,
 } from '../../domain/character'
 import { equipmentBonusSources, freeStatBreakdown } from '../../domain/equipmentStats'
-import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned, isSkillRecorded, profileLabel } from '../../domain/characterProfile'
+import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned, profileLabel } from '../../domain/characterProfile'
 import {
   abilityModifier,
   skillBonus,
@@ -27,7 +26,6 @@ import {
 } from '../../rules/engine'
 import { CHARACTER_PHOTO_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
-import type { InfoPanelContent } from '../InfoPanel/InfoPanel'
 import { EquipmentBar, EquipmentDoll } from '../Equipment/EquipmentDoll'
 import type { EquipmentController } from '../Equipment/useEquipment'
 import type { CustomItemInput } from '../Inventory/customItem'
@@ -36,9 +34,10 @@ import { ShortTabIcon } from '../Inventory/RpgIcons'
 import type { FreeSheetSelection } from './FreeSheetPanel'
 import { useI18n } from '../../i18n/useI18n'
 import { DND_2024_PRESET } from '../../compendium/dnd2024Preset'
-import type { GameItemCategory } from '../../domain/gameContent'
-import { ElementList } from './ElementList'
+import { itemSpellLevel, type GameItemCategory, type GameItemDefinition } from '../../domain/gameContent'
 import { SettingsButton } from '../Settings/SettingsButton'
+import { buildCatalog } from '../../domain/characterElements'
+import { ContentRow } from './ContentRow'
 import './SheetLayout.css'
 
 type EffectTone = 'harm' | 'boon' | 'warn' | 'focus' | 'neutral'
@@ -76,11 +75,6 @@ export type SheetLayoutProps = {
   abilities?: Record<AbilityId, number>
   computedAc?: number | null
   computedSpeed?: number | null
-  canCastSpells?: boolean
-  spellSaveDC?: number | null
-  spellAttack?: number | null
-  spellAbility?: AbilityId
-  spellSlots?: number[]
   saveStatus: SaveStatus
   saveError: string | null
   inventoryError: string | null
@@ -95,11 +89,7 @@ export type SheetLayoutProps = {
   onAdjustHp: (delta: number) => void
   onOpenEditor: (selection: FreeSheetSelection) => void
   savingThrowItemBonus?: number
-  onOpenInfo: (info: InfoPanelContent) => void
   onAdjustFreeResource?: (resourceId: string, delta: number) => void
-  onAdjustFeatureUses: (featureId: string, delta: number) => void
-  onToggleSpellPrepared?: (spellId: string) => void
-  onAdjustSpellSlot?: (levelIndex: number, delta: number) => void
   onSetPhoto: (dataUrl: string | null) => void
   onAddCatalogItem: (catalogItemId: string) => void
   onAddCustomItem: (input: CustomItemInput) => void
@@ -117,11 +107,6 @@ export function SheetLayout({
   abilities = character.abilities,
   computedAc,
   computedSpeed,
-  canCastSpells,
-  spellSaveDC,
-  spellAttack,
-  spellAbility,
-  spellSlots = [],
   saveStatus,
   saveError,
   inventoryError,
@@ -132,11 +117,7 @@ export function SheetLayout({
   onAdjustHp,
   onOpenEditor,
   savingThrowItemBonus,
-  onOpenInfo,
   onAdjustFreeResource,
-  onAdjustFeatureUses,
-  onToggleSpellPrepared,
-  onAdjustSpellSlot,
   onSetPhoto,
   onAddCatalogItem,
   onAddCustomItem,
@@ -183,18 +164,23 @@ export function SheetLayout({
     .filter(({ definition }) => definition.category === 'spell').map(({ definition }) => definition)
   const concentrationSpells = [
     ...character.spells.map(spell => ({
-      id: spell.spellId, name: spell.custom?.name ?? getSpell(spell.spellId)?.name ?? spell.spellId,
+      id: spell.spellId, name: spell.definition?.name ?? spell.custom?.name ?? getSpell(spell.spellId)?.name ?? spell.spellId,
     })),
     ...elementSpells,
   ]
   const concentrating = concentrationSpells.find(spell => spell.id === character.concentrationSpellId)
-  const elementList = (categories: readonly GameItemCategory[]) => (
-    <ElementList character={character} categories={categories} recoveryEvents={DND_2024_PRESET.recoveryEvents}
-      updateCharacter={updateCharacter} />
-  )
-  const hasOtherElements = (character.elements ?? []).some(({ definition }) =>
-    OTHER_CATEGORIES.includes(definition.category))
-  const spellGroups = groupCharacterSpells(character.spells)
+  const selectedContent = buildCatalog(character, DND_2024_PRESET, [], []).filter(({ onCharacter }) => onCharacter)
+  const spellDefinitions = selectedContent
+    .filter(({ definition }) => definition.category === 'spell')
+    .map(({ definition }) => definition)
+  const spellGroups = new Map<number | null, GameItemDefinition[]>()
+  for (const item of spellDefinitions) {
+    const level = itemSpellLevel(item)
+    spellGroups.set(level, [...(spellGroups.get(level) ?? []), item])
+  }
+  const sortedSpellGroups = [...spellGroups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
+  const selectedSkills = selectedContent.filter(({ definition }) => definition.category === 'skill')
+  const selectedAbilities = selectedContent.filter(({ definition }) => OTHER_CATEGORIES.includes(definition.category))
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
   const hpTone = !hpConfigured || hpShare > 0.5 ? '' : hpShare > 0.25 ? ' is-hurt' : ' is-critical'
@@ -403,198 +389,66 @@ export function SheetLayout({
 
       {activeTab === 'spells' && (
         <section className="short-panel" aria-label={m.spells}>
-          {concentrationSpells.length > 0 && <label className="free-field">{m.concentration}
-            <select value={concentrating?.id ?? ''} onChange={event => {
-              const id = event.target.value || null
-              updateCharacter(current => ({ ...current, concentrationSpellId: id }))
-            }}>
-              <option value="">{m.none}</option>
-              {concentrationSpells.map(spell => <option key={spell.id} value={spell.id}>{spell.name}</option>)}
-            </select>
-          </label>}
-          <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spellSlots' })}>{m.manageSlots}</button>
-          <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spells' })}>{m.manageSpells}</button>
-          {elementList(['spell'])}
-          {!free && !canCastSpells && spellGroups.length === 0 && elementSpells.length === 0 && !character.setup && !spellSlots.some(Boolean) && spellSaveDC == null && spellAttack == null ? (
-            <div className="short-empty-state">
-              <p>{m.noSpellcasting}</p>
-            </div>
-          ) : (
-            <>
-              <dl className="short-stats">
-                <div>
-                  <dt>{m.saveDc}</dt>
-                  <dd>{metricButton(m.spellSaveDc, free ? freeMetric(free.spellSaveDc, 'spellSaveDc').display : spellSaveDC ?? '—', { kind: 'spellStat', field: 'spellSaveDc' })}</dd>
-                </div>
-                <div>
-                  <dt>{m.attack}</dt>
-                  <dd>{metricButton(m.spellAttack, free ? freeMetric(free.spellAttack, 'spellAttack', true).display : spellAttack == null ? '—' : formatSigned(spellAttack), { kind: 'spellStat', field: 'spellAttack' })}</dd>
-                </div>
-                {spellAbility && (
-                  <div>
-                    <dt>{m.ability}</dt>
-                    <dd>{spellAbility.toUpperCase()}</dd>
-                  </div>
-                )}
-              </dl>
-
-              {spellSlots.some((maxSlots) => maxSlots > 0) && (
-                <div className="short-slots" role="group" aria-label="Spell slots">
-                  {spellSlots.map((maxSlots, levelIndex) => {
-                    if (maxSlots <= 0) return null
-                    const spent = character.spellSlotOverrides?.[String(levelIndex)] ?? 0
-                    const remaining = Math.max(0, maxSlots - spent)
-                    return (
-                      <div className="short-slot-cell" key={levelIndex}>
-                        <button
-                          type="button"
-                          className="short-slot-use"
-                          aria-label={m.useSlot(levelIndex + 1, remaining, maxSlots)}
-                          disabled={remaining <= 0}
-                          onClick={() => onAdjustSpellSlot?.(levelIndex, 1)}
-                        >
-                          <span>{m.lvl(levelIndex + 1)}</span>
-                          {maxSlots > 5 ? (
-                            <span className="short-slot-count">{remaining}/{maxSlots}</span>
-                          ) : (
-                            <span className="short-pips" aria-hidden="true">
-                              {Array.from({ length: maxSlots }, (_, index) => (
-                                <i key={index} className={index < remaining ? 'is-full' : ''} />
-                              ))}
-                            </span>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          className="short-slot-restore"
-                          aria-label={m.restoreSlot(levelIndex + 1)}
-                          disabled={spent <= 0}
-                          onClick={() => onAdjustSpellSlot?.(levelIndex, -1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-
-              {spellGroups.length === 0 ? (
-                elementSpells.length === 0 && <div className="short-empty-state">
-                  <p>{m.noSpells}</p>
-                </div>
-              ) : (
-                spellGroups.map(({ level, spells }) => {
-                  const levelLabel = level === null ? m.unleveled : level === 0 ? m.cantrips : m.spellLevel(level)
-                  return (
-                    <div className="short-spell-group" key={level ?? 'unleveled'}>
-                      <h3>{levelLabel}</h3>
-                      <ul className="sheet-feature-list">
-                        {spells.map(({ known, spell, catalog }) => (
-                            <li className="sheet-spell-item" key={known.spellId}>
-                              <button
-                                type="button"
-                                className="sheet-feature-main"
-                                onClick={() =>
-                                  onOpenInfo({
-                                    title: spell.name,
-                                    subtitle: [catalog?.school, level === 0 ? 'Cantrip' : levelLabel].filter(Boolean).join(' · '),
-                                    description: spell.description,
-                                    details: catalog ? [
-                                      { label: 'Casting time', value: catalog.castingTime },
-                                      { label: 'Range', value: catalog.range },
-                                      { label: 'Components', value: catalog.components },
-                                      { label: 'Duration', value: catalog.duration },
-                                      ...(catalog.higherLevel ? [{ label: 'At higher levels', value: catalog.higherLevel }] : []),
-                                    ] : undefined,
-                                  })
-                                }
-                              >
-                                <span className="sheet-feature-name">{spell.name}</span>
-                                <span className="sheet-feature-source">
-                                  {known.custom ? 'Custom' : known.prepared ? 'Prepared' : 'Known'}
-                                  {catalog?.concentration ? ', concentration' : ''}
-                                </span>
-                              </button>
-                              {level !== null && level > 0 && (
-                                <button
-                                  type="button"
-                                  className="short-prepare"
-                                  aria-label={`${known.prepared ? 'Unprepare' : 'Prepare'} ${spell.name}`}
-                                  aria-pressed={known.prepared}
-                                  onClick={() => onToggleSpellPrepared?.(known.spellId)}
-                                >
-                                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M6 12.5l4 4 8-9" />
-                                  </svg>
-                                </button>
-                              )}
-                            </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )
-                })
-              )}
-            </>
-          )}
+          <div className="content-heading">
+            <h2>{m.spells} <span className="content-count">{spellDefinitions.length}</span></h2>
+            <button type="button" className="short-icon-btn" aria-label={m.catalog.spellSettings}
+              onClick={() => onOpenEditor({ kind: 'spellMechanics' })}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 12l2-1-2-4-2 1-2-1V5H9v2L7 8 5 7l-2 4 2 1v2l-2 1 2 4 2-1 2 1v2h6v-2l2-1 2 1 2-4-2-1z" /></svg>
+            </button>
+          </div>
+          <button type="button" className="sheet-btn content-add" onClick={() => onOpenEditor({ kind: 'spells' })}>
+            + {m.catalog.addSpell}
+          </button>
+          {sortedSpellGroups.length === 0 ? <div className="short-empty-state"><p>{m.noSpells}</p></div>
+            : sortedSpellGroups.map(([level, spells]) => <div className="content-group" key={level ?? 'unleveled'}>
+              <h3>{level === null ? m.unleveled : level === 0 ? m.cantrips : m.spellLevel(level)}</h3>
+              <ul className="content-list">
+                {spells.map((item) => {
+                  const prepared = character.spells.find((entry) => entry.spellId === item.id)?.prepared ??
+                    character.elements?.find(({ definition }) => definition.id === item.id)?.prepared
+                  const range = item.properties?.find(({ name }) => name === 'Range')?.value
+                  return <ContentRow key={item.id} item={item} metadata={[item.type, range].filter(Boolean).join(' · ')}
+                    active={prepared || character.concentrationSpellId === item.id} updateCharacter={updateCharacter}
+                    onOpen={() => onOpenEditor({ kind: 'spellDetails', id: item.id })} />
+                })}
+              </ul>
+            </div>)}
         </section>
       )}
 
       {activeTab === 'skills' && (
-        <section className="short-panel" aria-label="Skills and features">
+        <section className="short-panel" aria-label={`${m.skills}, ${m.featuresTitle}`}>
           <div className="short-section-block">
-            <h2 className="short-sr-only">Skills</h2>
-            <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'skills' })}>Manage Skills</button>
-            <ul className="sheet-list sheet-skills-list">
-              {SKILLS.filter((skill) => isSkillRecorded(character, skill.id)).map((skill) => {
-                const record = character.skills.find((s) => s.skillId === skill.id)
-                const proficiency = record?.proficiency ?? 'none'
-                const bonus = bonusForSkill(skill)
-                return (
-                  <li key={skill.id}>
-                    <button
-                      type="button"
-                      className="sheet-list-row"
-                      onClick={() => onOpenEditor({ kind: 'skill', id: skill.id })}
-                    >
-                      <span
-                        className={`sheet-prof-dot${
-                          proficiency === 'expertise'
-                            ? ' is-expertise'
-                            : proficiency === 'proficient'
-                              ? ' is-filled'
-                              : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="sheet-list-label">
-                        {skill.name}
-                      </span>
-                      <strong className="sheet-list-bonus">{bonus === null ? '—' : formatSigned(bonus)}</strong>
-                    </button>
-                  </li>
-                )
+            <div className="content-heading"><h2>{m.skills} <span className="content-count">{selectedSkills.length}</span></h2></div>
+            <button type="button" className="sheet-btn content-add"
+              onClick={() => onOpenEditor({ kind: 'skills' })}>+ {m.catalog.addSkill}</button>
+            {selectedSkills.length === 0 ? <p className="sheet-empty">{m.skillsEmpty}</p> : <ul className="content-list">
+              {selectedSkills.map(({ definition: item, removable }) => {
+                const skill = item.source.kind === 'preset' ? SKILLS.find((entry) => entry.id === item.id) : undefined
+                const bonus = skill ? bonusForSkill(skill) : null
+                const proficiency = character.skills.find((entry) => entry.skillId === item.id)?.proficiency
+                return <ContentRow key={item.id} item={item} removable={removable}
+                  metadata={skill ? [skill.ability.toUpperCase(), bonus === null ? '—' : formatSigned(bonus)].join(' · ') : item.type}
+                  active={proficiency === 'expertise' || proficiency === 'proficient'} updateCharacter={updateCharacter}
+                  onOpen={() => onOpenEditor(skill ? { kind: 'skill', id: item.id } : { kind: 'contentDetails', id: item.id })} />
               })}
-            </ul>
-            {elementList(['skill'])}
+            </ul>}
           </div>
 
-          <section>
-            <h2 className="sheet-section-title">Passive scores</h2>
-            <dl className="sheet-list sheet-passive-list">{SKILLS.filter(skill => ['perception', 'insight', 'investigation'].includes(skill.id)).map(skill => {
-              const bonus = bonusForSkill(skill)
-              return <div key={skill.id} className="sheet-list-row"><dt>{skill.name}</dt><dd>{bonus === null ? '—' : 10 + bonus}</dd></div>
-            })}</dl>
-            <h2 className="sheet-section-title">Proficiencies</h2>
-            {!free && <p>Proficiency Bonus {formatSigned(proficiencyBonus(character.level))}</p>}
-            <p>{cls && [...cls.armorProficiencies, ...cls.weaponProficiencies, ...(cls.toolProficiencies ?? [])].join(', ')}</p>
-            <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'profile' })}>
-              Languages · {character.profile?.languages.join(', ') || 'Edit'}
-            </button>
-          </section>
           <div className="short-section-block">
-            <h2 className="sheet-section-title">Saving Throws</h2>
+            <div className="content-heading"><h2>{m.featuresTitle} <span className="content-count">{selectedAbilities.length}</span></h2></div>
+            <button type="button" className="sheet-btn content-add"
+              onClick={() => onOpenEditor({ kind: 'abilities' })}>+ {m.catalog.addAbility}</button>
+            {selectedAbilities.length === 0 ? <p className="sheet-empty">{m.featuresEmpty}</p> : <ul className="content-list">
+              {selectedAbilities.map(({ definition: item, removable }) =>
+                <ContentRow key={`${item.category}:${item.id}`} item={item} removable={removable}
+                  metadata={item.type ?? m.catalog.categories[item.category]} updateCharacter={updateCharacter}
+                  onOpen={() => onOpenEditor({ kind: 'contentDetails', id: item.id })} />)}
+            </ul>}
+          </div>
+
+          <div className="short-section-block">
+            <h2 className="sheet-section-title">{m.savingThrows}</h2>
             <ul className="sheet-list sheet-saving-list">
               {ABILITY_IDS.map((ability) => {
                 const bonus = free ? freeMetric(free.savingThrows[ability] ?? null, 'savingThrows', true).display :
@@ -614,72 +468,19 @@ export function SheetLayout({
               })}
             </ul>
           </div>
-
-          <div className="short-section-block">
-            <h2 className="sheet-section-title">Features &amp; Abilities</h2>
-            <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'abilities' })}>Manage Abilities</button>
-            {elementList(OTHER_CATEGORIES)}
-            {character.features.length === 0 ? (
-              !hasOtherElements && <p className="sheet-empty">No features recorded yet.</p>
-            ) : (
-              <ul className="sheet-feature-list">
-                {character.features.map((feature) => (
-                  <li key={feature.id} className={`sheet-feature-item${feature.maxUses !== null ? ' has-uses' : ''}`}>
-                    <button
-                      type="button"
-                      className="sheet-feature-main"
-                      onClick={() =>
-                        onOpenInfo({
-                          title: feature.name,
-                          subtitle: `${feature.source} feature`,
-                          description: feature.description || 'No description provided.',
-                          details:
-                            feature.maxUses !== null
-                              ? [
-                                  {
-                                    label: 'Uses',
-                                    value: `${feature.usesRemaining ?? feature.maxUses} / ${feature.maxUses}`,
-                                  },
-                                  { label: 'Recharge', value: feature.recharge ?? 'Manual' },
-                                ]
-                              : undefined,
-                        })
-                      }
-                    >
-                      <span className="sheet-feature-name">{feature.name}</span>
-                      <span className="sheet-feature-source">{feature.source}</span>
-                    </button>
-
-                    {feature.maxUses !== null && (
-                      <div className="sheet-feature-uses">
-                        <button
-                          type="button"
-                          className="sheet-chip-btn"
-                          aria-label={m.useFeature(feature.name)}
-                          disabled={(feature.usesRemaining ?? feature.maxUses) <= 0}
-                          onClick={() => onAdjustFeatureUses(feature.id, -1)}
-                        >
-                          −
-                        </button>
-                        <span>
-                          {feature.usesRemaining ?? feature.maxUses}/{feature.maxUses}
-                        </span>
-                        <button
-                          type="button"
-                          className="sheet-chip-btn"
-                          aria-label={m.restoreFeature(feature.name)}
-                          disabled={(feature.usesRemaining ?? feature.maxUses) >= feature.maxUses}
-                          onClick={() => onAdjustFeatureUses(feature.id, 1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <section className="short-section-block">
+            <h2 className="sheet-section-title">{m.passiveScores}</h2>
+            <dl className="sheet-list sheet-passive-list">{SKILLS.filter(skill => ['perception', 'insight', 'investigation'].includes(skill.id)).map(skill => {
+              const bonus = bonusForSkill(skill)
+              return <div key={skill.id} className="sheet-list-row"><dt>{skill.name}</dt><dd>{bonus === null ? '—' : 10 + bonus}</dd></div>
+            })}</dl>
+            <h2 className="sheet-section-title">{m.proficiencies}</h2>
+            {!free && <p>Proficiency Bonus {formatSigned(proficiencyBonus(character.level))}</p>}
+            <p>{cls && [...cls.armorProficiencies, ...cls.weaponProficiencies, ...(cls.toolProficiencies ?? [])].join(', ')}</p>
+            <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'profile' })}>
+              Languages · {character.profile?.languages.join(', ') || 'Edit'}
+            </button>
+          </section>
 
           {(
             <div className="short-section-block">

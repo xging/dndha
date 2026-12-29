@@ -47,6 +47,16 @@ export type Messages = {
   spellAttack: string
   manageSlots: string
   manageSpells: string
+  manageSkills: string
+  manageAbilities: string
+  skillsHint: string
+  skillsEmpty: string
+  featuresTitle: string
+  featuresEmpty: string
+  passiveScores: string
+  proficiencies: string
+  savingThrows: string
+  spellHint: string
   concentration: string
   none: string
   useSlot: (level: number, remaining: number, max: number) => string
@@ -130,6 +140,49 @@ export type CatalogMessages = {
   source: string
   presetContent: string
   myContent: string
+  class: string
+  race: string
+  recommended: string
+  recommendedForCharacter: string
+  noRecommendations: string
+  freeMode: string
+  freeSelection: string
+  mismatch: string
+  classAssociation: string
+  raceAssociation: string
+  allClasses: string
+  specificClasses: string
+  noClassAssociation: string
+  allRaces: string
+  specificRaces: string
+  noRaceAssociation: string
+  filters: string
+  filterCount: (count: number) => string
+  results: (count: number) => string
+  browseHint: string
+  recommendedHint: string
+  showAllRecommendations: (count: number) => string
+  showFewerRecommendations: string
+  noMatchingRecommendations: string
+  selectMultiple: string
+  selectItem: (name: string) => string
+  deselectItem: (name: string) => string
+  selectedCount: (count: number) => string
+  addSelected: string
+  cancelSelection: string
+  optionalDetails: string
+  optionalDetailsHint: string
+  allResults: string
+  remainingResults: string
+  noOtherResults: string
+  resetFilters: string
+  freeModeHint: string
+  reasonClass: (name: string) => string
+  reasonRace: (name: string) => string
+  reasonSuggestedSpell: string
+  reasonRaceTrait: string
+  reasonClassFeature: string
+  reasonSubclass: string
   suggestedOnly: string
   readyContent: string
   noReadyContent: string
@@ -139,6 +192,39 @@ export type CatalogMessages = {
   remove: string
   addItem: (name: string) => string
   removeItem: (name: string) => string
+  confirmRemove: (name: string) => string
+  confirmRemoveAction: string
+  removeCharacterOnly: string
+  active: string
+  spellSettings: string
+  addSpell: string
+  addSkill: string
+  addAbility: string
+  itemNotFound: string
+  cast: string
+  castSpell: (name: string) => string
+  castSlot: string
+  castSlotOption: (level: number, remaining: number, maximum: number) => string
+  noCastSlots: string
+  castEffectNote: string
+  progression: string
+  progressionHint: string
+  upgrades: string
+  scaling: string
+  addUpgrade: string
+  addScaling: string
+  upgradeLevel: string
+  scalingLevel: string
+  damage: string
+  range: string
+  duration: string
+  targets: string
+  customProperties: string
+  invalidProgression: string
+  removeProgression: string
+  noUpgrade: string
+  activeScaling: (level: number) => string
+  chooseUpgrade: (name: string) => string
   editItem: (name: string) => string
   deleteItem: (name: string) => string
   confirmDelete: (name: string) => string
@@ -151,6 +237,8 @@ export type CatalogMessages = {
   addProperty: string
   removeProperty: string
   requirements: string
+  recommendedLevel: string
+  invalidRecommendedLevel: string
   effects: string
   usage: string
   usageHint: string
@@ -191,6 +279,49 @@ const catalogEn: CatalogMessages = {
   source: 'Source',
   presetContent: 'Ready-made',
   myContent: 'My content',
+  class: 'Class',
+  race: 'Race',
+  recommended: 'Recommended',
+  recommendedForCharacter: 'Recommended for Your Character',
+  noRecommendations: 'No recommendations for this character.',
+  freeMode: 'FREE mode',
+  freeSelection: 'Free selection',
+  mismatch: 'May not match your character',
+  classAssociation: 'Class Association',
+  raceAssociation: 'Race Association',
+  allClasses: 'All Classes',
+  specificClasses: 'Specific classes',
+  noClassAssociation: 'No class association',
+  allRaces: 'All Races',
+  specificRaces: 'Specific races',
+  noRaceAssociation: 'No race association',
+  filters: 'Filters and settings',
+  filterCount: (count) => `${count} active`,
+  results: (count) => `${count} ${count === 1 ? 'result' : 'results'}`,
+  browseHint: 'Search, open an item for details, then add it to your character.',
+  recommendedHint: 'A few picks based on your character.',
+  showAllRecommendations: (count) => `Show all ${count} recommendations`,
+  showFewerRecommendations: 'Show fewer recommendations',
+  noMatchingRecommendations: 'No recommendations match the current filters.',
+  selectMultiple: 'Select multiple',
+  selectItem: (name) => `Select ${name}`,
+  deselectItem: (name) => `Deselect ${name}`,
+  selectedCount: (count) => `Selected: ${count}`,
+  addSelected: 'Add selected',
+  cancelSelection: 'Cancel selection',
+  optionalDetails: 'More options',
+  optionalDetailsHint: 'Optional: add properties or associate this item with classes and races.',
+  allResults: 'Catalog',
+  remainingResults: 'More in the catalog',
+  noOtherResults: 'All matching items are shown above.',
+  resetFilters: 'Clear filters',
+  freeModeHint: 'You can add any item. Free mode hides class and race mismatch notices.',
+  reasonClass: (name) => `For ${name}`,
+  reasonRace: (name) => `For ${name}`,
+  reasonSuggestedSpell: 'Suggested for your class',
+  reasonRaceTrait: 'Your race trait',
+  reasonClassFeature: 'Your class feature',
+  reasonSubclass: 'Your subclass',
   suggestedOnly: 'Only suggested for this character',
   readyContent: 'Ready-made content',
   noReadyContent: 'None, only my own',
@@ -200,6 +331,39 @@ const catalogEn: CatalogMessages = {
   remove: 'Remove',
   addItem: (name) => `Add ${name}`,
   removeItem: (name) => `Remove ${name}`,
+  confirmRemove: (name) => `Confirm removing ${name}`,
+  confirmRemoveAction: 'Confirm removal',
+  removeCharacterOnly: 'This removes the item from this character, not from the catalog.',
+  active: 'Active',
+  spellSettings: 'Spell mechanics',
+  addSpell: 'Add spell',
+  addSkill: 'Add skill',
+  addAbility: 'Add ability',
+  itemNotFound: 'This item is no longer on the character.',
+  cast: 'Cast',
+  castSpell: (name) => `Cast ${name}`,
+  castSlot: 'Spell slot',
+  castSlotOption: (level, remaining, maximum) => `Level ${level} (${remaining} of ${maximum} left)`,
+  noCastSlots: 'No suitable spell slots remain. Restore a slot or adjust its capacity.',
+  castEffectNote: 'Apply spell effects manually; casting only spends the selected slot.',
+  progression: 'Upgrades and scaling',
+  progressionHint: 'Upgrades are chosen manually. Scaling uses the highest applicable character-level entry. Effects are applied manually.',
+  upgrades: 'Custom upgrades',
+  scaling: 'Character-level scaling',
+  addUpgrade: 'Add upgrade',
+  addScaling: 'Add scaling entry',
+  upgradeLevel: 'Upgrade level',
+  scalingLevel: 'Character level',
+  damage: 'Damage',
+  range: 'Range',
+  duration: 'Duration',
+  targets: 'Target count',
+  customProperties: 'Custom properties',
+  invalidProgression: 'Each entry needs a unique whole-number level of at least 1.',
+  removeProgression: 'Remove entry',
+  noUpgrade: 'No upgrade',
+  activeScaling: (level) => `Scaling at character level ${level}`,
+  chooseUpgrade: (name) => `Upgrade for ${name}`,
   editItem: (name) => `Edit ${name}`,
   deleteItem: (name) => `Delete ${name}`,
   confirmDelete: (name) => `Confirm deleting ${name}`,
@@ -212,6 +376,8 @@ const catalogEn: CatalogMessages = {
   addProperty: 'Add property',
   removeProperty: 'Remove property',
   requirements: 'Requirements',
+  recommendedLevel: 'Recommended character level',
+  invalidRecommendedLevel: 'Recommended character level must be a whole number from 1.',
   effects: 'Effects',
   usage: 'Usage rules',
   usageHint: 'All optional. Leave empty for something that is always available.',
@@ -268,6 +434,49 @@ const catalogRu: CatalogMessages = {
   source: 'Источник',
   presetContent: 'Готовый контент',
   myContent: 'Мой контент',
+  class: 'Класс',
+  race: 'Раса',
+  recommended: 'Рекомендовано',
+  recommendedForCharacter: 'Рекомендовано для вашего персонажа',
+  noRecommendations: 'Для этого персонажа нет рекомендаций.',
+  freeMode: 'Режим FREE',
+  freeSelection: 'Свободный выбор',
+  mismatch: 'Может не соответствовать вашему персонажу',
+  classAssociation: 'Привязка к классам',
+  raceAssociation: 'Привязка к расам',
+  allClasses: 'Все классы',
+  specificClasses: 'Несколько классов',
+  noClassAssociation: 'Без привязки к классу',
+  allRaces: 'Все расы',
+  specificRaces: 'Несколько рас',
+  noRaceAssociation: 'Без привязки к расе',
+  filters: 'Фильтры и настройки',
+  filterCount: (count) => `Выбрано: ${count}`,
+  results: (count) => `Найдено: ${count}`,
+  browseHint: 'Найдите элемент, откройте его описание и добавьте персонажу.',
+  recommendedHint: 'Подборка на основе вашего персонажа.',
+  showAllRecommendations: (count) => `Показать все рекомендации: ${count}`,
+  showFewerRecommendations: 'Свернуть рекомендации',
+  noMatchingRecommendations: 'По выбранным фильтрам рекомендаций нет.',
+  selectMultiple: 'Выбрать несколько',
+  selectItem: (name) => `Выбрать: ${name}`,
+  deselectItem: (name) => `Отменить выбор: ${name}`,
+  selectedCount: (count) => `Выбрано: ${count}`,
+  addSelected: 'Добавить выбранное',
+  cancelSelection: 'Отменить выбор',
+  optionalDetails: 'Дополнительные настройки',
+  optionalDetailsHint: 'Необязательно: добавьте свойства или привяжите элемент к классам и расам.',
+  allResults: 'Каталог',
+  remainingResults: 'Ещё в каталоге',
+  noOtherResults: 'Все найденные элементы показаны выше.',
+  resetFilters: 'Сбросить фильтры',
+  freeModeHint: 'Можно добавить любой элемент. Режим FREE скрывает предупреждения о несоответствии класса и расы.',
+  reasonClass: (name) => `Для класса ${name}`,
+  reasonRace: (name) => `Для расы ${name}`,
+  reasonSuggestedSpell: 'Подходит вашему классу',
+  reasonRaceTrait: 'Черта вашей расы',
+  reasonClassFeature: 'Особенность вашего класса',
+  reasonSubclass: 'Ваш подкласс',
   suggestedOnly: 'Только рекомендованные персонажу',
   readyContent: 'Готовый набор',
   noReadyContent: 'Без набора, только своё',
@@ -277,6 +486,39 @@ const catalogRu: CatalogMessages = {
   remove: 'Убрать',
   addItem: (name) => `Добавить: ${name}`,
   removeItem: (name) => `Убрать: ${name}`,
+  confirmRemove: (name) => `Подтвердить удаление у персонажа: ${name}`,
+  confirmRemoveAction: 'Подтвердить',
+  removeCharacterOnly: 'Элемент будет убран только у этого персонажа и останется в каталоге.',
+  active: 'Активно',
+  spellSettings: 'Механики заклинаний',
+  addSpell: 'Добавить заклинание',
+  addSkill: 'Добавить навык',
+  addAbility: 'Добавить способность',
+  itemNotFound: 'Этого элемента больше нет у персонажа.',
+  cast: 'Применить',
+  castSpell: (name) => `Применить: ${name}`,
+  castSlot: 'Ячейка заклинания',
+  castSlotOption: (level, remaining, maximum) => `Уровень ${level} (осталось ${remaining} из ${maximum})`,
+  noCastSlots: 'Подходящих ячеек нет. Восстановите ячейку или измените их количество.',
+  castEffectNote: 'Примените эффекты вручную: действие только расходует выбранную ячейку.',
+  progression: 'Улучшения и масштабирование',
+  progressionHint: 'Улучшения выбираются вручную. Масштабирование использует последнюю подходящую запись по уровню персонажа. Эффекты применяются вручную.',
+  upgrades: 'Пользовательские улучшения',
+  scaling: 'Масштабирование по уровню персонажа',
+  addUpgrade: 'Добавить улучшение',
+  addScaling: 'Добавить масштабирование',
+  upgradeLevel: 'Уровень улучшения',
+  scalingLevel: 'Уровень персонажа',
+  damage: 'Урон',
+  range: 'Дальность',
+  duration: 'Длительность',
+  targets: 'Количество целей',
+  customProperties: 'Дополнительные свойства',
+  invalidProgression: 'Укажите для каждой записи уникальный целый уровень не меньше 1.',
+  removeProgression: 'Удалить запись',
+  noUpgrade: 'Без улучшения',
+  activeScaling: (level) => `Масштабирование на уровне персонажа ${level}`,
+  chooseUpgrade: (name) => `Улучшение: ${name}`,
   editItem: (name) => `Изменить: ${name}`,
   deleteItem: (name) => `Удалить: ${name}`,
   confirmDelete: (name) => `Подтвердить удаление: ${name}`,
@@ -289,6 +531,8 @@ const catalogRu: CatalogMessages = {
   addProperty: 'Добавить свойство',
   removeProperty: 'Убрать свойство',
   requirements: 'Требования',
+  recommendedLevel: 'Рекомендуемый уровень персонажа',
+  invalidRecommendedLevel: 'Рекомендуемый уровень персонажа должен быть целым числом от 1.',
   effects: 'Эффекты',
   usage: 'Правила использования',
   usageHint: 'Всё необязательно. Оставьте пустым, если ограничений нет.',
@@ -368,6 +612,16 @@ const en: Messages = {
   spellAttack: 'Spell Attack Bonus',
   manageSlots: 'Manage Spell Slots',
   manageSpells: 'Manage Spells',
+  manageSkills: 'Manage Skills',
+  manageAbilities: 'Manage Abilities',
+  skillsHint: 'Select a skill to edit its bonus and proficiency.',
+  skillsEmpty: 'No skills added yet. Open Manage Skills to add some.',
+  featuresTitle: 'Features & Abilities',
+  featuresEmpty: 'No features yet. Open Manage Abilities to add some.',
+  passiveScores: 'Passive scores',
+  proficiencies: 'Proficiencies',
+  savingThrows: 'Saving Throws',
+  spellHint: 'Select a spell to read its details.',
   concentration: 'Concentration',
   none: 'None',
   useSlot: (level, remaining, max) => `Use ${level}-level spell slot, ${remaining} of ${max} left`,
@@ -498,6 +752,16 @@ const ru: Messages = {
   spellAttack: 'Бонус атаки заклинанием',
   manageSlots: 'Ячейки заклинаний',
   manageSpells: 'Список заклинаний',
+  manageSkills: 'Управлять навыками',
+  manageAbilities: 'Управлять способностями',
+  skillsHint: 'Выберите навык, чтобы изменить бонус и владение.',
+  skillsEmpty: 'Навыков пока нет. Откройте управление навыками, чтобы добавить их.',
+  featuresTitle: 'Особенности и способности',
+  featuresEmpty: 'Особенностей пока нет. Добавьте их в управлении способностями.',
+  passiveScores: 'Пассивные значения',
+  proficiencies: 'Владение',
+  savingThrows: 'Спасброски',
+  spellHint: 'Выберите заклинание, чтобы прочитать описание.',
   concentration: 'Концентрация',
   none: 'Нет',
   useSlot: (level, remaining, max) => `Потратить ячейку ${level} уровня, осталось ${remaining} из ${max}`,

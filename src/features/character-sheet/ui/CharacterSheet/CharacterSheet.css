@@ -507,6 +507,7 @@
 }
 .sheet-editor-footer .sheet-btn { background: var(--sheet-accent); min-width: 6rem; }
 .info-panel:has(form.free-card) .sheet-editor-footer { display: none; }
+.info-panel:has(.catalog-bulk-actions) .sheet-editor-footer { display: none; }
 
 .free-card > .free-actions:has(button[type="submit"]) {
   position: sticky;

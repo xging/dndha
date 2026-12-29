@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCharacterRecord } from '../../domain/character'
 import { InMemoryCharacterRepository } from '../../services/characterRepository'
+import { deleteFromLibrary, listLibrary, saveToLibrary } from '../../services/elementLibrary'
 import { CharacterSheet } from './CharacterSheet'
 
 afterEach(cleanup)
@@ -118,7 +119,9 @@ describe('CharacterSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Death save success 1' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Second Wind/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Use Second Wind' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
       timeout: 2000,
@@ -183,10 +186,13 @@ describe('CharacterSheet', () => {
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Spells' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Add spell' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add Magic Missile' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Prepare Magic Missile' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Magic Missile/ }))
+    fireEvent.click(screen.getByLabelText('Prepared'))
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Spell mechanics' }))
     fireEvent.click(screen.getByRole('button', { name: /^Use 1-level spell slot/ }))
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'), {
@@ -196,6 +202,51 @@ describe('CharacterSheet', () => {
     const persisted = await repo.get(wizard.id)
     expect(persisted?.spells).toContainEqual({ spellId: 'magic-missile', prepared: true })
     expect(persisted?.spellSlotOverrides?.['0']).toBe(1)
+  })
+
+  it('confirms removal of a character spell without changing its library original', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const original = {
+      id: 'removal-test-spell', name: 'Library Lantern', category: 'spell' as const,
+      source: { kind: 'custom' as const, id: 'player', name: 'My content' },
+    }
+    expect(saveToLibrary(original)).toBe(true)
+    const hero = await repo.save({
+      ...makeHero(), elements: [{ definition: { ...original, name: 'Personal Lantern' }, used: 0 }],
+      concentrationSpellId: original.id,
+    })
+    render(<CharacterSheet character={hero} repository={repo} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Personal Lantern' }))
+    expect(screen.queryByRole('dialog', { name: 'Personal Lantern' })).toBeNull()
+    const confirmation = within(screen.getByRole('dialog', { name: 'Confirm removing Personal Lantern' }))
+    fireEvent.click(confirmation.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: /^Personal Lantern/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Personal Lantern' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Confirm removing Personal Lantern' }))
+      .getByRole('button', { name: 'Confirm removal' }))
+    await waitFor(async () => expect(await repo.get(hero.id)).toMatchObject({ elements: [], concentrationSpellId: null }))
+    expect(listLibrary().find((item) => item.id === original.id)?.name).toBe('Library Lantern')
+    deleteFromLibrary(original.id)
+  })
+
+  it('keeps legacy preset skills non-removable while allowing a custom skill to be edited', async () => {
+    const repo = new InMemoryCharacterRepository()
+    const hero = await repo.save({
+      ...makeHero(), elements: [{
+        definition: { id: 'test-skill', name: 'Stargazing', category: 'skill' as const,
+          source: { kind: 'custom' as const, id: 'player', name: 'My content' } }, used: 0,
+      }],
+    })
+    render(<CharacterSheet character={hero} repository={repo} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
+    expect(screen.queryByRole('button', { name: 'Remove Athletics' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Stargazing/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Stargazing' }))
+    expect(screen.getByRole('button', { name: 'Close details' })).toHaveFocus()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Star Lore' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save item' }))
+    await waitFor(async () => expect((await repo.get(hero.id))?.elements?.[0].definition.name).toBe('Star Lore'))
   })
 
   it('adds inventory items, currency and equips compatible armor', async () => {

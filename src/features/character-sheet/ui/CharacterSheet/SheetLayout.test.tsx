@@ -63,7 +63,8 @@ describe('Character Sheet & RPG Inventory', () => {
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
-    expect(screen.getByText(/does not have spellcasting/i)).toBeInTheDocument()
+    expect(screen.getByText('No spells learned yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+ Add spell' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     expect(screen.getByText('Athletics')).toBeInTheDocument()
@@ -290,7 +291,7 @@ describe('Character Sheet & RPG Inventory', () => {
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
-    expect(document.querySelector('.sheet-skills-list')).toBeInTheDocument()
+    expect(document.querySelector('.content-list')).toBeInTheDocument()
     expect(document.querySelector('.sheet-passive-list')).toBeInTheDocument()
     expect(document.querySelector('.sheet-saving-list')).toBeInTheDocument()
     expect(screen.getByText('Passive scores')).toBeInTheDocument()
@@ -316,6 +317,7 @@ describe('Character Sheet & RPG Inventory', () => {
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Spell mechanics' }))
     expect(screen.getByText('12/12')).toBeInTheDocument()
     expect(document.querySelectorAll('.short-pips')).toHaveLength(1)
   })

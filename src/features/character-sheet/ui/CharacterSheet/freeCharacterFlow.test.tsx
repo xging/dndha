@@ -2,18 +2,23 @@ import 'fake-indexeddb/auto'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCharacterRecord, type CharacterRecord, type InventoryItemRecord } from '../../domain/character'
+import { setLocale } from '../../i18n/useI18n'
 import { IndexedDbCharacterRepository, InMemoryCharacterRepository } from '../../services/characterRepository'
+import { listLibrary, saveToLibrary } from '../../services/elementLibrary'
 import { CharacterCreator } from '../CharacterCreator/CharacterCreator'
 import { CharacterSheet } from './CharacterSheet'
+import { GameCatalog } from './GameCatalog'
+import type { GameRulesPreset } from '../../domain/gameContent'
 
 afterEach(() => {
   cleanup()
+  setLocale('en')
   localStorage.clear()
   vi.restoreAllMocks()
 })
 
-const button = (name: string) => screen.getByRole('button', { name })
-const click = (name: string) => fireEvent.click(button(name))
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const click = (name: string | RegExp) => fireEvent.click(button(name))
 const fill = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name, { exact: true }), { target: { value } })
 const commitNumber = (name: string, value: string) => {
   fill(name, value)
@@ -28,6 +33,287 @@ function freeCharacter() {
 }
 
 describe('Free characters', () => {
+  it('uses the supplied game system options in the catalog and custom editor', () => {
+    const preset: GameRulesPreset = {
+      id: 'my-game', name: 'My game',
+      items: [{
+        id: 'tide', name: 'Tide', category: 'spell',
+        source: { kind: 'preset', id: 'my-game', name: 'My game' },
+        classIds: ['arcanist'], speciesIds: ['moonborn'],
+      }],
+      recoveryEvents: [], restEvents: { short: 'pause', long: 'rest' },
+    }
+    render(<GameCatalog character={{ ...freeCharacter(), classId: 'arcanist', speciesId: 'moonborn' }} preset={preset} characterItems={[]}
+      suggestedSpellIds={new Set()} classes={[{ id: 'arcanist', name: 'Arcanist' }]}
+      species={[{ id: 'moonborn', name: 'Moonborn' }]} updateCharacter={vi.fn()} />)
+    fireEvent.click(screen.getByText('Filters and settings'))
+    fill('Class', 'arcanist')
+    fill('Race', 'moonborn')
+    expect(button('Add Tide')).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Wizard' })).toBeNull()
+    click('Create your own')
+    fireEvent.click(screen.getByText('More options'))
+    fill('Class Association', 'specific')
+    fill('Race Association', 'specific')
+    expect(screen.getByRole('checkbox', { name: 'Arcanist' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Moonborn' })).toBeInTheDocument()
+  })
+
+  it('stages multiple catalog choices across searches until they are confirmed', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    click('Select multiple')
+    click('Select Fire Bolt')
+    click('Select Light')
+    fill('Search by name', 'magic missile')
+    click('Select Magic Missile')
+    expect(screen.getByText('Selected: 3')).toBeInTheDocument()
+    expect((await repository.get(hero.id))?.spells).toEqual([])
+    click('Add selected')
+    click('Close details')
+    await waitFor(async () => expect((await repository.get(hero.id))?.spells).toEqual([
+      { spellId: 'fire-bolt', prepared: false },
+      { spellId: 'light', prepared: false },
+      { spellId: 'magic-missile', prepared: false },
+    ]))
+  })
+
+  it('discards staged choices when cancelled or when the catalog closes', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    click('Select multiple')
+    click('Select Fire Bolt')
+    click('Cancel selection')
+    expect(button('Add Fire Bolt')).toBeInTheDocument()
+    click('Select multiple')
+    click('Select Light')
+    click('Close details')
+    expect((await repository.get(hero.id))?.spells).toEqual([])
+    click('+ Add spell')
+    expect(button('Add Light')).toBeInTheDocument()
+  })
+
+  it('keeps a custom item in the library but not on the character when a bulk selection is cancelled', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    click('Select multiple')
+    click('Create your own')
+    fill('Name', 'Moon Lantern')
+    click('Save item')
+    expect(screen.getByText('Selected: 1')).toBeInTheDocument()
+    click('Cancel selection')
+    expect(button('Add Moon Lantern')).toBeInTheDocument()
+    expect(listLibrary().map((item) => item.name)).toContain('Moon Lantern')
+    expect((await repository.get(hero.id))?.elements ?? []).toEqual([])
+  })
+
+  it('stores custom upgrades independently from character-level scaling', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    const view = render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    click('Create your own')
+    fill('Name', 'Starfall')
+    fill('Level', '3')
+    fireEvent.click(screen.getByText('Upgrades and scaling'))
+    click('Add upgrade')
+    const upgrade = within(screen.getByRole('group', { name: 'Custom upgrades 1' }))
+    fireEvent.change(upgrade.getByLabelText('Upgrade level'), { target: { value: '2' } })
+    fireEvent.change(upgrade.getByLabelText('Damage'), { target: { value: '4d8' } })
+    fireEvent.change(upgrade.getByLabelText('Custom properties'), { target: { value: 'Silver light' } })
+    click('Add scaling entry')
+    const scaling = within(screen.getByRole('group', { name: 'Character-level scaling 1' }))
+    fireEvent.change(scaling.getByLabelText('Character level'), { target: { value: '26' } })
+    fireEvent.change(scaling.getByLabelText('Damage'), { target: { value: '5d8' } })
+    click('Save item')
+    click('Close details')
+    click(/^Starfall/)
+    fireEvent.change(screen.getByLabelText('Upgrade for Starfall'), { target: { value: '2' } })
+    expect(screen.getByText('4d8')).toBeInTheDocument()
+    expect(screen.queryByText('5d8')).toBeNull()
+    click('Close details')
+    click('Level and experience')
+    commitNumber('Level', '26')
+    click('Close details')
+    click(/^Starfall/)
+    expect(screen.getByText('5d8')).toBeInTheDocument()
+    expect(screen.getByText('4d8')).toBeInTheDocument()
+    await waitFor(async () => expect((await repository.get(hero.id))?.elements?.[0]).toMatchObject({
+      upgradeLevel: 2,
+      definition: {
+        properties: [{ name: 'Level', value: '3' }],
+        upgrades: [{ level: 2, damage: '4d8', custom: 'Silver light' }],
+        scaling: [{ level: 26, damage: '5d8' }],
+      },
+    }))
+    view.unmount()
+    const saved = (await repository.get(hero.id))!
+    render(<CharacterSheet character={saved} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click(/^Starfall/)
+    expect(screen.getByLabelText('Upgrade for Starfall')).toHaveValue('2')
+    expect(screen.getByText('5d8')).toBeInTheDocument()
+  })
+
+  it('preserves a character copy when its library definition changes', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const item = {
+      id: 'my-spell', name: 'Moon Lantern', category: 'spell' as const,
+      source: { kind: 'custom' as const, id: 'player', name: 'My content' }, updatedAt: 1,
+    }
+    expect(saveToLibrary(item)).toBe(true)
+    const hero = await repository.save({
+      ...freeCharacter(), elements: [{ definition: { ...item, name: 'Personal Lantern' }, used: 0 }],
+    })
+    expect(saveToLibrary({ ...item, name: 'New library name', updatedAt: 2 })).toBe(true)
+    const view = render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    let catalog = within(screen.getByRole('dialog', { name: 'Manage Spells' }))
+    expect(catalog.getByRole('button', { name: 'Remove Personal Lantern' })).toBeInTheDocument()
+    fireEvent.click(catalog.getByRole('button', { name: 'Edit Personal Lantern' }))
+    fill('Name', 'My Lantern')
+    click('Save item')
+    await waitFor(async () => expect((await repository.get(hero.id))?.elements?.[0].definition.name).toBe('My Lantern'))
+    expect(listLibrary()[0].name).toBe('New library name')
+    view.unmount()
+
+    const saved = (await repository.get(hero.id))!
+    render(<CharacterSheet character={saved} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    catalog = within(screen.getByRole('dialog', { name: 'Manage Spells' }))
+    fireEvent.click(catalog.getByRole('button', { name: 'Remove My Lantern' }))
+    fireEvent.click(catalog.getByRole('button', { name: 'Confirm removing My Lantern' }))
+    expect(catalog.getByRole('button', { name: 'Add New library name' })).toBeInTheDocument()
+  })
+
+  it('localizes the catalog guidance and recommendation reasons', async () => {
+    setLocale('ru')
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Заклинания' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Добавить заклинание' }))
+    expect(screen.getByRole('dialog', { name: 'Список заклинаний' })).toBeInTheDocument()
+    expect(screen.getByText('Фильтры и настройки')).toBeInTheDocument()
+    expect(screen.getAllByText('Для класса Wizard').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Suggested for your class')).toBeNull()
+  })
+
+  it('keeps recommendations compact, avoids duplicates, and lets the user recover from empty search results', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    const { container } = render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+
+    const recommended = container.querySelector<HTMLElement>('.catalog-recommended')!
+    expect(within(recommended).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: 'Add Fire Bolt' })).toHaveLength(1)
+    fireEvent.click(within(recommended).getByRole('button', { name: /Show all .* recommendations/ }))
+    expect(within(recommended).getAllByRole('listitem').length).toBeGreaterThan(3)
+    expect(screen.getAllByRole('button', { name: 'Add Fire Bolt' })).toHaveLength(1)
+    fireEvent.click(within(recommended).getByRole('button', { name: 'Show fewer recommendations' }))
+    click('Add Fire Bolt')
+    expect(within(screen.getByRole('dialog', { name: 'Manage Spells' }))
+      .getByRole('button', { name: 'Remove Fire Bolt' })).toBeInTheDocument()
+
+    fill('Search by name', 'eldritch blast')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only suggested for this character' }))
+    expect(screen.queryByRole('button', { name: 'Add Eldritch Blast' })).toBeNull()
+    click('Clear filters')
+    expect(button('Add Eldritch Blast')).toBeInTheDocument()
+  })
+
+  it('filters spells by another class without changing the character or hiding its spells as suggestions', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+
+    expect(button('Add Fire Bolt')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Filters and settings'))
+    fill('Class', 'cleric')
+    expect(screen.getByRole('checkbox', { name: 'Only suggested for this character' })).not.toBeChecked()
+    expect(button('Add Bless')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Fire Bolt' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Recommended: Add Fire Bolt' })).toBeNull()
+    click('Add Bless')
+    click('Close details')
+    await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
+      classId: 'wizard', spells: expect.arrayContaining([expect.objectContaining({ spellId: 'bless' })]),
+    }))
+  })
+
+  it('combines class and spell level filters, including cantrips', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    fireEvent.click(screen.getByText('Filters and settings'))
+    fill('Class', 'wizard')
+    fill('Level', '0')
+    expect(button('Add Fire Bolt')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Magic Missile' })).toBeNull()
+    fill('Level', '1')
+    expect(button('Add Magic Missile')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Fire Bolt' })).toBeNull()
+  })
+
+  it('offers features from another class through the same class filter', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
+    click('+ Add ability')
+
+    fireEvent.click(screen.getByText('Filters and settings'))
+    fill('Class', 'fighter')
+    expect(button('Add Second Wind')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Arcane Recovery' })).toBeNull()
+    click('Add Second Wind')
+    click('Close details')
+    await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
+      classId: 'wizard', features: expect.arrayContaining([expect.objectContaining({ name: 'Second Wind' })]),
+    }))
+  })
+
+  it('keeps custom associations available in the optional form settings', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    click('Create your own')
+    fill('Name', 'Star Path')
+    fireEvent.click(screen.getByText('More options'))
+    fill('Recommended character level', '30')
+    fill('Class Association', 'specific')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Wizard' }))
+    fill('Race Association', 'specific')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Elf' }))
+    click('Save item')
+    click('Close details')
+    await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
+      elements: [expect.objectContaining({ definition: expect.objectContaining({
+        name: 'Star Path', classIds: ['wizard'], raceIds: ['elf'], recommendedLevel: 30,
+      }) })],
+    }))
+  })
+
   it('creates and edits a Free character through the creator without D&D limits', async () => {
     const repository = new InMemoryCharacterRepository()
     const save = vi.fn(async (record: CharacterRecord) => { await repository.save(record) })
@@ -99,6 +385,7 @@ describe('Free characters', () => {
     click('Close details')
     expect(screen.queryByText('Initiative')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('Spell mechanics')
     fireEvent.click(screen.getByRole('button', { name: /^Spell Attack/ }))
     expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
     click('Close details')
@@ -140,11 +427,12 @@ describe('Free characters', () => {
     const view = render(<CharacterSheet character={hero} repository={repository} onBack={onBack} />)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
-    click('Manage Abilities')
+    click('+ Add ability')
     click('Add Arcane Recovery')
     click('Create your own')
     fill('Name', 'Second Breath')
     fill('Description', 'A moment of calm.')
+    fireEvent.click(screen.getByText('Usage rules'))
     fill('Usage limit', '2')
     fill('Cost resource', 'focus')
     fill('Cost amount', '1')
@@ -157,7 +445,7 @@ describe('Free characters', () => {
     click('Save Resource')
     click('Close details')
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
-    click('Manage Spells')
+    click('+ Add spell')
     click('Create your own')
     fill('Name', 'Silver Path')
     fill('Description', 'A trail of silver light.')
@@ -165,21 +453,26 @@ describe('Free characters', () => {
     click('Save item')
 
     fill('Search by name', 'eldritch')
+    expect(button('Add Eldritch Blast')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only suggested for this character' }))
     expect(screen.queryByRole('button', { name: 'Add Eldritch Blast' })).toBeNull()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Only suggested for this character' }))
     click('Add Eldritch Blast')
     click('Close details')
-    expect(screen.getByText('Silver Path', { selector: '.catalog-name' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Silver Path/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     // Spending the ability also spends the Focus it costs.
+    click(/^Second Breath/)
     click('Use Second Breath')
+    click('Close details')
 
-    click('Manage Abilities')
+    click('+ Add ability')
     click('Edit Second Breath')
     fill('Name', 'Third Breath')
     click('Save item')
-    click('Remove Third Breath')
-    click('Add Third Breath')
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Manage Abilities' }))
+      .getByRole('button', { name: 'Remove Third Breath' }))
+    click('Add Second Breath')
     click('Close details')
     click('Edit character')
     fill('Class', 'cleric')
@@ -201,8 +494,8 @@ describe('Free characters', () => {
     expect(saved?.spells).toEqual([expect.objectContaining({ spellId: 'eldritch-blast' })])
     expect(saved?.elements?.map(({ definition }) => definition)).toEqual(expect.arrayContaining([
       expect.objectContaining({ category: 'spell', name: 'Silver Path', properties: [{ name: 'Level', value: '12' }] }),
-      // Removed and re-added from the personal library.
-      expect.objectContaining({ category: 'ability', name: 'Third Breath', usage: expect.objectContaining({ limit: 2 }) }),
+      // Re-adding uses the unchanged library definition.
+      expect.objectContaining({ category: 'ability', name: 'Second Breath', usage: expect.objectContaining({ limit: 2 }) }),
     ]))
   })
 

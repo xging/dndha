@@ -135,9 +135,21 @@ export function validateCharacterRecord(
   const elements = record.elements ?? []
   const wholeFrom = (value: number | undefined, min: number) =>
     value === undefined || (Number.isSafeInteger(value) && value >= min)
+  const validProgression = (entries: { level: number }[] | undefined) =>
+    !entries || (new Set(entries.map(({ level }) => level)).size === entries.length &&
+      entries.every(({ level }) => Number.isSafeInteger(level) && level >= 1))
   if (
     new Set(elements.map((element) => element.definition.id)).size !== elements.length ||
-    elements.some(({ definition: { name, usage }, used }) => !name.trim() || !wholeFrom(used, 0) ||
+    record.spells.some(({ spellId, definition }) => definition && (
+      definition.id !== spellId || definition.category !== 'spell' || !definition.name.trim() ||
+      !wholeFrom(definition.recommendedLevel, 1) || !wholeFrom(definition.usage?.limit, 0) ||
+      !wholeFrom(definition.usage?.cost?.amount, 1) ||
+      !validProgression(definition.upgrades) || !validProgression(definition.scaling))) ||
+    record.spells.some(({ upgradeLevel }) => !wholeFrom(upgradeLevel, 1)) ||
+    elements.some(({ definition: { name, usage, recommendedLevel, upgrades, scaling }, used, upgradeLevel }) =>
+      !name.trim() || !wholeFrom(used, 0) || !wholeFrom(upgradeLevel, 1) ||
+      !validProgression(upgrades) || !validProgression(scaling) ||
+      !wholeFrom(recommendedLevel, 1) ||
       !wholeFrom(usage?.limit, 0) || !wholeFrom(usage?.cost?.amount, 1))
   ) errors.add('invalid-element')
 

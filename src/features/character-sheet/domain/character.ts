@@ -1,6 +1,6 @@
 import type { EquipmentRulesConfig } from '../rules/equipment/config'
 import type { EquipmentSlotId, WearSlotId } from './equipmentSlots'
-import type { CharacterElement } from './gameContent'
+import type { CharacterElement, GameItemDefinition } from './gameContent'
 
 export const ABILITY_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type AbilityId = (typeof ABILITY_IDS)[number]
@@ -40,6 +40,9 @@ export type CharacterSpellRecord = {
   spellId: string
   prepared: boolean
   custom?: { name: string; description: string; level: number | null }
+  /** Character-local copy; the original catalog definition is unchanged. */
+  definition?: GameItemDefinition
+  upgradeLevel?: number
 }
 
 export type FreeResource = {

@@ -61,6 +61,147 @@
   outline-offset: 2px;
 }
 
+.content-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.content-heading h2 {
+  margin: 0;
+}
+
+.content-count {
+  margin-left: 4px;
+  color: var(--sheet-muted);
+  font-size: 0.8em;
+  font-weight: 500;
+}
+
+.content-add {
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 16px;
+  border-color: var(--sheet-accent);
+  color: var(--sheet-accent-strong);
+}
+
+.content-group h3 {
+  margin: 20px 0 4px;
+  color: var(--sheet-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.content-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.content-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-bottom: 1px solid var(--sheet-line);
+}
+
+.content-row-main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--sheet-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.content-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--sheet-elevated);
+  color: var(--sheet-accent-strong);
+}
+
+.content-row-icon svg,
+.content-row-remove svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.content-row-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.content-row-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.content-row-meta {
+  overflow: hidden;
+  color: var(--sheet-muted);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.content-row-active {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--sheet-accent-strong);
+  vertical-align: middle;
+}
+
+.content-row-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sheet-muted);
+  cursor: pointer;
+}
+
+.content-row-remove:hover {
+  color: var(--sheet-danger);
+}
+
+.spell-settings,
+.content-details {
+  display: grid;
+  gap: 12px;
+}
+
+.spell-settings > .sheet-btn {
+  min-height: 44px;
+  text-align: left;
+}
+
 .short-sr-only {
   position: absolute;
   width: 1px;
@@ -479,8 +620,55 @@
 .short-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   padding: 2px 0 4px;
+}
+
+.short-section-block {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sheet-line);
+}
+
+.short-section-block:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.short-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.short-section-heading > div {
+  flex: 1 1 12rem;
+}
+
+.short-section-heading h2 {
+  margin: 0;
+  color: var(--sheet-text);
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.short-section-heading p {
+  margin: 3px 0 0;
+  color: var(--sheet-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.short-panel .short-primary-action {
+  border-color: var(--sheet-accent-strong);
+  color: var(--sheet-accent-strong);
+}
+
+.short-panel .short-secondary-action {
+  align-self: flex-start;
 }
 
 .short-slots,
@@ -572,6 +760,39 @@
   border-radius: 4px;
 }
 
+.short-panel .short-spell-group .sheet-feature-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+
+.short-panel .sheet-spell-item {
+  flex-wrap: wrap;
+}
+
+.short-spell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.short-spell-actions .sheet-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.short-spell-progression {
+  flex-basis: 100%;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.short-spell-progression select {
+  min-height: 44px;
+}
+
+.spell-casting select {
+  min-height: 44px;
+}
+
 .short-panel .sheet-feature-item.has-uses {
   grid-column: 1 / -1;
 }
@@ -618,8 +839,6 @@
 
 .short-panel .sheet-skills-list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(9, auto);
-  grid-auto-flow: column;
 }
 
 .short-panel .sheet-passive-list {
@@ -655,9 +874,15 @@
 }
 
 .short-empty-state {
-  padding: 48px 16px;
+  padding: 20px 16px;
   text-align: center;
   color: var(--sheet-muted);
+}
+
+@media (max-width: 380px) {
+  .short-panel .sheet-skills-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Inventory inside the HUD */

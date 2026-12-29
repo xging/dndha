@@ -1,11 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { getClass, SKILLS, type ClassDefinition } from '../../compendium'
+import { CLASSES, SPECIES, getClass, SKILLS, type ClassDefinition } from '../../compendium'
 import { DND_2024_PRESET, dnd2024CharacterItems, dnd2024SuggestedSpellIds } from '../../compendium/dnd2024Preset'
 import { getSpecies } from '../../compendium'
 import { createFreeCharacterData, type AbilityId, type CharacterRecord, type ItemBonuses, type SkillProficiencyLevel } from '../../domain/character'
 import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned } from '../../domain/characterProfile'
 import { equipmentBonusSources, equipmentStats, freeStatBreakdown } from '../../domain/equipmentStats'
 import { resolveCampaignRules, type ResolvedCampaignRules } from '../../domain/campaignRules'
+import { useI18n } from '../../i18n/useI18n'
 import { CharacterProfileForm } from '../CharacterCreator/CharacterCreator'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
@@ -13,6 +14,14 @@ import { GameCatalog } from './GameCatalog'
 import { ResourceSection } from './ResourceSection'
 import { FreeNumberField } from './FreeNumberField'
 import { AbilityAssignmentTools } from './AbilityAssignmentTools'
+import { buildCatalog, findCharacterFeature, saveCharacterSpell, saveCustomElement } from '../../domain/characterElements'
+import { listLibrary } from '../../services/elementLibrary'
+import { ElementForm } from './ElementForm'
+import { SpellCasting } from './SpellCasting'
+import { SpellDetails } from './SpellDetails'
+import { ElementDetails } from './ElementDetails'
+import { ElementUsage } from './ElementUsage'
+import { pactSlotLevel } from '../../rules/engine'
 
 const COMBAT_FIELDS = {
   armorClassOverride: { label: 'Armor Class', itemKey: 'ac' },
@@ -27,9 +36,10 @@ const SPELL_FIELDS = {
 export type FreeSheetSelection =
   | { kind: 'ability' | 'savingThrow'; ability: AbilityId }
   | { kind: 'skill'; id: string }
+  | { kind: 'spellDetails' | 'editSpell' | 'castSpell' | 'contentDetails' | 'editContent'; id: string }
   | { kind: 'combat'; field: keyof typeof COMBAT_FIELDS }
   | { kind: 'spellStat'; field: keyof typeof SPELL_FIELDS }
-  | { kind: 'effects' | 'hp' | 'progress' | 'abilities' | 'spells' | 'resources' | 'profile' | 'notes' | 'spellSlots' | 'skills' }
+  | { kind: 'effects' | 'hp' | 'progress' | 'abilities' | 'spells' | 'resources' | 'profile' | 'notes' | 'spellSlots' | 'spellMechanics' | 'skills' }
 
 type Props = {
   extraControls?: ReactNode
@@ -38,16 +48,23 @@ type Props = {
   characterClass?: ClassDefinition
   campaignRules?: ResolvedCampaignRules | null
   spellSlots?: number[]
+  spellSaveDC?: number | null
+  spellAttack?: number | null
+  spellAbility?: AbilityId
   flushSave: () => Promise<boolean>
   saveError: string | null
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
   onClose: () => void
+  onNavigate: (selection: FreeSheetSelection) => void
+  onAdjustSpellSlot: (levelIndex: number, delta: number) => void
+  onAdjustFeatureUses: (featureId: string, delta: number) => void
 }
 
 export function FreeSheetPanel({
-  extraControls, selection, character, characterClass, campaignRules, spellSlots = [],
-  flushSave, saveError, updateCharacter, onClose,
+  extraControls, selection, character, characterClass, campaignRules, spellSlots = [], spellSaveDC, spellAttack, spellAbility,
+  flushSave, saveError, updateCharacter, onClose, onNavigate, onAdjustSpellSlot, onAdjustFeatureUses,
 }: Props) {
+  const { m } = useI18n()
   const controlsRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
   const save = async () => {
@@ -71,7 +88,9 @@ export function FreeSheetPanel({
   const closeable = (title: string, controls: ReactNode, details?: InfoPanelContent['details']) =>
     <InfoPanel content={{ title, description: '', details }} onClose={onClose}>
       <div className="sheet-editor-controls" ref={controlsRef}>{controls}{extraControls}</div>
-      {selection.kind !== 'profile' && <footer className="sheet-editor-footer">
+      {selection.kind !== 'profile' && selection.kind !== 'editSpell' && selection.kind !== 'castSpell' &&
+        selection.kind !== 'spellDetails' && selection.kind !== 'contentDetails' && selection.kind !== 'editContent' &&
+        <footer className="sheet-editor-footer">
         {saveError && <span role="alert">{saveError}</span>}
         <button type="button" className="sheet-btn" disabled={submitting} onClick={() => void save()}>
           {submitting ? 'Saving…' : 'Save'}
@@ -89,7 +108,7 @@ export function FreeSheetPanel({
   const breakdown = (base: number | null, itemKey: keyof ItemBonuses) => {
     const { items, total, assigned } = freeStatBreakdown(base, sources, itemKey)
     return {
-      total,
+      total, assigned,
       details: [
         { label: 'Base', value: base === null ? '—' : String(base) },
         ...items.map(({ name, value }) => ({ label: name, value: formatSigned(value) })),
@@ -127,15 +146,28 @@ export function FreeSheetPanel({
   }
 
   if (selection.kind === 'spellSlots') {
+    const pactIndex = !isFree && !character.spellSlotCapacity && cls?.spellcasting === 'pact'
+      ? pactSlotLevel(character.level) - 1 : undefined
+    const visibleSlots = pactIndex === undefined ? spellSlots
+      : Array.from({ length: 9 }, (_, index) => index === pactIndex ? spellSlots[0] ?? 0 : 0)
     return closeable('Spell Slots', <>
       {Array.from({ length: 9 }, (_, index) => (
-        <div key={index}>{field(`Level ${index + 1} Slots`, spellSlots[index] ?? null, (current, value) => {
-          const capacity = Array.from({ length: 9 }, (_, slot) => spellSlots[slot] ?? 0)
+        <div key={index}>{field(`Level ${index + 1} Slots`, visibleSlots[index] ?? null, (current, value) => {
+          const capacity = Array.from({ length: 9 }, (_, slot) => (current.spellSlotCapacity ?? visibleSlots)[slot] ?? 0)
+          const overrides = { ...current.spellSlotOverrides }
+          if (!current.spellSlotCapacity && pactIndex !== undefined && pactIndex !== 0) {
+            const previousPact = overrides['0']
+            const previousTarget = overrides[String(pactIndex)]
+            if (previousTarget === undefined) delete overrides['0']
+            else overrides['0'] = previousTarget
+            if (previousPact === undefined) delete overrides[String(pactIndex)]
+            else overrides[String(pactIndex)] = previousPact
+          }
           capacity[index] = value ?? 0
-          const spent = Math.min(capacity[index], current.spellSlotOverrides?.[String(index)] ?? 0)
+          const spent = Math.min(capacity[index], overrides[String(index)] ?? 0)
           return {
             ...current, spellSlotCapacity: capacity,
-            spellSlotOverrides: { ...current.spellSlotOverrides, [String(index)]: spent },
+            spellSlotOverrides: { ...overrides, [String(index)]: spent },
           }
         }, { min: 0 })}</div>
       ))}
@@ -305,12 +337,122 @@ export function FreeSheetPanel({
     </>)
   }
 
+  if (selection.kind === 'spellMechanics') {
+    const knownSpells = buildCatalog(character, DND_2024_PRESET, [], listLibrary())
+      .filter(({ onCharacter, definition }) => onCharacter && definition.category === 'spell')
+      .map(({ definition }) => definition)
+    const pactLevel = !isFree && !character.spellSlotCapacity && cls?.spellcasting === 'pact'
+      ? pactSlotLevel(character.level) : undefined
+    const freeSaveDc = breakdown(data.spellSaveDc, 'spellSaveDc')
+    const freeAttack = breakdown(data.spellAttack, 'spellAttack')
+    const saveDc = isFree ? freeSaveDc.assigned ? freeSaveDc.total : null : spellSaveDC
+    const attack = isFree ? freeAttack.assigned ? freeAttack.total : null : spellAttack
+    return closeable(m.catalog.spellSettings, <div className="spell-settings">
+      <button type="button" className="sheet-btn" onClick={() => onNavigate({ kind: 'spellSlots' })}>{m.manageSlots}</button>
+      {spellSlots.some(Boolean) && <div className="short-slots" role="group" aria-label="Spell slots">
+        {spellSlots.map((maximum, index) => {
+          if (maximum <= 0) return null
+          const spent = character.spellSlotOverrides?.[String(index)] ?? 0
+          const remaining = Math.max(0, maximum - spent)
+          const level = pactLevel ?? index + 1
+          return <div className="short-slot-cell" key={index}>
+            <button type="button" className="short-slot-use" aria-label={m.useSlot(level, remaining, maximum)}
+              disabled={remaining <= 0} onClick={() => onAdjustSpellSlot(index, 1)}>
+              <span>{m.lvl(level)}</span>
+              {maximum > 5 ? <span className="short-slot-count">{remaining}/{maximum}</span>
+                : <span className="short-pips" aria-hidden="true">
+                  {Array.from({ length: maximum }, (_, pip) => <i key={pip} className={pip < remaining ? 'is-full' : ''} />)}
+                </span>}
+            </button>
+            <button type="button" className="short-slot-restore" aria-label={m.restoreSlot(level)}
+              disabled={spent <= 0} onClick={() => onAdjustSpellSlot(index, -1)}>+</button>
+          </div>
+        })}
+      </div>}
+      {knownSpells.length > 0 && <label className="free-field">{m.concentration}
+        <select value={character.concentrationSpellId ?? ''} onChange={(event) => {
+          const id = event.target.value || null
+          updateCharacter((current) => ({ ...current, concentrationSpellId: id }))
+        }}>
+          <option value="">{m.none}</option>
+          {knownSpells.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>}
+      <button type="button" className="sheet-btn" onClick={() => onNavigate({ kind: 'spellStat', field: 'spellSaveDc' })}>
+        {m.spellSaveDc}: {saveDc ?? '—'}
+      </button>
+      <button type="button" className="sheet-btn" onClick={() => onNavigate({ kind: 'spellStat', field: 'spellAttack' })}>
+        {m.spellAttack}: {attack == null ? '—' : formatSigned(attack)}
+      </button>
+      {spellAbility && <p>{m.ability}: {spellAbility.toUpperCase()}</p>}
+      <button type="button" className="sheet-btn" onClick={() => onNavigate({ kind: 'resources' })}>{m.resources}</button>
+    </div>)
+  }
+
+  if (selection.kind === 'contentDetails' || selection.kind === 'editContent') {
+    const item = buildCatalog(character, DND_2024_PRESET, [], listLibrary())
+      .find(({ definition, onCharacter }) => onCharacter && definition.id === selection.id)?.definition
+    const feature = item && item.category !== 'skill' ? findCharacterFeature(character, item) : undefined
+    if (!item) return closeable(m.catalog.itemNotFound, <p role="alert">{m.catalog.itemNotFound}</p>)
+    if (selection.kind === 'editContent') return closeable(m.catalog.editItem(item.name),
+      <ElementForm item={item} initialCategory={item.category} recoveryEvents={DND_2024_PRESET.recoveryEvents}
+        resourceNames={characterResources(character).map((resource) => resource.name)}
+        classes={campaignRules?.classes ?? CLASSES} species={campaignRules?.species ?? SPECIES} onCancel={onClose}
+        onSave={(edited) => {
+          updateCharacter((current) => saveCustomElement(current, edited))
+          onClose()
+        }} />)
+    return closeable(item.name, <div className="content-details">
+      <ElementDetails item={item} recoveryEvents={DND_2024_PRESET.recoveryEvents} />
+      <ElementUsage character={character} item={item} updateCharacter={updateCharacter} />
+      {feature?.maxUses != null && <div className="sheet-feature-uses">
+        <button type="button" className="sheet-chip-btn" aria-label={m.useFeature(feature.name)}
+          disabled={(feature.usesRemaining ?? feature.maxUses) <= 0}
+          onClick={() => onAdjustFeatureUses(feature.id, -1)}>−</button>
+        <span>{feature.usesRemaining ?? feature.maxUses}/{feature.maxUses}</span>
+        <button type="button" className="sheet-chip-btn" aria-label={m.restoreFeature(feature.name)}
+          disabled={(feature.usesRemaining ?? feature.maxUses) >= feature.maxUses}
+          onClick={() => onAdjustFeatureUses(feature.id, 1)}>+</button>
+      </div>}
+      {item.source.kind === 'custom' && <button type="button" className="sheet-btn"
+        onClick={() => onNavigate({ kind: 'editContent', id: item.id })}>{m.catalog.editItem(item.name)}</button>}
+    </div>)
+  }
+
+  if (selection.kind === 'spellDetails' || selection.kind === 'editSpell' || selection.kind === 'castSpell') {
+    const item = buildCatalog(character, DND_2024_PRESET, [], listLibrary())
+      .find((entry) => entry.onCharacter && entry.definition.id === selection.id && entry.definition.category === 'spell')
+      ?.definition
+    return closeable(item ? selection.kind === 'spellDetails' ? item.name
+      : selection.kind === 'editSpell' ? m.catalog.editItem(item.name) : m.catalog.castSpell(item.name) : m.manageSpells, item
+      ? selection.kind === 'spellDetails'
+        ? <SpellDetails character={character} item={item} recoveryEvents={DND_2024_PRESET.recoveryEvents}
+          hasSlots={spellSlots.some(Boolean)} onEdit={() => onNavigate({ kind: 'editSpell', id: item.id })}
+          onCast={() => onNavigate({ kind: 'castSpell', id: item.id })} updateCharacter={updateCharacter} />
+        : selection.kind === 'castSpell'
+        ? <SpellCasting character={character} item={item} spellSlots={spellSlots}
+          pactLevel={!isFree && !character.spellSlotCapacity && cls?.spellcasting === 'pact'
+            ? pactSlotLevel(character.level) : undefined}
+          updateCharacter={updateCharacter} />
+        : <ElementForm item={item} initialCategory="spell" recoveryEvents={DND_2024_PRESET.recoveryEvents}
+        resourceNames={characterResources(character).map((resource) => resource.name)}
+        classes={campaignRules?.classes ?? CLASSES} species={campaignRules?.species ?? SPECIES} onCancel={onClose}
+        onSave={(edited) => {
+          updateCharacter((current) => current.spells.some((spell) => spell.spellId === edited.id)
+            ? saveCharacterSpell(current, edited) : saveCustomElement(current, edited))
+          onClose()
+        }} />
+      : <p role="alert">{m.catalog.itemNotFound}</p>)
+  }
+
   if (selection.kind !== 'resources') {
-    return closeable(selection.kind === 'abilities' ? 'Manage Abilities' :
-      selection.kind === 'spells' ? 'Manage Spells' : 'Manage Skills',
+    return closeable(selection.kind === 'abilities' ? m.manageAbilities :
+      selection.kind === 'spells' ? m.manageSpells : m.manageSkills,
       <GameCatalog
         character={character}
         preset={DND_2024_PRESET}
+        classes={campaignRules?.classes ?? CLASSES}
+        species={campaignRules?.species ?? SPECIES}
         characterItems={dnd2024CharacterItems(character, cls,
           campaignRules?.species.find((species) => species.id === character.speciesId) ?? getSpecies(character.speciesId))}
         suggestedSpellIds={dnd2024SuggestedSpellIds(character.classId)}

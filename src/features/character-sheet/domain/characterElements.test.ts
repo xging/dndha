@@ -3,7 +3,7 @@ import { DND_2024_PRESET } from '../compendium/dnd2024Preset'
 import { createCharacterRecord } from './character'
 import {
   addToCharacter, buildCatalog, elementStatus, markReady, removeFromCharacter,
-  restoreAllUses, restoredNames, restoreElements, saveCustomElement, spendElement, syncWithLibrary,
+  restoreAllUses, restoredNames, restoreElements, saveCustomElement, spendElement,
 } from './characterElements'
 import type { GameItemDefinition } from './gameContent'
 import { validateCharacterRecord } from './validate'
@@ -72,13 +72,36 @@ describe('character elements', () => {
     expect(removed.concentrationSpellId).toBeNull()
   })
 
-  it('takes only newer library versions of own items, keeping spent uses', () => {
-    const character = spendElement(addToCharacter(hero(), { ...custom({ limit: 3 }), updatedAt: 2 }), 'custom-1')
-    const version = (updatedAt: number) => ({ ...custom({ limit: 5 }), name: 'Ebb', updatedAt })
+  it('keeps class metadata for selected features without matching similarly named features of other classes', () => {
+    const barbarianDefense = DND_2024_PRESET.items.find((item) => item.id === 'class-barbarian-1')!
+    const monkDefense = DND_2024_PRESET.items.find((item) => item.id === 'class-monk-1')!
+    const character = addToCharacter(hero(), barbarianDefense)
+    const catalog = buildCatalog(character, DND_2024_PRESET, [], [])
+    expect(catalog.find(({ definition }) => definition.id === barbarianDefense.id))
+      .toMatchObject({ onCharacter: true, definition: { classIds: ['barbarian'] } })
+    expect(catalog.find(({ definition }) => definition.id === monkDefense.id)?.onCharacter).toBe(false)
+  })
 
-    expect(syncWithLibrary(character, [version(1)])).toBe(character)
-    expect(syncWithLibrary(character, [version(3)]).elements)
-      .toMatchObject([{ definition: version(3), used: 1 }])
+  it('does not mark another race trait with the same name as selected', () => {
+    const character = {
+      ...hero(),
+      features: [{
+        id: 'legacy-darkvision', source: 'species' as const, name: 'Darkvision', description: '',
+        maxUses: null, usesRemaining: null, recharge: null,
+      }],
+    }
+    const catalog = buildCatalog(character, DND_2024_PRESET, [], [])
+    expect(catalog.find(({ definition }) => definition.id === 'species-elf-0')?.onCharacter).toBe(true)
+    expect(catalog.find(({ definition }) => definition.id === 'species-dwarf-0')?.onCharacter).toBe(false)
+  })
+
+  it('keeps the selected copy independent from a newer library definition', () => {
+    const character = spendElement(addToCharacter(hero(), { ...custom({ limit: 3 }), updatedAt: 2 }), 'custom-1')
+    const libraryItem = { ...custom({ limit: 5 }), name: 'Ebb', category: 'spell' as const, updatedAt: 3 }
+    const entries = buildCatalog(character, DND_2024_PRESET, [], [libraryItem])
+      .filter(({ definition }) => definition.id === 'custom-1')
+    expect(entries).toMatchObject([{ onCharacter: true, definition: { name: 'Tide Call', category: 'ability' } }])
+    expect(character.elements?.[0].used).toBe(1)
   })
 
   it('stops offering ready-made content without removing what the character has', () => {

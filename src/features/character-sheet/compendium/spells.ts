@@ -1,4 +1,5 @@
 import type { CharacterSpellRecord } from '../domain/character'
+import { itemSpellLevel } from '../domain/gameContent'
 
 export type SpellDefinition = {
   id: string
@@ -59,8 +60,12 @@ export function getSpellsByLevel(level: number): SpellDefinition[] {
 
 export function groupCharacterSpells(records: CharacterSpellRecord[]) {
   const entries = records.flatMap((known) => {
-    const catalog = known.custom ? undefined : getSpell(known.spellId)
-    const spell = known.custom ?? catalog
+    const catalog = known.custom || known.definition ? undefined : getSpell(known.spellId)
+    const local = known.definition && {
+      name: known.definition.name, description: known.definition.description ?? '',
+      level: itemSpellLevel(known.definition),
+    }
+    const spell = local ?? known.custom ?? catalog
     return spell ? [{ known, spell, catalog }] : []
   })
   const levels = [...new Set(entries.map(({ spell }) => spell.level))]
