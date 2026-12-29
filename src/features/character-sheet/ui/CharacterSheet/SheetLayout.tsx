@@ -215,7 +215,6 @@ export function SheetLayout({
               </>} · {character.experience.toLocaleString()} XP
             </button>
           </div>
-          <SheetSaveStatus status={saveStatus} error={saveError} onSave={onRetrySave} />
           <button type="button" className="short-icon-btn" aria-label="Edit character" onClick={() => onOpenEditor({ kind: 'profile' })}>✎</button>
           {!free && <button type="button" className="short-text-btn" onClick={onRest}>Rest</button>}
         </div>
@@ -252,6 +251,7 @@ export function SheetLayout({
             <dt>Speed</dt>
             <dd>{metricButton('Speed', free ? freeMetric(character.speedOverride, 'speed').display : computedSpeed == null ? '—' : computedSpeed + ' ft', { kind: 'combat', field: 'speedOverride' })}</dd>
           </div>
+          <SheetSaveStatus status={saveStatus} error={saveError} onSave={onRetrySave} />
         </dl>
       </header>
 

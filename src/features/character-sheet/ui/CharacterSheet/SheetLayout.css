@@ -60,6 +60,7 @@
 .short-hud {
   flex: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -67,12 +68,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   min-height: 44px;
 }
 
 .sheet-save-slot {
-  flex: 0 0 5em;
-  block-size: 44px;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
   display: grid;
   place-items: center;
   white-space: nowrap;
@@ -80,7 +83,7 @@
 
 .sheet-save-slot .sheet-btn {
   width: 100%;
-  padding-inline: 2px;
+  padding-inline: 6px;
 }
 
 .short-icon-btn {
@@ -152,6 +155,7 @@
 .short-name,
 .short-sub {
   margin: 0;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -220,6 +224,7 @@
   position: relative;
   display: grid;
   place-items: center;
+  min-width: 0;
   overflow: hidden;
   border: 1px solid var(--sheet-accent);
   border-radius: 4px;
@@ -244,6 +249,9 @@
 
 .short-hp-value {
   position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -260,12 +268,16 @@
 
 .short-stats {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
   padding: 0 2px;
 }
 
 .short-stats > div {
+  flex: none;
   display: flex;
   align-items: baseline;
   gap: 6px;
