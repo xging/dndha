@@ -36,6 +36,30 @@ import { ShortTabIcon } from '../Inventory/RpgIcons'
 import type { FreeSheetSelection } from './FreeSheetPanel'
 import './SheetLayout.css'
 
+type EffectTone = 'harm' | 'boon' | 'warn' | 'focus' | 'neutral'
+
+const EFFECT_TONES: [RegExp, EffectTone][] = [
+  [/fire|burn|poison|bleed|acid|necrotic|curse|frighten|disease/i, 'harm'],
+  [/bless|haste|regen|protect|shield|heroism|inspir|bardic|rage|invisible/i, 'boon'],
+  [/stun|paralyz|prone|restrain|blind|deaf|charm|grapple|incapacit|unconscious|slow/i, 'warn'],
+]
+
+function effectTone(effect: string): EffectTone {
+  return EFFECT_TONES.find(([pattern]) => pattern.test(effect))?.[1] ?? 'neutral'
+}
+
+const EFFECT_PATHS: Record<EffectTone, string> = {
+  harm: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z',
+  boon: 'M12 3l2.5 5.5 5.5.8-4 4 1 5.7-5-2.8-5 2.8 1-5.7-4-4 5.5-.8z',
+  warn: 'M12 4l9 16H3zM12 10v4m0 3v.01',
+  focus: 'M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0',
+  neutral: 'M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
+}
+
+function EffectGlyph({ tone }: { tone: EffectTone }) {
+  return <svg className="short-chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={EFFECT_PATHS[tone]} /></svg>
+}
+
 export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.webp'
 
 type SheetTab = 'character' | 'spells' | 'skills' | 'inventory'
@@ -215,7 +239,9 @@ export function SheetLayout({
               </>} · {character.experience.toLocaleString()} XP
             </button>
           </div>
-          <button type="button" className="short-icon-btn" aria-label="Edit character" onClick={() => onOpenEditor({ kind: 'profile' })}>✎</button>
+          <button type="button" className="short-icon-btn" aria-label="Edit character" onClick={() => onOpenEditor({ kind: 'profile' })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
+          </button>
           {!free && <button type="button" className="short-text-btn" onClick={onRest}>Rest</button>}
         </div>
 
@@ -244,11 +270,11 @@ export function SheetLayout({
 
         <dl className="short-stats">
           <div>
-            <dt>AC</dt>
+            <dt><svg className="short-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" /></svg>AC</dt>
             <dd>{metricButton('Armor Class', free ? freeMetric(character.armorClassOverride, 'ac').display : computedAc ?? '—', { kind: 'combat', field: 'armorClassOverride' })}</dd>
           </div>
           <div>
-            <dt>Speed</dt>
+            <dt><svg className="short-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z" /></svg>Speed</dt>
             <dd>{metricButton('Speed', free ? freeMetric(character.speedOverride, 'speed').display : computedSpeed == null ? '—' : computedSpeed + ' ft', { kind: 'combat', field: 'speedOverride' })}</dd>
           </div>
           <SheetSaveStatus status={saveStatus} error={saveError} onSave={onRetrySave} />
@@ -259,8 +285,16 @@ export function SheetLayout({
       {activeTab === 'character' && (
         <section className="short-character-tab" aria-label="Character overview">
           {showCampaign && character.campaignName && <small>Campaign: {character.campaignName}{character.campaignVersion ? ' v' + character.campaignVersion : ''}</small>}
-          <button className="sheet-btn sheet-effects" onClick={() => onOpenEditor({ kind: 'effects' })}>
-            Effects{character.activeEffects?.length ? ' · ' + character.activeEffects.join(', ') : ''}{concentrating && ' · ' + spellName(concentrating)}
+          <button type="button" className="sheet-effects" onClick={() => onOpenEditor({ kind: 'effects' })}>
+            <span className="short-effects-label">Effects</span>
+            {(character.activeEffects ?? []).map(effect => (
+              <span key={effect} className={`short-chip is-${effectTone(effect)}`}>
+                <EffectGlyph tone={effectTone(effect)} />{effect}
+              </span>
+            ))}
+            {concentrating && (
+              <span className="short-chip is-focus"><EffectGlyph tone="focus" />{spellName(concentrating)}</span>
+            )}
           </button>
           <EquipmentBar equipment={equipment} showExtras />
           <EquipmentDoll
