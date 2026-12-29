@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { characterPhoto, type CharacterRecord } from '../../domain/character'
 import { hasConfiguredHp, profileLabel } from '../../domain/characterProfile'
+import { useI18n } from '../../i18n/useI18n'
+import { SettingsButton } from '../Settings/SettingsButton'
 import './CharacterList.css'
 
 export type CharacterListProps = {
@@ -17,10 +19,9 @@ export type CharacterListProps = {
   onDelete?: (character: CharacterRecord) => void
 }
 
-function describeCharacter(character: CharacterRecord): string {
-  const identity = [`Level ${character.level}`, profileLabel(character, 'speciesId'), profileLabel(character, 'classId')]
-    .filter(Boolean).join(' ')
-  return character.ruleset === 'free' ? `Free · ${identity}` : identity
+function describeCharacter(character: CharacterRecord, levelLine: (level: number, rest: string) => string, freeLabel: string): string {
+  const identity = levelLine(character.level, [profileLabel(character, 'speciesId'), profileLabel(character, 'classId')].filter(Boolean).join(' '))
+  return character.ruleset === 'free' ? `${freeLabel} · ${identity}` : identity
 }
 
 function CharacterRow({
@@ -36,6 +37,7 @@ function CharacterRow({
   onDuplicate?: (character: CharacterRecord) => void
   onRequestDelete?: (character: CharacterRecord) => void
 }) {
+  const { m } = useI18n()
   const subclass = profileLabel(character, 'subclassId')
   const photo = characterPhoto(character)
   const hpConfigured = hasConfiguredHp(character)
@@ -47,7 +49,7 @@ function CharacterRow({
         type="button"
         className="character-row-main"
         onClick={() => onOpen?.(character)}
-        aria-label={`Open ${character.name}`}
+        aria-label={m.openCharacter(character.name)}
       >
         <span className="character-portrait" aria-hidden="true">
           {photo
@@ -56,13 +58,13 @@ function CharacterRow({
         </span>
         <span className="character-identity">
           <span className="character-name">{character.name}</span>
-          <span className="character-summary">{describeCharacter(character)}</span>
+          <span className="character-summary">{describeCharacter(character, m.levelLine, m.free)}</span>
           {subclass && <span className="character-summary">{subclass}</span>}
         </span>
         <span className="character-hp">
           <span className="character-hp-value">
             {hpConfigured ? character.currentHp : '—'}
-            <span className="character-hp-max">{hpConfigured ? `/${character.maxHp} HP` : ' HP'}</span>
+            <span className="character-hp-max">{hpConfigured ? `/${character.maxHp} ${m.hp}` : ` ${m.hp}`}</span>
           </span>
           <span className="character-hp-track" aria-hidden="true">
             <span className="character-hp-fill" style={{ transform: `scaleX(${hpShare})` }} />
@@ -78,7 +80,7 @@ function CharacterRow({
               className="character-action-btn"
               onClick={() => onEdit(character)}
             >
-              Edit
+              {m.edit}
             </button>
           )}
           {onDuplicate && (
@@ -87,7 +89,7 @@ function CharacterRow({
               className="character-action-btn"
               onClick={() => onDuplicate(character)}
             >
-              Duplicate
+              {m.duplicate}
             </button>
           )}
           {onRequestDelete && (
@@ -96,7 +98,7 @@ function CharacterRow({
               className="character-action-btn is-danger"
               onClick={() => onRequestDelete(character)}
             >
-              Delete
+              {m.delete}
             </button>
           )}
         </div>
@@ -116,6 +118,7 @@ export function CharacterList({
   onDuplicate,
   onDelete,
 }: CharacterListProps) {
+  const { m } = useI18n()
   const [pendingDelete, setPendingDelete] = useState<CharacterRecord | null>(null)
 
   const confirmDelete = () => {
@@ -128,12 +131,13 @@ export function CharacterList({
   return (
     <main className="character-list">
       <header className="character-list-header">
-        <h1 className="character-list-title">Characters</h1>
+        <h1 className="character-list-title">{m.characters}</h1>
         <div className="character-list-header-actions">
+          <SettingsButton />
           {headerActions}
           {onCreate && (
             <button type="button" className="character-button is-compact" onClick={onCreate}>
-              New Character
+              {m.newCharacter}
             </button>
           )}
         </div>
@@ -141,23 +145,23 @@ export function CharacterList({
 
       {error !== null && (
         <div className="character-notice" role="alert">
-          <h2>Characters could not be loaded</h2>
+          <h2>{m.loadFailed}</h2>
           <p>{error}</p>
-          <button type="button" className="character-button" onClick={onRetry}>Try again</button>
+          <button type="button" className="character-button" onClick={onRetry}>{m.tryAgain}</button>
         </div>
       )}
 
       {error === null && characters === null && (
-        <p className="character-loading" role="status">Loading characters…</p>
+        <p className="character-loading" role="status">{m.loading}</p>
       )}
 
       {error === null && characters?.length === 0 && (
         <div className="character-notice">
-          <h2>No characters yet</h2>
-          <p>Characters you create are saved on this device and appear here.</p>
+          <h2>{m.noCharacters}</h2>
+          <p>{m.noCharactersHint}</p>
           {onCreate && (
             <button type="button" className="character-button" onClick={onCreate}>
-              Create Character
+              {m.createCharacter}
             </button>
           )}
         </div>
@@ -186,22 +190,22 @@ export function CharacterList({
             aria-modal="true"
             aria-labelledby="delete-character-title"
           >
-            <h2 id="delete-character-title">Delete {pendingDelete.name}?</h2>
-            <p>This permanently removes the character from this device.</p>
+            <h2 id="delete-character-title">{m.deleteTitle(pendingDelete.name)}</h2>
+            <p>{m.deleteHint}</p>
             <div className="character-dialog-actions">
               <button
                 type="button"
                 className="character-action-btn"
                 onClick={() => setPendingDelete(null)}
               >
-                Cancel
+                {m.cancel}
               </button>
               <button
                 type="button"
                 className="character-action-btn is-danger"
                 onClick={confirmDelete}
               >
-                Delete character
+                {m.deleteCharacter}
               </button>
             </div>
           </div>

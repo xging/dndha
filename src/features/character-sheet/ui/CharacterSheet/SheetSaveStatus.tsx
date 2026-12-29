@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { SaveStatus } from '../../hooks/useCharacterSheet'
+import { useI18n } from '../../i18n/useI18n'
 
 const SAVED_TOAST_MS = 1600
 
 function SaveToast({ status }: { status: 'saving' | 'saved' }) {
   const [visible, setVisible] = useState(true)
+  const { m } = useI18n()
 
   useEffect(() => {
     if (status !== 'saved') return
@@ -15,7 +17,7 @@ function SaveToast({ status }: { status: 'saving' | 'saved' }) {
   if (!visible) return null
   return (
     <span className={`sheet-save-status is-${status}`} role="status">
-      {status === 'saving' ? 'Saving…' : 'Saved'}
+      {status === 'saving' ? m.saving : m.saved}
     </span>
   )
 }
@@ -25,11 +27,12 @@ export function SheetSaveStatus({ status, error, onSave }: {
   error: string | null
   onSave: () => void
 }) {
+  const { m } = useI18n()
   if (status === 'pending' || status === 'error') {
     return (
       <div className="sheet-save-slot">
         <button type="button" className="sheet-btn" title={error ?? undefined} onClick={onSave}>
-          {status === 'error' ? 'Retry save' : 'Save'}
+          {status === 'error' ? m.retrySave : m.save}
         </button>
       </div>
     )

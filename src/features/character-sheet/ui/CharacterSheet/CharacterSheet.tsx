@@ -41,6 +41,7 @@ import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import { EquipmentDialogs } from '../Equipment/EquipmentDialogs'
 import { useEquipment } from '../Equipment/useEquipment'
 import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
+import { useI18n } from '../../i18n/useI18n'
 import { useCharacterInventory } from '../Inventory/useCharacterInventory'
 import { FreeSheetPanel, type FreeSheetSelection } from './FreeSheetPanel'
 import './FreeCharacterControls.css'
@@ -63,6 +64,7 @@ export function CharacterSheet({
   onBack,
   onSaved,
 }: CharacterSheetProps) {
+  const { m } = useI18n()
   const { character, saveStatus, saveError, updateCharacter, retrySave, flushSave } = useCharacterSheet(
     initialCharacter,
     repository,
@@ -401,10 +403,10 @@ export function CharacterSheet({
           onRemoveItem={removeInventoryItem}
         />
       </div>
-      {restModal === 'choose' && <InfoPanel content={{ title: 'Rest', description: '' }} onClose={() => setRestModal(null)}>
-        <p>Hit Dice: {hitDiceRemaining}/{character.level} d{cls?.hitDie ?? 8}</p>
-        <button className="sheet-btn" onClick={openShortRest}>Short Rest</button>
-        <button className="sheet-btn" onClick={() => setRestModal('long')}>Long Rest</button>
+      {restModal === 'choose' && <InfoPanel content={{ title: m.rest, description: '' }} onClose={() => setRestModal(null)}>
+        <p>{m.hitDiceLine(hitDiceRemaining, character.level, cls?.hitDie ?? 8)}</p>
+        <button className="sheet-btn" onClick={openShortRest}>{m.shortRest}</button>
+        <button className="sheet-btn" onClick={() => setRestModal('long')}>{m.longRest}</button>
       </InfoPanel>}
       {levelUpModal && (
         <InfoPanel content={{ title: "Level Up", description: "Level " + (character.level + 1) }} onClose={() => setLevelUpModal(false)}>
@@ -509,11 +511,11 @@ export function CharacterSheet({
       )}
 
       {(restModal === 'short' || restModal === 'long') && (
-        <InfoPanel content={{ title: restModal === "short" ? "Short Rest" : "Long Rest", description: "" }} onClose={() => setRestModal(null)}>
+        <InfoPanel content={{ title: restModal === "short" ? m.shortRest : m.longRest, description: "" }} onClose={() => setRestModal(null)}>
             {restModal === "short" ? (
               <>
                 <label className="sheet-rest-dice">
-                  <span>Hit Dice to spend</span>
+                  <span>{m.hitDiceToSpend}</span>
                   <input
                     type="number"
                     min={0}
@@ -530,16 +532,16 @@ export function CharacterSheet({
                   />
                 </label>
                 <ul className="sheet-rest-preview">
-                  <li>HP recovery: up to {hitDiceToSpend * healingPerDie}</li>
-                  <li>Hit Dice spent: {hitDiceToSpend}</li>
+                  <li>{m.hpRecovery(hitDiceToSpend * healingPerDie)}</li>
+                  <li>{m.hitDiceSpent(hitDiceToSpend)}</li>
                   <li>
-                    Restored features:{' '}
+                    {m.restoredFeatures}{' '}
                     {character.features.filter((feature) => feature.recharge === 'short').length > 0
                       ? character.features
                           .filter((feature) => feature.recharge === 'short')
                           .map((feature) => feature.name)
                           .join(', ')
-                      : 'None'}
+                      : m.none}
                   </li>
                 </ul>
                 <button
@@ -547,25 +549,25 @@ export function CharacterSheet({
                   className="sheet-btn sheet-rest-confirm"
                   onClick={confirmShortRest}
                 >
-                  Take Short Rest
+                  {m.takeShortRest}
                 </button>
               </>
             ) : (
               <>
                 <ul className="sheet-rest-preview">
-                  <li>HP restored to {character.maxHp}</li>
-                  <li>Temporary HP removed</li>
-                  <li>All spent Hit Dice restored</li>
-                  <li>Spell slots restored</li>
-                  <li>Short Rest and Long Rest features restored</li>
-                  <li>Death saving throws cleared</li>
+                  <li>{m.hpRestoredTo(character.maxHp)}</li>
+                  <li>{m.tempHpRemoved}</li>
+                  <li>{m.hitDiceRestored}</li>
+                  <li>{m.slotsRestored}</li>
+                  <li>{m.restFeaturesRestored}</li>
+                  <li>{m.deathSavesCleared}</li>
                 </ul>
                 <button
                   type="button"
                   className="sheet-btn sheet-rest-confirm"
                   onClick={confirmLongRest}
                 >
-                  Take Long Rest
+                  {m.takeLongRest}
                 </button>
               </>
             )}
