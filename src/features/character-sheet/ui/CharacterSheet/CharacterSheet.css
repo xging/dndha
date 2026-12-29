@@ -56,23 +56,46 @@
 }
 
 .sheet-save-status {
-  padding: 4px 10px;
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border: 1px solid var(--sheet-line);
   border-radius: 999px;
   background: var(--sheet-elevated);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
   color: var(--sheet-muted);
-  font-size: 12px;
-  font-weight: 600;
-  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: sheet-save-toast-in 200ms ease-out both;
 }
 
 .sheet-save-status.is-saved {
+  border-color: color-mix(in srgb, var(--sheet-heal) 45%, transparent);
   color: var(--sheet-heal);
 }
 
-.sheet-save-status.is-error {
-  background: rgb(255 138 128 / 16%);
-  color: var(--sheet-danger);
-  cursor: pointer;
+@keyframes sheet-save-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-save-status {
+    animation: none;
+  }
 }
 
 .sheet-death-saves {
@@ -273,10 +296,6 @@
     min-height: 44px;
   }
 
-  .sheet-save-status {
-    white-space: nowrap;
-    padding-inline: 6px;
-  }
 }
 
 @media (max-width: 420px) {
