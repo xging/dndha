@@ -1,17 +1,30 @@
 /* Character sheet HUD. The page never scrolls; only .short-body may.
-   Graphite and bronze are sampled from the default character artwork. */
+   Modern Dark theme: every component reads these tokens, so another theme
+   only needs to redefine this block. */
 .sheet-shell.character-shell {
-  --sheet-bg: #111214;
-  --sheet-surface: #1a1b1e;
-  --sheet-elevated: #232428;
-  --sheet-text: #ece7de;
-  --sheet-muted: #a39d93;
-  --sheet-accent: #8a6a3f;
-  --sheet-accent-strong: #d6b47c;
-  --sheet-line: #36322d;
-  --short-blood: #a3312c;
-  --short-ember: #a8671f;
-  --short-moss: #3f7a4c;
+  --sheet-bg: #101114;
+  --sheet-surface: #18191e;
+  --sheet-elevated: #22242b;
+  --sheet-text: #f2f2f3;
+  --sheet-muted: #9699a3;
+  --sheet-accent: #8f7648;
+  --sheet-accent-strong: #c9a66b;
+  --sheet-line: #2c2e35;
+  --sheet-danger: #e57373;
+  --short-blood: #e57373;
+  --short-ember: #d9a35b;
+  --short-moss: #4caf78;
+  --short-health: #4caf78;
+  --short-damage: #e57373;
+  --short-warn: #d9a35b;
+  --short-focus: #7aa7e0;
+  --short-radius: 10px;
+  --short-radius-sm: 8px;
+  --short-gap: 8px;
+  --short-slot-bg: rgb(24 25 30 / 62%);
+  --short-slot-bg-filled: rgb(34 36 43 / 88%);
+  --short-icon-stroke: 1.8;
+  --short-font-display: Inter, ui-sans-serif, system-ui, sans-serif;
 
   height: 100vh;
   height: 100dvh;
@@ -20,8 +33,9 @@
   padding:
     calc(6px + env(safe-area-inset-top, 0px))
     calc(12px + env(safe-area-inset-right, 0px))
-    env(safe-area-inset-bottom, 0px)
+    0
     calc(12px + env(safe-area-inset-left, 0px));
+  background: var(--sheet-bg);
 }
 
 .character-shell .sheet-inner {
@@ -90,11 +104,11 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--short-radius-sm);
   background: transparent;
   color: var(--sheet-muted);
   cursor: pointer;
@@ -106,13 +120,12 @@
   height: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: var(--short-icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .short-top > .short-icon-btn {
-  width: 32px;
   margin-left: -8px;
 }
 
@@ -123,7 +136,6 @@
   width: 38px;
   height: 38px;
   overflow: hidden;
-  border: 1px solid var(--sheet-accent);
   border-radius: 50%;
   background: var(--sheet-elevated);
   color: var(--sheet-accent-strong);
@@ -162,8 +174,11 @@
 }
 
 .short-name {
-  font-size: 17px;
-  line-height: 1.25;
+  font-family: var(--short-font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
 .short-sub {
@@ -174,11 +189,11 @@
 
 .short-text-btn {
   flex: none;
-  min-height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--sheet-line);
-  border-radius: 6px;
-  background: transparent;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--short-radius-sm);
+  background: var(--sheet-elevated);
   color: var(--sheet-accent-strong);
   font-size: 13px !important;
   font-weight: 600 !important;
@@ -186,21 +201,21 @@
 }
 
 .short-text-btn.is-error {
-  border-color: var(--sheet-danger);
   color: var(--sheet-danger);
 }
 
 .short-hp {
   display: grid;
-  grid-template-columns: 42px 42px minmax(0, 1fr) 42px 42px;
+  grid-template-columns: 44px 44px minmax(0, 1fr) 44px 44px;
   gap: 4px;
+  align-items: stretch;
 }
 
 .short-hp-btn {
-  height: 40px;
+  min-height: 44px;
   padding: 0;
-  border: 1px solid var(--sheet-line);
-  border-radius: 4px;
+  border: 0;
+  border-radius: var(--short-radius-sm);
   background: var(--sheet-surface);
   font-size: 15px !important;
   font-weight: 700 !important;
@@ -209,11 +224,11 @@
 }
 
 .short-hp-btn.is-damage {
-  color: #f0978f;
+  color: var(--short-damage);
 }
 
 .short-hp-btn.is-heal {
-  color: #92d3a1;
+  color: var(--short-health);
 }
 
 .short-hp-btn:active {
@@ -225,26 +240,29 @@
   display: grid;
   place-items: center;
   min-width: 0;
+  min-height: 44px;
   overflow: hidden;
-  border: 1px solid var(--sheet-accent);
-  border-radius: 4px;
-  background: #0a0a0b;
+  border-radius: var(--short-radius-sm);
+  background: var(--sheet-surface);
 }
 
 .short-hp-fill {
   position: absolute;
   inset: 0;
-  background: var(--short-moss);
+  background: color-mix(in srgb, var(--short-health) 38%, transparent);
+  border-right: 2px solid var(--short-health);
   transform-origin: left;
-  transition: transform 180ms ease-out;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 320ms;
 }
 
 .short-hp-bar.is-hurt .short-hp-fill {
-  background: var(--short-ember);
+  background: color-mix(in srgb, var(--short-warn) 38%, transparent);
+  border-right-color: var(--short-warn);
 }
 
 .short-hp-bar.is-critical .short-hp-fill {
-  background: var(--short-blood);
+  background: color-mix(in srgb, var(--short-damage) 42%, transparent);
+  border-right-color: var(--short-damage);
 }
 
 .short-hp-value {
@@ -253,13 +271,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 14px;
+  color: var(--sheet-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  text-shadow: 0 1px 2px #000;
 }
 
 .short-hp-value strong {
-  font-size: 18px;
+  color: var(--sheet-text);
+  font-size: 20px;
 }
 
 .short-hp-temp {
@@ -269,7 +288,6 @@
 .short-stats {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   min-width: 0;
   margin: 0;
@@ -279,27 +297,50 @@
 .short-stats > div {
   flex: none;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
+  padding: 0 10px;
+  min-height: 32px;
+  border-radius: var(--short-radius-sm);
+  background: var(--sheet-surface);
 }
 
 .short-stats dt {
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--sheet-muted);
+}
+
+.short-stat-icon,
+.short-chip-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .short-stats dd {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .short-stat-button {
+  min-width: 28px;
+  min-height: 32px;
   padding: 0 2px;
   border: 0;
   border-radius: 3px;
-  color: var(--sheet-accent-strong);
+  color: inherit;
   background: transparent;
   cursor: pointer;
 }
@@ -313,12 +354,57 @@
   scrollbar-width: thin;
 }
 
+/* Effects as one compact, single-row strip of status chips */
 .sheet-effects {
-  flex-shrink: 0;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  width: 100%;
+  padding: 0 10px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  border: 0;
+  border-radius: var(--short-radius-sm);
+  background: var(--sheet-surface);
+  color: var(--sheet-text);
   white-space: nowrap;
+  cursor: pointer;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
 }
+
+.short-effects-label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sheet-muted);
+}
+
+.short-effects-empty {
+  font-size: 12px;
+  color: var(--sheet-muted);
+}
+
+.short-chip {
+  --chip: var(--sheet-muted);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip) 16%, transparent);
+  color: var(--chip);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.short-chip.is-harm { --chip: var(--short-damage); }
+.short-chip.is-boon { --chip: var(--short-health); }
+.short-chip.is-warn { --chip: var(--short-warn); }
+.short-chip.is-focus { --chip: var(--short-focus); }
 
 /* Character */
 .short-character-tab {
@@ -331,7 +417,7 @@
 
 /* Preserve access to all six 40px slots in either column on short phones. */
 .short-character-tab .equip-stage {
-  min-height: 244px;
+  min-height: 300px;
 }
 
 .short-file-input {
@@ -342,8 +428,8 @@
   flex: none;
   margin: 0;
   padding: 6px 10px;
-  border-radius: 4px;
-  background: var(--sheet-bg);
+  border-radius: var(--short-radius-sm);
+  background: var(--sheet-surface);
   color: var(--sheet-danger);
   font-size: 13px;
 }
@@ -352,14 +438,13 @@
   flex: none;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  border: 1px solid var(--sheet-line);
-  border-radius: 4px;
+  border-radius: var(--short-radius);
   background: var(--sheet-surface);
 }
 
 .short-ability-pill {
   min-width: 0;
-  height: 50px;
+  min-height: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -371,12 +456,9 @@
   cursor: pointer;
 }
 
-.short-ability-pill + .short-ability-pill {
-  border-left: 1px solid var(--sheet-line);
-}
-
 .short-ability-mod {
-  font-size: 19px;
+  font-size: 20px;
+  font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
@@ -389,7 +471,8 @@
 }
 
 .short-ability-score {
-  color: var(--sheet-accent-strong);
+  color: var(--sheet-muted);
+  opacity: 0.8;
 }
 
 /* Spells and skills */
@@ -411,8 +494,7 @@
   min-width: 0;
   overflow: hidden;
   display: flex;
-  border: 1px solid var(--sheet-line);
-  border-radius: 4px;
+  border-radius: var(--short-radius-sm);
   background: var(--sheet-surface);
 }
 
@@ -641,27 +723,40 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0 -12px;
-  border-top: 1px solid var(--sheet-line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--sheet-surface);
 }
 
 .short-tab-btn {
-  min-height: 52px;
+  position: relative;
+  min-height: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--sheet-muted);
-  font-size: 12px !important;
+  font-size: 11px !important;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .short-tab-btn.is-active {
   color: var(--sheet-accent-strong);
-  box-shadow: inset 0 2px 0 var(--sheet-accent-strong);
+  font-weight: 600;
+}
+
+.short-tab-btn.is-active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--sheet-accent-strong);
 }
 
 .character-layout .short-tab-btn:focus-visible {

@@ -5,7 +5,18 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 42%, var(--sheet-elevated), var(--sheet-bg) 72%);
+  background: radial-gradient(ellipse at 50% 42%, var(--sheet-elevated), var(--sheet-bg) 78%);
+  border-radius: var(--short-radius, 10px);
+}
+
+/* Portrait fades into the stage at its edges so slots stay legible. */
+.equip-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, var(--sheet-bg) 100%);
+  opacity: 0.85;
 }
 
 .equip-figure {
@@ -19,8 +30,9 @@
 .equip-col,
 .equip-hands,
 .equip-controls {
-  --equip-slot: clamp(40px, calc((100cqh - 32px) / 6), 68px);
+  --equip-slot: clamp(44px, calc((100cqh - 32px) / 6), 64px);
   position: absolute;
+  z-index: 1;
   display: flex;
 }
 
@@ -62,7 +74,7 @@
 
 .equip-controls .short-icon-btn {
   pointer-events: auto;
-  background: rgb(17 18 20 / 70%);
+  background: var(--short-slot-bg, rgb(17 18 20 / 70%));
 }
 
 .equip-slot {
@@ -82,9 +94,10 @@
   justify-content: center;
   gap: 1px;
   padding: 2px;
-  border: 1px solid var(--sheet-line);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--sheet-bg) 88%, transparent);
+  border: 0;
+  border-radius: var(--short-radius-sm, 8px);
+  background: var(--short-slot-bg, rgb(24 25 30 / 62%));
+  backdrop-filter: blur(6px);
   color: var(--sheet-muted);
   font: inherit;
   cursor: pointer;
@@ -99,35 +112,47 @@
 }
 
 .equip-slot.has-item .equip-slot-btn {
-  border: 2px solid var(--sheet-accent-strong);
-  background: var(--sheet-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--sheet-accent-strong);
+  background: var(--short-slot-bg-filled, var(--sheet-elevated));
 }
 
 .equip-slot.has-warning .equip-slot-btn {
-  border-color: #e0a13a;
+  box-shadow: inset 0 0 0 1.5px #e0a13a;
 }
 
 .equip-slot.is-drag-over .equip-slot-btn {
-  border-color: var(--sheet-text);
+  box-shadow: inset 0 0 0 1.5px var(--sheet-text);
   background: var(--sheet-surface);
 }
 
 .equip-glyph {
-  width: 45%;
-  height: 45%;
+  width: 56%;
+  height: 56%;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.4;
   stroke-linejoin: round;
   stroke-linecap: round;
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .equip-slot-label {
-  max-width: 100%;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 2px;
   font-size: 10px;
   line-height: 1.1;
+  text-align: center;
   white-space: nowrap;
+  opacity: 0;
+  transition: opacity 120ms;
+  pointer-events: none;
+}
+
+.equip-slot-btn:hover .equip-slot-label,
+.equip-slot-btn:focus-visible .equip-slot-label,
+.equip-slot-btn:active .equip-slot-label {
+  opacity: 1;
 }
 
 .equip-item-visual {
@@ -181,6 +206,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 2px;
+  border-radius: var(--short-radius, 10px);
+  background: var(--sheet-surface);
   font-size: 13px;
   color: var(--sheet-muted);
 }
@@ -191,10 +219,10 @@
 }
 
 .equip-bar-btn {
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--sheet-line);
-  border-radius: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--short-radius-sm, 8px);
   background: var(--sheet-surface);
   color: inherit;
   font: inherit;
