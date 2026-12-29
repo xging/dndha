@@ -1,0 +1,144 @@
+.catalog,
+.catalog-form,
+.catalog-usage[open] {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.catalog-usage > summary {
+  cursor: pointer;
+}
+
+.catalog-usage > p {
+  margin: 0;
+  color: var(--sheet-muted);
+  font-size: 0.875rem;
+}
+
+.catalog-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem;
+}
+
+.catalog-pair > * {
+  flex: 1 1 7rem;
+}
+
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.catalog-filter {
+  min-height: 34px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--sheet-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sheet-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.catalog-filter[aria-pressed='true'] {
+  border-color: var(--sheet-accent-strong);
+  color: var(--sheet-text);
+}
+
+.catalog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--sheet-line);
+  overflow-wrap: anywhere;
+}
+
+.catalog-row > details {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.catalog-row summary {
+  min-height: 34px;
+  cursor: pointer;
+}
+
+.catalog-icon {
+  margin-right: 0.35rem;
+}
+
+.catalog-name {
+  font-weight: 600;
+}
+
+.catalog-meta {
+  display: block;
+  color: var(--sheet-muted);
+  font-size: 0.8rem;
+}
+
+.catalog-row.is-added .catalog-meta {
+  color: var(--sheet-accent-strong);
+}
+
+.catalog-details {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}
+
+.catalog-details > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.catalog-details dt {
+  flex: 0 0 7rem;
+  color: var(--sheet-muted);
+}
+
+.catalog-details dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.catalog-uses {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.catalog-uses button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.catalog-uses > [role='status'] {
+  margin-right: auto;
+  font-size: 0.875rem;
+}
+
+.catalog button:focus-visible,
+.catalog-list button:focus-visible,
+.catalog-form button:focus-visible {
+  outline: 2px solid var(--sheet-accent-strong);
+  outline-offset: 2px;
+}

@@ -1,5 +1,6 @@
 import type { EquipmentRulesConfig } from '../rules/equipment/config'
 import type { EquipmentSlotId, WearSlotId } from './equipmentSlots'
+import type { CharacterElement } from './gameContent'
 
 export const ABILITY_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 export type AbilityId = (typeof ABILITY_IDS)[number]
@@ -203,6 +204,10 @@ export type CharacterRecord = {
   skills: CharacterSkillRecord[]
   features: CharacterFeatureRecord[]
   spells: CharacterSpellRecord[]
+  /** User-authored catalog items; absent on records saved before the universal catalog. */
+  elements?: CharacterElement[]
+  /** 'none' stops the catalog offering ready-made content; absent means D&D 2024. */
+  contentPreset?: 'none'
   spellSlotOverrides: Record<string, number> | null
   inventory: InventoryItemRecord[]
   inventoryCapacitySlots: number

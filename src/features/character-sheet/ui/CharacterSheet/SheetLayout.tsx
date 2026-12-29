@@ -35,6 +35,9 @@ import { InventoryGrid } from '../Inventory/InventoryGrid'
 import { ShortTabIcon } from '../Inventory/RpgIcons'
 import type { FreeSheetSelection } from './FreeSheetPanel'
 import { useI18n } from '../../i18n/useI18n'
+import { DND_2024_PRESET } from '../../compendium/dnd2024Preset'
+import type { GameItemCategory } from '../../domain/gameContent'
+import { ElementList } from './ElementList'
 import { SettingsButton } from '../Settings/SettingsButton'
 import './SheetLayout.css'
 
@@ -65,6 +68,8 @@ function EffectGlyph({ tone }: { tone: EffectTone }) {
 export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.webp'
 
 type SheetTab = 'character' | 'spells' | 'skills' | 'inventory'
+
+const OTHER_CATEGORIES: readonly GameItemCategory[] = ['ability', 'feature', 'trait', 'custom']
 
 export type SheetLayoutProps = {
   character: CharacterRecord
@@ -174,8 +179,21 @@ export function SheetLayout({
     return skillBonus({ score: abilities[skill.ability], level: character.level,
       proficiency: record?.proficiency ?? 'none', customBonus: record?.customBonus ?? 0 })
   }
-  const concentrating = character.spells.find(spell => spell.spellId === character.concentrationSpellId)
-  const spellName = (spell: CharacterRecord['spells'][number]) => spell.custom?.name ?? getSpell(spell.spellId)?.name ?? spell.spellId
+  const elementSpells = (character.elements ?? [])
+    .filter(({ definition }) => definition.category === 'spell').map(({ definition }) => definition)
+  const concentrationSpells = [
+    ...character.spells.map(spell => ({
+      id: spell.spellId, name: spell.custom?.name ?? getSpell(spell.spellId)?.name ?? spell.spellId,
+    })),
+    ...elementSpells,
+  ]
+  const concentrating = concentrationSpells.find(spell => spell.id === character.concentrationSpellId)
+  const elementList = (categories: readonly GameItemCategory[]) => (
+    <ElementList character={character} categories={categories} recoveryEvents={DND_2024_PRESET.recoveryEvents}
+      updateCharacter={updateCharacter} />
+  )
+  const hasOtherElements = (character.elements ?? []).some(({ definition }) =>
+    OTHER_CATEGORIES.includes(definition.category))
   const spellGroups = groupCharacterSpells(character.spells)
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
@@ -243,7 +261,7 @@ export function SheetLayout({
           <button type="button" className="short-icon-btn" aria-label={m.editCharacter} onClick={() => onOpenEditor({ kind: 'profile' })}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
           </button>
-          {!free && <button type="button" className="short-text-btn" onClick={onRest}>{m.rest}</button>}
+          <button type="button" className="short-text-btn" onClick={onRest}>{m.rest}</button>
         </div>
 
         <div className="short-hp" role="group" aria-label={m.hpGroup}>
@@ -294,7 +312,7 @@ export function SheetLayout({
               </span>
             ))}
             {concentrating && (
-              <span className="short-chip is-focus"><EffectGlyph tone="focus" />{spellName(concentrating)}</span>
+              <span className="short-chip is-focus"><EffectGlyph tone="focus" />{concentrating.name}</span>
             )}
           </button>
           <EquipmentBar equipment={equipment} showExtras />
@@ -385,18 +403,19 @@ export function SheetLayout({
 
       {activeTab === 'spells' && (
         <section className="short-panel" aria-label={m.spells}>
-          {character.spells.length > 0 && <label className="free-field">{m.concentration}
-            <select value={concentrating?.spellId ?? ''} onChange={event => {
+          {concentrationSpells.length > 0 && <label className="free-field">{m.concentration}
+            <select value={concentrating?.id ?? ''} onChange={event => {
               const id = event.target.value || null
               updateCharacter(current => ({ ...current, concentrationSpellId: id }))
             }}>
               <option value="">{m.none}</option>
-              {character.spells.map(spell => <option key={spell.spellId} value={spell.spellId}>{spellName(spell)}</option>)}
+              {concentrationSpells.map(spell => <option key={spell.id} value={spell.id}>{spell.name}</option>)}
             </select>
           </label>}
           <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spellSlots' })}>{m.manageSlots}</button>
           <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spells' })}>{m.manageSpells}</button>
-          {!free && !canCastSpells && spellGroups.length === 0 && !character.setup && !spellSlots.some(Boolean) && spellSaveDC == null && spellAttack == null ? (
+          {elementList(['spell'])}
+          {!free && !canCastSpells && spellGroups.length === 0 && elementSpells.length === 0 && !character.setup && !spellSlots.some(Boolean) && spellSaveDC == null && spellAttack == null ? (
             <div className="short-empty-state">
               <p>{m.noSpellcasting}</p>
             </div>
@@ -461,7 +480,7 @@ export function SheetLayout({
               )}
 
               {spellGroups.length === 0 ? (
-                <div className="short-empty-state">
+                elementSpells.length === 0 && <div className="short-empty-state">
                   <p>{m.noSpells}</p>
                 </div>
               ) : (
@@ -558,6 +577,7 @@ export function SheetLayout({
                 )
               })}
             </ul>
+            {elementList(['skill'])}
           </div>
 
           <section>
@@ -598,8 +618,9 @@ export function SheetLayout({
           <div className="short-section-block">
             <h2 className="sheet-section-title">Features &amp; Abilities</h2>
             <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'abilities' })}>Manage Abilities</button>
+            {elementList(OTHER_CATEGORIES)}
             {character.features.length === 0 ? (
-              <p className="sheet-empty">No features recorded yet.</p>
+              !hasOtherElements && <p className="sheet-empty">No features recorded yet.</p>
             ) : (
               <ul className="sheet-feature-list">
                 {character.features.map((feature) => (

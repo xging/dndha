@@ -103,6 +103,7 @@ export type Messages = {
   hpRecovery: (n: number) => string
   hitDiceSpent: (n: number) => string
   restoredFeatures: string
+  usesOnlyRest: string
   hpRestoredTo: (n: number) => string
   tempHpRemoved: string
   hitDiceRestored: string
@@ -111,9 +112,216 @@ export type Messages = {
   deathSavesCleared: string
   takeShortRest: string
   takeLongRest: string
+  catalog: CatalogMessages
+}
+
+type ItemCategory = 'spell' | 'skill' | 'ability' | 'feature' | 'trait' | 'custom'
+
+export type CatalogMessages = {
+  title: string
+  create: string
+  search: string
+  kind: string
+  categories: Record<ItemCategory, string>
+  propertyLabels: Partial<Record<string, string>>
+  all: string
+  type: string
+  group: string
+  source: string
+  presetContent: string
+  myContent: string
+  suggestedOnly: string
+  readyContent: string
+  noReadyContent: string
+  empty: string
+  added: string
+  add: string
+  remove: string
+  addItem: (name: string) => string
+  removeItem: (name: string) => string
+  editItem: (name: string) => string
+  deleteItem: (name: string) => string
+  confirmDelete: (name: string) => string
+  libraryFailed: string
+  name: string
+  icon: string
+  description: string
+  propertyName: string
+  propertyValue: string
+  addProperty: string
+  removeProperty: string
+  requirements: string
+  effects: string
+  usage: string
+  usageHint: string
+  limit: string
+  cost: string
+  costResource: string
+  costAmount: string
+  cooldown: string
+  condition: string
+  manualTracking: string
+  recovery: string
+  restoredBy: (event: string) => string
+  saveItem: string
+  nameRequired: string
+  invalidNumber: string
+  incompleteCost: string
+  prepared: string
+  use: string
+  useFor: (amount: number, resource: string) => string
+  undo: string
+  undoUse: (name: string) => string
+  markReady: string
+  usesLeft: (left: number, limit: number) => string
+  timesUsed: (count: number) => string
+  status: { noUses: string; cooldown: string; noResource: (resource: string) => string }
+}
+
+const catalogEn: CatalogMessages = {
+  title: 'Catalog',
+  create: 'Create your own',
+  search: 'Search by name',
+  kind: 'Kind',
+  categories: { spell: 'Spell', skill: 'Skill', ability: 'Ability', feature: 'Feature', trait: 'Trait', custom: 'Other' },
+  propertyLabels: {},
+  all: 'All',
+  type: 'Type',
+  group: 'Category',
+  source: 'Source',
+  presetContent: 'Ready-made',
+  myContent: 'My content',
+  suggestedOnly: 'Only suggested for this character',
+  readyContent: 'Ready-made content',
+  noReadyContent: 'None, only my own',
+  empty: 'Nothing matches. Change the filters or create your own.',
+  added: 'On character',
+  add: 'Add',
+  remove: 'Remove',
+  addItem: (name) => `Add ${name}`,
+  removeItem: (name) => `Remove ${name}`,
+  editItem: (name) => `Edit ${name}`,
+  deleteItem: (name) => `Delete ${name}`,
+  confirmDelete: (name) => `Confirm deleting ${name}`,
+  libraryFailed: 'This device could not update My content. Free some storage and try again.',
+  name: 'Name',
+  icon: 'Icon',
+  description: 'Description',
+  propertyName: 'Property',
+  propertyValue: 'Value',
+  addProperty: 'Add property',
+  removeProperty: 'Remove property',
+  requirements: 'Requirements',
+  effects: 'Effects',
+  usage: 'Usage rules',
+  usageHint: 'All optional. Leave empty for something that is always available.',
+  limit: 'Usage limit',
+  cost: 'Cost',
+  costResource: 'Cost resource',
+  costAmount: 'Cost amount',
+  cooldown: 'Cooldown',
+  condition: 'Activation condition',
+  manualTracking: 'Track use by hand',
+  recovery: 'Restored by',
+  restoredBy: (event) => `Restored by ${event}`,
+  saveItem: 'Save item',
+  nameRequired: 'Enter a name.',
+  invalidNumber: 'Usage limit must be a whole number from 0, cost amount from 1.',
+  incompleteCost: 'Enter both the cost resource and the amount, or neither.',
+  prepared: 'Prepared',
+  use: 'Use',
+  useFor: (amount, resource) => `Use for ${amount} ${resource}`,
+  undo: 'Undo use',
+  undoUse: (name) => `Undo use of ${name}`,
+  markReady: 'Mark ready',
+  usesLeft: (left, limit) => `${left} of ${limit} uses left`,
+  timesUsed: (count) => `Used ${count} ${count === 1 ? 'time' : 'times'}`,
+  status: {
+    noUses: 'No uses left',
+    cooldown: 'On cooldown',
+    noResource: (resource) => `Not enough ${resource}`,
+  },
+}
+
+const catalogRu: CatalogMessages = {
+  title: 'Каталог',
+  create: 'Создать своё',
+  search: 'Поиск по названию',
+  kind: 'Вид',
+  categories: { spell: 'Заклинание', skill: 'Навык', ability: 'Способность', feature: 'Особенность', trait: 'Черта', custom: 'Другое' },
+  propertyLabels: {
+    Level: 'Уровень',
+    'Casting time': 'Время применения',
+    Range: 'Дальность',
+    Duration: 'Длительность',
+    Components: 'Компоненты',
+    Concentration: 'Концентрация',
+    Ritual: 'Ритуал',
+    'Higher level': 'На высоких уровнях',
+    Ability: 'Характеристика',
+    'Related attribute': 'Связанная характеристика',
+    Bonus: 'Бонус',
+  },
+  all: 'Все',
+  type: 'Тип',
+  group: 'Категория',
+  source: 'Источник',
+  presetContent: 'Готовый контент',
+  myContent: 'Мой контент',
+  suggestedOnly: 'Только рекомендованные персонажу',
+  readyContent: 'Готовый набор',
+  noReadyContent: 'Без набора, только своё',
+  empty: 'Ничего не найдено. Измените фильтры или создайте своё.',
+  added: 'У персонажа',
+  add: 'Добавить',
+  remove: 'Убрать',
+  addItem: (name) => `Добавить: ${name}`,
+  removeItem: (name) => `Убрать: ${name}`,
+  editItem: (name) => `Изменить: ${name}`,
+  deleteItem: (name) => `Удалить: ${name}`,
+  confirmDelete: (name) => `Подтвердить удаление: ${name}`,
+  libraryFailed: 'Не удалось обновить «Мой контент». Освободите место на устройстве и повторите.',
+  name: 'Название',
+  icon: 'Иконка',
+  description: 'Описание',
+  propertyName: 'Свойство',
+  propertyValue: 'Значение',
+  addProperty: 'Добавить свойство',
+  removeProperty: 'Убрать свойство',
+  requirements: 'Требования',
+  effects: 'Эффекты',
+  usage: 'Правила использования',
+  usageHint: 'Всё необязательно. Оставьте пустым, если ограничений нет.',
+  limit: 'Лимит использований',
+  cost: 'Стоимость',
+  costResource: 'Ресурс стоимости',
+  costAmount: 'Количество ресурса',
+  cooldown: 'Восстановление',
+  condition: 'Условие активации',
+  manualTracking: 'Отмечать использование вручную',
+  recovery: 'Восстанавливается',
+  restoredBy: (event) => `Восстанавливается: ${event}`,
+  saveItem: 'Сохранить элемент',
+  nameRequired: 'Введите название.',
+  invalidNumber: 'Лимит — целое число от 0, количество ресурса — от 1.',
+  incompleteCost: 'Укажите и ресурс, и количество, или оставьте оба поля пустыми.',
+  prepared: 'Подготовлено',
+  use: 'Использовать',
+  useFor: (amount, resource) => `Использовать за ${amount} ${resource}`,
+  undo: 'Отменить',
+  undoUse: (name) => `Отменить использование: ${name}`,
+  markReady: 'Готово снова',
+  usesLeft: (left, limit) => `Осталось ${left} из ${limit}`,
+  timesUsed: (count) => `Использовано: ${count}`,
+  status: {
+    noUses: 'Использования закончились',
+    cooldown: 'Восстанавливается',
+    noResource: (resource) => `Не хватает: ${resource}`,
+  },
 }
 
 const en: Messages = {
+  catalog: catalogEn,
   settings: 'Settings',
   settingsTitle: 'Settings',
   language: 'Language',
@@ -231,6 +439,7 @@ const en: Messages = {
   hpRecovery: (n) => `HP recovery: up to ${n}`,
   hitDiceSpent: (n) => `Hit Dice spent: ${n}`,
   restoredFeatures: 'Restored features:',
+  usesOnlyRest: 'Only spent uses come back. HP and resources stay as they are.',
   hpRestoredTo: (n) => `HP restored to ${n}`,
   tempHpRemoved: 'Temporary HP removed',
   hitDiceRestored: 'All spent Hit Dice restored',
@@ -242,6 +451,7 @@ const en: Messages = {
 }
 
 const ru: Messages = {
+  catalog: catalogRu,
   settings: 'Настройки',
   settingsTitle: 'Настройки',
   language: 'Язык',
@@ -359,6 +569,7 @@ const ru: Messages = {
   hpRecovery: (n) => `Восстановление хитов: до ${n}`,
   hitDiceSpent: (n) => `Потрачено костей хитов: ${n}`,
   restoredFeatures: 'Восстановленные умения:',
+  usesOnlyRest: 'Возвращаются только потраченные использования. HP и ресурсы не меняются.',
   hpRestoredTo: (n) => `Хиты восстановлены до ${n}`,
   tempHpRemoved: 'Временные хиты сняты',
   hitDiceRestored: 'Все потраченные кости хитов восстановлены',
