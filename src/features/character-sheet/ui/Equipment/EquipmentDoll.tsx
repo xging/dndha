@@ -10,12 +10,11 @@ import { itemName } from '../../domain/items'
 import { ItemVisual } from '../Inventory/ItemVisual'
 import { SlotGlyph } from './SlotGlyph'
 import { EQUIPPED_DRAG_TYPE, type EquipmentController } from './useEquipment'
+import { useI18n } from '../../i18n/useI18n'
 import './Equipment.css'
 
 const LEFT_SLOTS: readonly EquipmentSlotId[] = ['head', 'neck', 'shoulders', 'cloak', 'chest', 'bracers']
 const RIGHT_SLOTS: readonly EquipmentSlotId[] = ['hands', 'waist', 'legs', 'feet', 'ring-1', 'ring-2']
-
-const MODE_LABELS = { standard: 'Standard', homebrew: 'Homebrew', free: 'Free' } as const
 
 function EquipmentSlot({
   slotId,
@@ -25,10 +24,11 @@ function EquipmentSlot({
   equipment: EquipmentController
 }) {
   const [dragOver, setDragOver] = useState(false)
+  const { m } = useI18n()
   const { character } = equipment
   const itemId = character.equipment.slots[slotId]
   const item = itemId ? character.inventory.find((entry) => entry.id === itemId) : undefined
-  const label = slotLabel(slotId)
+  const label = isExtraSlot(slotId) ? m.extraSlot(slotId.slice('extra-'.length)) : m.slots[slotId] ?? slotLabel(slotId)
   const name = item ? itemName(item) : null
   const attuned = item ? isAttuned(character, item.id) : false
   const hasWarnings = item ? equipment.violationsFor(item.id).length > 0 : false
@@ -51,8 +51,8 @@ function EquipmentSlot({
       <button
         type="button"
         className="equip-slot-btn"
-        aria-label={`${label}: ${name ?? 'Empty'}${attuned ? ', attuned' : ''}`}
-        title={`${label}: ${name ?? 'Empty'}`}
+        aria-label={m.slotAria(label, name, attuned)}
+        title={m.slotTitle(label, name)}
         draggable={Boolean(item)}
         onDragStart={(event) => {
           if (!item) return
@@ -101,11 +101,12 @@ export function EquipmentDoll({
   figure: ReactNode
   controls?: ReactNode
 }) {
+  const { m } = useI18n()
   const renderSlot = (slotId: EquipmentSlotId) => (
     <EquipmentSlot key={slotId} slotId={slotId} equipment={equipment} />
   )
   return (
-    <div className="equip-stage" role="group" aria-label="Equipment">
+    <div className="equip-stage" role="group" aria-label={m.equipment}>
       {figure}
       {controls && <div className="equip-controls">{controls}</div>}
       <div className="equip-col is-left">{LEFT_SLOTS.map(renderSlot)}</div>
@@ -138,21 +139,23 @@ export function EquipmentBar({
   equipment: EquipmentController
   showExtras?: boolean
 }) {
+  const { m } = useI18n()
   const { character, rules } = equipment
   const attunedCount = attunedItemIds(character).length
   const extraCount = EXTRA_SLOT_IDS.filter((slotId) => character.equipment.slots[slotId]).length
+  const modeLabel = m.modes[rules.mode]
   return (
     <div className="equip-bar">
       {character.ruleset !== 'free' && <button
         type="button"
         className="equip-bar-btn"
-        aria-label={`Equipment rules: ${MODE_LABELS[rules.mode]}`}
+        aria-label={m.rules(modeLabel)}
         onClick={() => equipment.openDialog({ type: 'settings' })}
       >
-        Rules: <strong>{MODE_LABELS[rules.mode]}</strong>
+        {m.rulesPrefix} <strong>{modeLabel}</strong>
       </button>}
       <span className="equip-bar-text">
-        Attuned{' '}
+        {m.attuned}{' '}
         <strong>
           {attunedCount}
           {rules.attunementLimit === null ? '' : `/${rules.attunementLimit}`}
@@ -162,10 +165,10 @@ export function EquipmentBar({
         <button
           type="button"
           className="equip-bar-btn"
-          aria-label={`Extra slots, ${extraCount} of ${EXTRA_SLOT_IDS.length} used`}
+          aria-label={m.extraSlots(extraCount, EXTRA_SLOT_IDS.length)}
           onClick={() => equipment.openDialog({ type: 'extras' })}
         >
-          Extra{' '}
+          {m.extra}{' '}
           <strong>
             {extraCount}/{EXTRA_SLOT_IDS.length}
           </strong>

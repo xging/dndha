@@ -34,6 +34,8 @@ import type { CustomItemInput } from '../Inventory/customItem'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
 import { ShortTabIcon } from '../Inventory/RpgIcons'
 import type { FreeSheetSelection } from './FreeSheetPanel'
+import { useI18n } from '../../i18n/useI18n'
+import { SettingsButton } from '../Settings/SettingsButton'
 import './SheetLayout.css'
 
 type EffectTone = 'harm' | 'boon' | 'warn' | 'focus' | 'neutral'
@@ -141,6 +143,7 @@ export function SheetLayout({
   onConsumeItem,
   onRemoveItem,
 }: SheetLayoutProps) {
+  const { m } = useI18n()
   const [activeTab, setActiveTab] = useState<SheetTab>('character')
   const [photoBusy, setPhotoBusy] = useState(false)
   const [imageError, setImageError] = useState<string | null>(null)
@@ -150,7 +153,7 @@ export function SheetLayout({
   const resources = characterResources(character)
   const hpConfigured = hasConfiguredHp(character)
   const photo = characterPhoto(character)
-  const photoLabel = photo ? character.name + ' portrait' : 'Default character silhouette'
+  const photoLabel = photo ? m.portrait(character.name) : m.silhouette
   const free = character.ruleset === 'free' ? character.free ?? createFreeCharacterData() : null
   const sources = free ? equipmentBonusSources(character) : []
   const freeMetric = (base: number | null, key: keyof ItemBonuses, signed = false) => {
@@ -182,7 +185,7 @@ export function SheetLayout({
     <button
       type="button"
       className={`short-hp-btn${delta < 0 ? ' is-damage' : ' is-heal'}`}
-      aria-label={`${delta < 0 ? 'Decrease' : 'Increase'} HP by ${Math.abs(delta)}`}
+      aria-label={delta < 0 ? m.hpDecrease(Math.abs(delta)) : m.hpIncrease(delta)}
       onClick={() => onAdjustHp(delta)}
     >
       {delta < 0 ? '−' : '+'}
@@ -212,7 +215,7 @@ export function SheetLayout({
           <button
             type="button"
             className="short-icon-btn"
-            aria-label="Back to characters"
+            aria-label={m.back}
             onClick={onBack}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -228,24 +231,22 @@ export function SheetLayout({
           </span>
           <div className="short-identity-meta">
             <h1 className="short-name">{character.name}</h1>
-            <button type="button" className="short-sub short-progress-btn" aria-label="Level and experience"
+            <button type="button" className="short-sub short-progress-btn" aria-label={m.levelAndXp}
               onClick={() => onOpenEditor({ kind: 'progress' })}>
-              {free ? [
-                `Level ${character.level}`, profileLabel(character, 'speciesId'), profileLabel(character, 'classId'), subclass,
-              ].filter(Boolean).join(' ') + ' · Free' : <>
-                Level {character.level} {species?.name ?? character.speciesId}{' '}
-                {cls?.name ?? character.classId}
-                {subclass ? `, ${subclass}` : ''}
-              </>} · {character.experience.toLocaleString()} XP
+              {m.levelLine(character.level, free
+                ? [profileLabel(character, 'speciesId'), profileLabel(character, 'classId'), subclass].filter(Boolean).join(' ')
+                : `${species?.name ?? character.speciesId} ${cls?.name ?? character.classId}${subclass ? `, ${subclass}` : ''}`)}
+              {free ? ` · ${m.free}` : ''} · {character.experience.toLocaleString()} {m.xp}
             </button>
           </div>
-          <button type="button" className="short-icon-btn" aria-label="Edit character" onClick={() => onOpenEditor({ kind: 'profile' })}>
+          <SettingsButton className="short-icon-btn" />
+          <button type="button" className="short-icon-btn" aria-label={m.editCharacter} onClick={() => onOpenEditor({ kind: 'profile' })}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
           </button>
-          {!free && <button type="button" className="short-text-btn" onClick={onRest}>Rest</button>}
+          {!free && <button type="button" className="short-text-btn" onClick={onRest}>{m.rest}</button>}
         </div>
 
-        <div className="short-hp" role="group" aria-label="Hit Points">
+        <div className="short-hp" role="group" aria-label={m.hpGroup}>
           {renderHpButton(-5)}
           {renderHpButton(-1)}
           <div className={`short-hp-bar${hpTone}`}>
@@ -255,7 +256,7 @@ export function SheetLayout({
               aria-hidden="true"
             />
             <span className="short-hp-value">
-              <button type="button" className="short-stat-button" aria-label="Edit Hit Points"
+              <button type="button" className="short-stat-button" aria-label={m.editHp}
                 onClick={() => onOpenEditor({ kind: 'hp' })}>
                 <strong>{hpConfigured ? character.currentHp : '—'}</strong>{hpConfigured && ' / ' + character.maxHp}
               </button>
@@ -270,12 +271,12 @@ export function SheetLayout({
 
         <dl className="short-stats">
           <div>
-            <dt><svg className="short-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" /></svg>AC</dt>
-            <dd>{metricButton('Armor Class', free ? freeMetric(character.armorClassOverride, 'ac').display : computedAc ?? '—', { kind: 'combat', field: 'armorClassOverride' })}</dd>
+            <dt><svg className="short-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" /></svg>{m.ac}</dt>
+            <dd>{metricButton(m.armorClass, free ? freeMetric(character.armorClassOverride, 'ac').display : computedAc ?? '—', { kind: 'combat', field: 'armorClassOverride' })}</dd>
           </div>
           <div>
-            <dt><svg className="short-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z" /></svg>Speed</dt>
-            <dd>{metricButton('Speed', free ? freeMetric(character.speedOverride, 'speed').display : computedSpeed == null ? '—' : computedSpeed + ' ft', { kind: 'combat', field: 'speedOverride' })}</dd>
+            <dt><svg className="short-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z" /></svg>{m.speed}</dt>
+            <dd>{metricButton(m.speedStat, free ? freeMetric(character.speedOverride, 'speed').display : computedSpeed == null ? '—' : m.feet(computedSpeed), { kind: 'combat', field: 'speedOverride' })}</dd>
           </div>
           <SheetSaveStatus status={saveStatus} error={saveError} onSave={onRetrySave} />
         </dl>
@@ -284,9 +285,9 @@ export function SheetLayout({
       <div className="short-body" key={activeTab}>
       {activeTab === 'character' && (
         <section className="short-character-tab" aria-label="Character overview">
-          {showCampaign && character.campaignName && <small>Campaign: {character.campaignName}{character.campaignVersion ? ' v' + character.campaignVersion : ''}</small>}
+          {showCampaign && character.campaignName && <small>{m.campaign(character.campaignName, character.campaignVersion ? ' v' + character.campaignVersion : '')}</small>}
           <button type="button" className="sheet-effects" onClick={() => onOpenEditor({ kind: 'effects' })}>
-            <span className="short-effects-label">Effects</span>
+            <span className="short-effects-label">{m.effects}</span>
             {(character.activeEffects ?? []).map(effect => (
               <span key={effect} className={`short-chip is-${effectTone(effect)}`}>
                 <EffectGlyph tone={effectTone(effect)} />{effect}
@@ -308,7 +309,7 @@ export function SheetLayout({
             }
             controls={
               <>
-                <button type="button" className="short-icon-btn" aria-label="Edit Notes" title="Edit Notes"
+                <button type="button" className="short-icon-btn" aria-label={m.editNotes} title={m.editNotes}
                   onClick={() => onOpenEditor({ kind: 'notes' })}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6m-6 4h6" /></svg>
                 </button>
@@ -317,7 +318,7 @@ export function SheetLayout({
                   ref={fileInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  aria-label="Character photo file"
+                  aria-label={m.photoFile}
                   className="short-file-input"
                   onChange={(event) => void handlePhotoUpload(event)}
                 />
@@ -326,8 +327,8 @@ export function SheetLayout({
                     type="button"
                     className="short-icon-btn"
                     disabled={photoBusy}
-                    aria-label="Remove character photo"
-                    title="Remove character photo"
+                    aria-label={m.removePhoto}
+                    title={m.removePhoto}
                     onClick={() => onSetPhoto(null)}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -339,8 +340,8 @@ export function SheetLayout({
                   type="button"
                   className="short-icon-btn"
                   disabled={photoBusy}
-                  aria-label={photo ? 'Replace character photo' : 'Upload character photo'}
-                  title={photo ? 'Replace character photo' : 'Upload character photo'}
+                  aria-label={photo ? m.replacePhoto : m.uploadPhoto}
+                  title={photo ? m.replacePhoto : m.uploadPhoto}
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -357,7 +358,7 @@ export function SheetLayout({
             </p>
           )}
 
-          <div className="short-abilities-strip" aria-label="Ability scores">
+          <div className="short-abilities-strip" aria-label={m.abilities}>
             {ABILITY_IDS.map((ability) => {
               const assigned = isAbilityAssigned(character, ability)
               const adjusted = free && assigned ? freeMetric(character.abilities[ability], ability) : null
@@ -383,36 +384,36 @@ export function SheetLayout({
       )}
 
       {activeTab === 'spells' && (
-        <section className="short-panel" aria-label="Spells">
-          {character.spells.length > 0 && <label className="free-field">Concentration
+        <section className="short-panel" aria-label={m.spells}>
+          {character.spells.length > 0 && <label className="free-field">{m.concentration}
             <select value={concentrating?.spellId ?? ''} onChange={event => {
               const id = event.target.value || null
               updateCharacter(current => ({ ...current, concentrationSpellId: id }))
             }}>
-              <option value="">None</option>
+              <option value="">{m.none}</option>
               {character.spells.map(spell => <option key={spell.spellId} value={spell.spellId}>{spellName(spell)}</option>)}
             </select>
           </label>}
-          <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spellSlots' })}>Manage Spell Slots</button>
-          <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spells' })}>Manage Spells</button>
+          <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spellSlots' })}>{m.manageSlots}</button>
+          <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'spells' })}>{m.manageSpells}</button>
           {!free && !canCastSpells && spellGroups.length === 0 && !character.setup && !spellSlots.some(Boolean) && spellSaveDC == null && spellAttack == null ? (
             <div className="short-empty-state">
-              <p>This character does not have spellcasting.</p>
+              <p>{m.noSpellcasting}</p>
             </div>
           ) : (
             <>
               <dl className="short-stats">
                 <div>
-                  <dt>Save DC</dt>
-                  <dd>{metricButton('Spell Save DC', free ? freeMetric(free.spellSaveDc, 'spellSaveDc').display : spellSaveDC ?? '—', { kind: 'spellStat', field: 'spellSaveDc' })}</dd>
+                  <dt>{m.saveDc}</dt>
+                  <dd>{metricButton(m.spellSaveDc, free ? freeMetric(free.spellSaveDc, 'spellSaveDc').display : spellSaveDC ?? '—', { kind: 'spellStat', field: 'spellSaveDc' })}</dd>
                 </div>
                 <div>
-                  <dt>Attack</dt>
-                  <dd>{metricButton('Spell Attack Bonus', free ? freeMetric(free.spellAttack, 'spellAttack', true).display : spellAttack == null ? '—' : formatSigned(spellAttack), { kind: 'spellStat', field: 'spellAttack' })}</dd>
+                  <dt>{m.attack}</dt>
+                  <dd>{metricButton(m.spellAttack, free ? freeMetric(free.spellAttack, 'spellAttack', true).display : spellAttack == null ? '—' : formatSigned(spellAttack), { kind: 'spellStat', field: 'spellAttack' })}</dd>
                 </div>
                 {spellAbility && (
                   <div>
-                    <dt>Ability</dt>
+                    <dt>{m.ability}</dt>
                     <dd>{spellAbility.toUpperCase()}</dd>
                   </div>
                 )}
@@ -429,11 +430,11 @@ export function SheetLayout({
                         <button
                           type="button"
                           className="short-slot-use"
-                          aria-label={`Use ${levelIndex + 1}-level spell slot, ${remaining} of ${maxSlots} left`}
+                          aria-label={m.useSlot(levelIndex + 1, remaining, maxSlots)}
                           disabled={remaining <= 0}
                           onClick={() => onAdjustSpellSlot?.(levelIndex, 1)}
                         >
-                          <span>Lvl {levelIndex + 1}</span>
+                          <span>{m.lvl(levelIndex + 1)}</span>
                           {maxSlots > 5 ? (
                             <span className="short-slot-count">{remaining}/{maxSlots}</span>
                           ) : (
@@ -447,7 +448,7 @@ export function SheetLayout({
                         <button
                           type="button"
                           className="short-slot-restore"
-                          aria-label={`Restore ${levelIndex + 1}-level spell slot`}
+                          aria-label={m.restoreSlot(levelIndex + 1)}
                           disabled={spent <= 0}
                           onClick={() => onAdjustSpellSlot?.(levelIndex, -1)}
                         >
@@ -461,11 +462,11 @@ export function SheetLayout({
 
               {spellGroups.length === 0 ? (
                 <div className="short-empty-state">
-                  <p>No spells learned yet.</p>
+                  <p>{m.noSpells}</p>
                 </div>
               ) : (
                 spellGroups.map(({ level, spells }) => {
-                  const levelLabel = level === null ? 'Unleveled' : level === 0 ? 'Cantrips' : `Level ${level}`
+                  const levelLabel = level === null ? m.unleveled : level === 0 ? m.cantrips : m.spellLevel(level)
                   return (
                     <div className="short-spell-group" key={level ?? 'unleveled'}>
                       <h3>{levelLabel}</h3>
@@ -633,7 +634,7 @@ export function SheetLayout({
                         <button
                           type="button"
                           className="sheet-chip-btn"
-                          aria-label={`Use ${feature.name}`}
+                          aria-label={m.useFeature(feature.name)}
                           disabled={(feature.usesRemaining ?? feature.maxUses) <= 0}
                           onClick={() => onAdjustFeatureUses(feature.id, -1)}
                         >
@@ -645,7 +646,7 @@ export function SheetLayout({
                         <button
                           type="button"
                           className="sheet-chip-btn"
-                          aria-label={`Restore ${feature.name}`}
+                          aria-label={m.restoreFeature(feature.name)}
                           disabled={(feature.usesRemaining ?? feature.maxUses) >= feature.maxUses}
                           onClick={() => onAdjustFeatureUses(feature.id, 1)}
                         >
@@ -661,18 +662,18 @@ export function SheetLayout({
 
           {(
             <div className="short-section-block">
-              <h2 className="sheet-section-title">Resources</h2>
-              <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'resources' })}>Manage Resources</button>
+              <h2 className="sheet-section-title">{m.resources}</h2>
+              <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'resources' })}>{m.manageResources}</button>
               <ul className="sheet-feature-list">
                 {resources.map((resource) => (
                   <li key={resource.id} className="sheet-feature-item has-uses">
                     <span className="sheet-feature-name">{resource.name}</span>
                     <div className="sheet-feature-uses">
                       <button type="button" className="sheet-chip-btn" disabled={resource.current === 0}
-                        aria-label={`Decrease ${resource.name}`} onClick={() => onAdjustFreeResource?.(resource.id, -1)}>−</button>
+                        aria-label={m.decreaseResource(resource.name)} onClick={() => onAdjustFreeResource?.(resource.id, -1)}>−</button>
                       <span>{resource.current}/{resource.max}</span>
                       <button type="button" className="sheet-chip-btn" disabled={resource.current === resource.max}
-                        aria-label={`Increase ${resource.name}`} onClick={() => onAdjustFreeResource?.(resource.id, 1)}>+</button>
+                        aria-label={m.increaseResource(resource.name)} onClick={() => onAdjustFreeResource?.(resource.id, 1)}>+</button>
                     </div>
                   </li>
                 ))}
@@ -683,7 +684,7 @@ export function SheetLayout({
       )}
 
       {activeTab === 'inventory' && (
-        <section className="short-panel" aria-label="Inventory">
+        <section className="short-panel" aria-label={m.inventory}>
           <InventoryGrid
             character={character}
             inventoryError={inventoryError}
@@ -702,13 +703,13 @@ export function SheetLayout({
       )}
       </div>
 
-      <div className="short-tabs" role="tablist" aria-label="Character sheet sections">
+      <div className="short-tabs" role="tablist" aria-label={m.sections}>
         {(
           [
-            ['character', 'Character'],
-            ['spells', 'Spells'],
-            ['skills', 'Skills'],
-            ['inventory', 'Inventory'],
+            ['character', m.character],
+            ['spells', m.spells],
+            ['skills', m.skills],
+            ['inventory', m.inventory],
           ] as const
         ).map(([id, label]) => (
           <button
