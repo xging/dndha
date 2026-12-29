@@ -282,4 +282,41 @@ describe('Character Sheet & RPG Inventory', () => {
       { timeout: 2000 },
     )
   })
+
+  it('keeps skills, passive scores and saving throws in distinct layouts', () => {
+    const repo = new InMemoryCharacterRepository()
+    render(
+      <CharacterSheet character={makeFighter()} repository={repo} onBack={vi.fn()} />,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
+    expect(document.querySelector('.sheet-skills-list')).toBeInTheDocument()
+    expect(document.querySelector('.sheet-passive-list')).toBeInTheDocument()
+    expect(document.querySelector('.sheet-saving-list')).toBeInTheDocument()
+    expect(screen.getByText('Passive scores')).toBeInTheDocument()
+    expect(screen.getByText('Saving Throws')).toBeInTheDocument()
+  })
+
+  it('shows a compact counter instead of pips when a spell level has more than five slots', () => {
+    const repo = new InMemoryCharacterRepository()
+    const wizard = {
+      ...createCharacterRecord({
+        name: 'Zephyr',
+        speciesId: 'human',
+        classId: 'wizard',
+        backgroundId: 'sage',
+        level: 12,
+        abilities: { str: 10, dex: 14, con: 14, int: 18, wis: 12, cha: 10 },
+        maxHp: 80,
+      }),
+      spellSlotCapacity: [4, 12],
+    }
+    render(
+      <CharacterSheet character={wizard} repository={repo} onBack={vi.fn()} />,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    expect(screen.getByText('12/12')).toBeInTheDocument()
+    expect(document.querySelectorAll('.short-pips')).toHaveLength(1)
+  })
 })

@@ -400,12 +400,15 @@ export function SheetLayout({
                           onClick={() => onAdjustSpellSlot?.(levelIndex, 1)}
                         >
                           <span>Lvl {levelIndex + 1}</span>
-                          <span className="short-pips" aria-hidden="true">
-                            {Array.from({ length: Math.min(maxSlots, 12) }, (_, index) => (
-                              <i key={index} className={index < remaining ? 'is-full' : ''} />
-                            ))}
-                            {maxSlots > 12 && <span>{remaining}/{maxSlots}</span>}
-                          </span>
+                          {maxSlots > 5 ? (
+                            <span className="short-slot-count">{remaining}/{maxSlots}</span>
+                          ) : (
+                            <span className="short-pips" aria-hidden="true">
+                              {Array.from({ length: maxSlots }, (_, index) => (
+                                <i key={index} className={index < remaining ? 'is-full' : ''} />
+                              ))}
+                            </span>
+                          )}
                         </button>
                         <button
                           type="button"
@@ -489,7 +492,7 @@ export function SheetLayout({
           <div className="short-section-block">
             <h2 className="short-sr-only">Skills</h2>
             <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'skills' })}>Manage Skills</button>
-            <ul className="sheet-list">
+            <ul className="sheet-list sheet-skills-list">
               {SKILLS.filter((skill) => isSkillRecorded(character, skill.id)).map((skill) => {
                 const record = character.skills.find((s) => s.skillId === skill.id)
                 const proficiency = record?.proficiency ?? 'none'
@@ -524,7 +527,7 @@ export function SheetLayout({
 
           <section>
             <h2 className="sheet-section-title">Passive scores</h2>
-            <dl className="sheet-list">{SKILLS.filter(skill => ['perception', 'insight', 'investigation'].includes(skill.id)).map(skill => {
+            <dl className="sheet-list sheet-passive-list">{SKILLS.filter(skill => ['perception', 'insight', 'investigation'].includes(skill.id)).map(skill => {
               const bonus = bonusForSkill(skill)
               return <div key={skill.id} className="sheet-list-row"><dt>{skill.name}</dt><dd>{bonus === null ? '—' : 10 + bonus}</dd></div>
             })}</dl>
@@ -537,7 +540,7 @@ export function SheetLayout({
           </section>
           <div className="short-section-block">
             <h2 className="sheet-section-title">Saving Throws</h2>
-            <ul className="sheet-list">
+            <ul className="sheet-list sheet-saving-list">
               {ABILITY_IDS.map((ability) => {
                 const bonus = free ? freeMetric(free.savingThrows[ability] ?? null, 'savingThrows', true).display :
                   !isAbilityAssigned(character, ability) ? '—' : formatSigned(savingThrowBonus({

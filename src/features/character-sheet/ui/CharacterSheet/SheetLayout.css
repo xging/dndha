@@ -408,6 +408,8 @@
 }
 
 .short-slot-cell {
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   border: 1px solid var(--sheet-line);
   border-radius: 4px;
@@ -429,9 +431,10 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 0 0 10px;
+  gap: 6px;
+  padding: 0 0 0 8px;
   font-size: 13px !important;
+  overflow: hidden;
 }
 
 .short-slot-restore {
@@ -449,14 +452,21 @@
 
 .short-pips {
   display: flex;
-  gap: 5px;
+  min-width: 0;
+  gap: 4px;
 }
 
 .short-pips i {
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border: 1px solid var(--sheet-accent-strong);
   transform: rotate(45deg);
+}
+
+.short-slot-count {
+  color: var(--sheet-accent-strong);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .short-pips i.is-full {
@@ -520,15 +530,26 @@
 }
 
 .short-panel .sheet-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(9, auto);
-  grid-auto-flow: column;
   column-gap: 12px;
   row-gap: 0;
 }
 
+.short-panel .sheet-skills-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(9, auto);
+  grid-auto-flow: column;
+}
+
+.short-panel .sheet-passive-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.short-panel .sheet-saving-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .short-panel .sheet-list-row {
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   min-height: 36px;
   padding: 0 4px;
@@ -537,6 +558,14 @@
   border-radius: 0;
   background: transparent;
   font-size: 14px;
+}
+
+.short-panel .sheet-skills-list .sheet-list-row {
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+}
+
+.short-panel .sheet-passive-list dd {
+  margin: 0;
 }
 
 .short-panel .sheet-list-row:focus-visible {
