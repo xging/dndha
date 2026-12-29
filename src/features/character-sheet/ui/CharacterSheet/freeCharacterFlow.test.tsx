@@ -8,6 +8,7 @@ import { CharacterSheet } from './CharacterSheet'
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.restoreAllMocks()
 })
 
@@ -140,13 +141,14 @@ describe('Free characters', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     click('Manage Abilities')
-    fireEvent.click(screen.getByText('Wizard Suggestions', { exact: true }))
     click('Add Arcane Recovery')
-    click('Add Custom Ability')
-    fill('Ability Name', 'Second Breath')
+    click('Create your own')
+    fill('Name', 'Second Breath')
     fill('Description', 'A moment of calm.')
-    fill('Maximum Uses', '2')
-    click('Save Ability')
+    fill('Usage limit', '2')
+    fill('Cost resource', 'focus')
+    fill('Cost amount', '1')
+    click('Save item')
     click('Close details')
     click('Manage Resources')
     click('Add Resource')
@@ -156,25 +158,29 @@ describe('Free characters', () => {
     click('Close details')
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     click('Manage Spells')
-    click('Add Custom Spell')
-    fill('Spell Name', 'Silver Path')
+    click('Create your own')
+    fill('Name', 'Silver Path')
     fill('Description', 'A trail of silver light.')
-    fill('Spell Level', '12')
-    click('Save Spell')
+    fill('Level', '12')
+    click('Save item')
 
-    fireEvent.click(screen.getByText('Spell Catalog', { exact: true }))
-    expect(within(screen.getByLabelText('Catalog Spell')).queryByRole('option', { name: 'Eldritch Blast' })).toBeNull()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Browse all classes' }))
-    fill('Search Spells', 'eldritch')
-    fill('Catalog Spell', 'eldritch-blast')
-    click('Add Catalog Spell')
+    fill('Search by name', 'eldritch')
+    expect(screen.queryByRole('button', { name: 'Add Eldritch Blast' })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only suggested for this character' }))
+    click('Add Eldritch Blast')
     click('Close details')
-    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
-    expect(screen.getByRole('button', { name: /^Silver Path/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Level 12' })).toBeInTheDocument()
+    expect(screen.getByText('Silver Path', { selector: '.catalog-name' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
+    // Spending the ability also spends the Focus it costs.
     click('Use Second Breath')
-    click('Decrease Focus')
+
+    click('Manage Abilities')
+    click('Edit Second Breath')
+    fill('Name', 'Third Breath')
+    click('Save item')
+    click('Remove Third Breath')
+    click('Add Third Breath')
+    click('Close details')
     click('Edit character')
     fill('Class', 'cleric')
     fill('Level', '26')
@@ -187,17 +193,17 @@ describe('Free characters', () => {
     const saved = await reopened.get(hero.id)
     const duplicate = await reopened.duplicate(hero.id, 'Second Vela')
     expect(duplicate?.id).not.toBe(hero.id)
-    expect(duplicate).toMatchObject({ ruleset: 'free', free: saved?.free, features: saved?.features, spells: saved?.spells })
+    expect(duplicate).toMatchObject({
+      ruleset: 'free', free: saved?.free, features: saved?.features, spells: saved?.spells, elements: saved?.elements,
+    })
     expect(saved).toMatchObject({ classId: 'cleric', level: 26, free: { resources: [{ name: 'Focus', current: 2, max: 3 }] } })
-    expect(saved?.features).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: 'Arcane Recovery' }),
-      expect.objectContaining({ name: 'Second Breath', usesRemaining: 1 }),
+    expect(saved?.features).toEqual([expect.objectContaining({ name: 'Arcane Recovery' })])
+    expect(saved?.spells).toEqual([expect.objectContaining({ spellId: 'eldritch-blast' })])
+    expect(saved?.elements?.map(({ definition }) => definition)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ category: 'spell', name: 'Silver Path', properties: [{ name: 'Level', value: '12' }] }),
+      // Removed and re-added from the personal library.
+      expect.objectContaining({ category: 'ability', name: 'Third Breath', usage: expect.objectContaining({ limit: 2 }) }),
     ]))
-    expect(saved?.spells).toEqual(expect.arrayContaining([
-      expect.objectContaining({ spellId: 'eldritch-blast' }),
-      expect.objectContaining({ custom: { name: 'Silver Path', description: 'A trail of silver light.', level: 12 } }),
-    ]))
-
   })
 
   it('keeps unsaved changes in the sheet after a write failure and retries them', async () => {

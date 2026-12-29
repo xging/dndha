@@ -1,5 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { getClass, SKILLS, type ClassDefinition } from '../../compendium'
+import { DND_2024_PRESET, dnd2024CharacterItems, dnd2024SuggestedSpellIds } from '../../compendium/dnd2024Preset'
+import { getSpecies } from '../../compendium'
 import { createFreeCharacterData, type AbilityId, type CharacterRecord, type ItemBonuses, type SkillProficiencyLevel } from '../../domain/character'
 import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned } from '../../domain/characterProfile'
 import { equipmentBonusSources, equipmentStats, freeStatBreakdown } from '../../domain/equipmentStats'
@@ -7,7 +9,8 @@ import { resolveCampaignRules, type ResolvedCampaignRules } from '../../domain/c
 import { CharacterProfileForm } from '../CharacterCreator/CharacterCreator'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
 import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
-import { FreeCharacterEntries } from './FreeCharacterEntries'
+import { GameCatalog } from './GameCatalog'
+import { ResourceSection } from './ResourceSection'
 import { FreeNumberField } from './FreeNumberField'
 import { AbilityAssignmentTools } from './AbilityAssignmentTools'
 
@@ -61,7 +64,6 @@ export function FreeSheetPanel({
     else setSubmitting(false)
   }
   const [effectName, setEffectName] = useState('')
-  const [pickedSkill, setPickedSkill] = useState('')
   const isFree = character.ruleset === 'free'
   const data = character.free ?? createFreeCharacterData()
   const cls = characterClass ?? getClass(character.classId)
@@ -193,20 +195,8 @@ export function FreeSheetPanel({
     ])
   }
 
-  const skillPicker = (
-    <label className="free-field">
-      <span>Choose Skill</span>
-      <select value={pickedSkill} onChange={(event) => setPickedSkill(event.target.value)}>
-        <option value="">Select a skill</option>
-        {SKILLS.map((skill) => <option key={skill.id} value={skill.id}>{skill.name}</option>)}
-      </select>
-    </label>
-  )
-
-  if (selection.kind === 'skills' && !pickedSkill) return closeable('Manage Skills', skillPicker)
-
-  if (selection.kind === 'skill' || selection.kind === 'skills') {
-    const id = selection.kind === 'skill' ? selection.id : pickedSkill
+  if (selection.kind === 'skill') {
+    const id = selection.id
     const skill = SKILLS.find((entry) => entry.id === id)
     const label = skill?.name ?? id
     const base = data.skillBonuses[id] ?? null
@@ -218,8 +208,7 @@ export function FreeSheetPanel({
         skillId: id, proficiency: nextProficiency, customBonus: customBonus ?? 0,
       }],
     }))
-    return closeable(selection.kind === 'skills' ? 'Manage Skills' : label, <>
-      {selection.kind === 'skills' && skillPicker}
+    return closeable(label, <>
       {isFree ? field(`${label} Bonus`, base, (current, value) => {
         const free = current.free ?? createFreeCharacterData()
         const skillBonuses = { ...free.skillBonuses }
@@ -316,15 +305,24 @@ export function FreeSheetPanel({
     </>)
   }
 
-  const title = selection.kind === 'abilities' ? 'Manage Abilities' :
-    selection.kind === 'spells' ? 'Manage Spells' : 'Manage Resources'
-  return closeable(title,
-    <FreeCharacterEntries
+  if (selection.kind !== 'resources') {
+    return closeable(selection.kind === 'abilities' ? 'Manage Abilities' :
+      selection.kind === 'spells' ? 'Manage Spells' : 'Manage Skills',
+      <GameCatalog
+        character={character}
+        preset={DND_2024_PRESET}
+        characterItems={dnd2024CharacterItems(character, cls,
+          campaignRules?.species.find((species) => species.id === character.speciesId) ?? getSpecies(character.speciesId))}
+        suggestedSpellIds={dnd2024SuggestedSpellIds(character.classId)}
+        initialCategories={selection.kind === 'abilities' ? ['ability', 'feature', 'trait', 'custom']
+          : selection.kind === 'spells' ? ['spell'] : ['skill']}
+        updateCharacter={updateCharacter}
+      />)
+  }
+
+  return closeable('Manage Resources',
+    <ResourceSection
       character={character}
-      characterClass={cls}
-      species={campaignRules?.species.find((species) => species.id === character.speciesId)}
-      section={selection.kind}
-      updateCharacter={updateCharacter}
       updateResources={(change) => updateCharacter((current) => current.ruleset === 'free' ? {
         ...current, free: { ...(current.free ?? createFreeCharacterData()), resources: change(characterResources(current)) },
       } : { ...current, resources: change(characterResources(current)) })}

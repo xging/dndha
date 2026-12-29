@@ -14,6 +14,7 @@ export type CharacterValidationError =
   | 'duplicate-spell'
   | 'invalid-free-data'
   | 'invalid-setup'
+  | 'invalid-element'
 
 export type CharacterValidationLimits = {
   maxLevel?: number
@@ -130,6 +131,15 @@ export function validateCharacterRecord(
         (custom.level != null && (!Number.isSafeInteger(custom.level) || custom.level < 0))))
     ) errors.add('invalid-free-data')
   }
+
+  const elements = record.elements ?? []
+  const wholeFrom = (value: number | undefined, min: number) =>
+    value === undefined || (Number.isSafeInteger(value) && value >= min)
+  if (
+    new Set(elements.map((element) => element.definition.id)).size !== elements.length ||
+    elements.some(({ definition: { name, usage }, used }) => !name.trim() || !wholeFrom(used, 0) ||
+      !wholeFrom(usage?.limit, 0) || !wholeFrom(usage?.cost?.amount, 1))
+  ) errors.add('invalid-element')
 
   return [...errors]
 }

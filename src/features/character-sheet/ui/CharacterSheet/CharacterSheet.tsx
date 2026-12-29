@@ -1,6 +1,6 @@
 import { isAbilityImprovementLevel, levelUpCharacter } from '../../rules/levelUp'
 import { SheetLayout } from './SheetLayout'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CLASSES,
   getClass,
@@ -44,6 +44,9 @@ import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
 import { useI18n } from '../../i18n/useI18n'
 import { useCharacterInventory } from '../Inventory/useCharacterInventory'
 import { FreeSheetPanel, type FreeSheetSelection } from './FreeSheetPanel'
+import { DND_2024_PRESET } from '../../compendium/dnd2024Preset'
+import { restoreAllUses, restoredNames, restoreElements, syncWithLibrary } from '../../domain/characterElements'
+import { listLibrary } from '../../services/elementLibrary'
 import './FreeCharacterControls.css'
 import './CharacterSheet.css'
 
@@ -70,6 +73,9 @@ export function CharacterSheet({
     repository,
     onSaved,
   )
+  useEffect(() => {
+    updateCharacter((current) => syncWithLibrary(current, listLibrary()))
+  }, [updateCharacter])
   const {
     inventoryError, addCatalogItem, addCustomItem, editCustomItem, adjustInventoryQuantity,
     moveInventoryItem, adjustCapacity, setCurrency, consumeInventoryItem, removeInventoryItem,
@@ -254,18 +260,25 @@ export function CharacterSheet({
   }
 
   const healingPerDie = Math.max(1, averageHitDie(cls?.hitDie ?? 8) + abilityModifier(abilities.con))
+  const { short: shortRest, long: longRest } = DND_2024_PRESET.restEvents
+  const restEvents = restModal === 'long' ? [shortRest, longRest] : [shortRest]
+  const restNames = restoredNames(character, restEvents, DND_2024_PRESET)
+  const confirmFreeRest = () => {
+    updateCharacter((current) => restoreAllUses(current, restEvents, DND_2024_PRESET))
+    setRestModal(null)
+  }
   const confirmShortRest = () => {
     updateCharacter((current) =>
-      applyShortRest(current, {
+      restoreElements(applyShortRest(current, {
         hitDiceToSpend,
         healingAmount: hitDiceToSpend * healingPerDie,
-      }),
+      }), [shortRest]),
     )
     setRestModal(null)
   }
 
   const confirmLongRest = () => {
-    updateCharacter((current) => applyLongRest(current))
+    updateCharacter((current) => restoreElements(applyLongRest(current), [shortRest, longRest]))
     setRestModal(null)
   }
 
@@ -404,7 +417,7 @@ export function CharacterSheet({
         />
       </div>
       {restModal === 'choose' && <InfoPanel content={{ title: m.rest, description: '' }} onClose={() => setRestModal(null)}>
-        <p>{m.hitDiceLine(hitDiceRemaining, character.level, cls?.hitDie ?? 8)}</p>
+        {!free && <p>{m.hitDiceLine(hitDiceRemaining, character.level, cls?.hitDie ?? 8)}</p>}
         <button className="sheet-btn" onClick={openShortRest}>{m.shortRest}</button>
         <button className="sheet-btn" onClick={() => setRestModal('long')}>{m.longRest}</button>
       </InfoPanel>}
@@ -512,7 +525,15 @@ export function CharacterSheet({
 
       {(restModal === 'short' || restModal === 'long') && (
         <InfoPanel content={{ title: restModal === "short" ? m.shortRest : m.longRest, description: "" }} onClose={() => setRestModal(null)}>
-            {restModal === "short" ? (
+            {free ? (
+              <>
+                <p>{m.usesOnlyRest}</p>
+                <p>{m.restoredFeatures} {restNames.length > 0 ? restNames.join(', ') : m.none}</p>
+                <button type="button" className="sheet-btn sheet-rest-confirm" onClick={confirmFreeRest}>
+                  {restModal === 'short' ? m.takeShortRest : m.takeLongRest}
+                </button>
+              </>
+            ) : restModal === "short" ? (
               <>
                 <label className="sheet-rest-dice">
                   <span>{m.hitDiceToSpend}</span>
@@ -536,12 +557,7 @@ export function CharacterSheet({
                   <li>{m.hitDiceSpent(hitDiceToSpend)}</li>
                   <li>
                     {m.restoredFeatures}{' '}
-                    {character.features.filter((feature) => feature.recharge === 'short').length > 0
-                      ? character.features
-                          .filter((feature) => feature.recharge === 'short')
-                          .map((feature) => feature.name)
-                          .join(', ')
-                      : m.none}
+                    {restNames.length > 0 ? restNames.join(', ') : m.none}
                   </li>
                 </ul>
                 <button

@@ -184,10 +184,7 @@ describe('CharacterSheet', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     fireEvent.click(screen.getByRole('button', { name: 'Manage Spells' }))
-    fireEvent.click(screen.getByText('Spell Catalog'))
-    const spellSelect = screen.getByLabelText('Catalog Spell')
-    fireEvent.change(spellSelect, { target: { value: 'magic-missile' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add Catalog Spell' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Magic Missile' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     fireEvent.click(screen.getByRole('button', { name: 'Prepare Magic Missile' }))
     fireEvent.click(screen.getByRole('button', { name: /^Use 1-level spell slot/ }))
