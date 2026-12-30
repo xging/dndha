@@ -81,6 +81,7 @@ export function GameCatalog({
     level: levelFilter !== '' && levels.includes(Number(levelFilter)) ? Number(levelFilter) : undefined,
   }).filter((item) => !canSuggest || !suggestedOnly || item.source.kind === 'custom' ||
     recommendationFor(item).recommended || byItem.get(item)?.onCharacter)
+    .filter((item) => levelFilter !== '3+' || (itemSpellLevel(item) ?? -1) >= 3)
   const visibleItems = new Set(visible)
   const recommendations = catalog
     .map((entry) => ({
@@ -89,6 +90,7 @@ export function GameCatalog({
     }))
     .filter(({ entry, recommendation }) =>
       recommendation.recommended && !entry.onCharacter && visibleItems.has(entry.definition))
+  const spellPicker = initialCategories.length === 1 && initialCategories[0] === 'spell'
   const featured = showAllRecommendations ? recommendations : recommendations.slice(0, 3)
   const featuredItems = new Set(featured.map(({ entry }) => entry.definition))
   const remaining = visible.filter((item) => !featuredItems.has(item))
@@ -173,7 +175,9 @@ export function GameCatalog({
             }}>{pendingItem ? '✓' : '+'}</button>
         ) : (
           <button type="button" className="sheet-btn catalog-item-action" aria-label={t.addItem(item.name)}
-            onClick={() => updateCharacter((current) => addToCharacter(current, item))}>{t.add}</button>
+            onClick={() => updateCharacter((current) => addToCharacter(current, item))}>
+            {spellPicker ? '+' : t.add}
+          </button>
         )}
       </li>
     )
@@ -199,22 +203,63 @@ export function GameCatalog({
   }
 
   return (
-    <section className="catalog" aria-label={t.title}>
-      <div className="catalog-intro">
-        <p>{t.browseHint}</p>
-        <button type="button" className="sheet-btn" onClick={() => setEditing({ onCharacter: true })}>{t.create}</button>
-      </div>
-      {!bulkMode && <button type="button" className="sheet-btn catalog-bulk-toggle"
-        onClick={() => setBulkMode(true)}>{t.selectMultiple}</button>}
+    <section className={`catalog${initialCategories.includes('spell') ? ' catalog-spells' : ''}`} aria-label={t.title}>
+      {spellPicker ? (
+        <div className="catalog-picker-bar">
+          <div className="catalog-picker-tabs" role="tablist" aria-label={t.kind}>
+            <button type="button" role="tab" aria-selected={categories.includes('spell')}
+              onClick={() => { setCategories(['spell']); setLevelFilter('') }}>{t.spellsTab}</button>
+            <button type="button" role="tab" aria-selected={categories.includes('ability')}
+              onClick={() => { setCategories(['ability']); setLevelFilter('') }}>{t.abilitiesTab}</button>
+          </div>
+          <div className="catalog-picker-actions">
+            <button type="button" className="sheet-btn catalog-picker-icon-action" aria-label={t.create}
+              title={t.create} onClick={() => setEditing({ onCharacter: true })}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+            {!bulkMode && <button type="button" className="sheet-btn catalog-bulk-toggle catalog-picker-icon-action"
+              aria-label={t.selectMultiple} title={t.selectMultiple} onClick={() => setBulkMode(true)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>
+            </button>}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="catalog-intro">
+            <p>{t.browseHint}</p>
+            <button type="button" className="sheet-btn" onClick={() => setEditing({ onCharacter: true })}>{t.create}</button>
+          </div>
+          {!bulkMode && <button type="button" className="sheet-btn catalog-bulk-toggle"
+            onClick={() => setBulkMode(true)}>{t.selectMultiple}</button>}
+        </>
+      )}
       {libraryFailed && <p role="alert">{t.libraryFailed}</p>}
-      <label className="free-field catalog-search">
+      {spellPicker && categories.includes('spell') && (
+        <div className="catalog-spell-levels" role="group" aria-label={t.spellLevelFilters}>
+          <button type="button" aria-pressed={levelFilter === ''} onClick={() => setLevelFilter('')}>{t.all}</button>
+          {levels.includes(0) && <button type="button" aria-pressed={levelFilter === '0'}
+            onClick={() => setLevelFilter('0')}>{m.cantrips}</button>}
+          {[1, 2].filter((level) => levels.includes(level)).map((level) => (
+            <button key={level} type="button" aria-pressed={levelFilter === String(level)}
+              onClick={() => setLevelFilter(String(level))}>{m.spellLevel(level)}</button>
+          ))}
+          {levels.some((level) => level >= 3) && <button type="button" aria-pressed={levelFilter === '3+'}
+            onClick={() => setLevelFilter('3+')}>3+</button>}
+        </div>
+      )}
+      {!spellPicker && <label className="free-field catalog-search">
         <span>{t.search}</span>
         <input type="search" value={search} placeholder={t.search}
           onChange={(event) => setSearch(event.target.value)} />
-      </label>
+      </label>}
       <details className="catalog-filter-panel">
         <summary>{t.filters}{activeFilters > 0 && <span>{t.filterCount(activeFilters)}</span>}</summary>
         <div className="catalog-filter-content">
+          {spellPicker && <label className="free-field catalog-search">
+            <span>{t.search}</span>
+            <input type="search" value={search} placeholder={t.search}
+              onChange={(event) => setSearch(event.target.value)} />
+          </label>}
           <div className="catalog-filters" role="group" aria-label={t.kind}>
             {(['', ...GAME_ITEM_CATEGORIES] as const).map((value) => (
               <button key={value} type="button" className="catalog-filter"
@@ -225,6 +270,10 @@ export function GameCatalog({
                 }}>{value ? t.categories[value] : t.all}</button>
             ))}
           </div>
+          {canSuggest && <label className="free-actions">
+            <input type="checkbox" checked={suggestedOnly} onChange={(event) => setSuggestedOnly(event.target.checked)} />
+            {t.suggestedOnly}
+          </label>}
           <div className="catalog-pair">
             <label className="free-field">
               <span>{t.class}</span>
@@ -290,10 +339,6 @@ export function GameCatalog({
           </div>
         </div>
       </details>
-      {canSuggest && <label className="free-actions">
-        <input type="checkbox" checked={suggestedOnly} onChange={(event) => setSuggestedOnly(event.target.checked)} />
-        {t.suggestedOnly}
-      </label>}
       <p className="catalog-result-count" aria-live="polite">{t.results(visible.length)}</p>
       <div className="catalog-recommended">
         <div className="catalog-section-heading">

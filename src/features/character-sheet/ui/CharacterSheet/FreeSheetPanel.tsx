@@ -86,8 +86,8 @@ export function FreeSheetPanel({
   const cls = characterClass ?? getClass(character.classId)
   const pactSlots = pactMagicSlots(character)
   const sources = equipmentBonusSources(character)
-  const closeable = (title: string, controls: ReactNode, details?: InfoPanelContent['details']) =>
-    <InfoPanel content={{ title, description: '', details }} onClose={onClose}>
+  const closeable = (title: string, controls: ReactNode, details?: InfoPanelContent['details'], subtitle?: string) =>
+    <InfoPanel content={{ title, description: '', details, subtitle }} onClose={onClose}>
       <div className="sheet-editor-controls" ref={controlsRef}>{controls}{extraControls}</div>
       {selection.kind !== 'profile' && selection.kind !== 'editSpell' && selection.kind !== 'castSpell' &&
         selection.kind !== 'spellDetails' && selection.kind !== 'contentDetails' && selection.kind !== 'editContent' &&
@@ -506,7 +506,8 @@ export function FreeSheetPanel({
         initialCategories={selection.kind === 'abilities' ? ['ability', 'feature', 'trait', 'custom']
           : selection.kind === 'spells' ? ['spell'] : ['skill']}
         updateCharacter={updateCharacter}
-      />)
+      />, undefined, selection.kind === 'spells'
+        ? `${cls?.name ?? character.classId} · ${DND_2024_PRESET.name}` : undefined)
   }
 
   return closeable('Manage Resources',

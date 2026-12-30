@@ -197,6 +197,9 @@ export type CatalogMessages = {
   removeCharacterOnly: string
   active: string
   spellSettings: string
+  spellLevelFilters: string
+  spellsTab: string
+  abilitiesTab: string
   addSpell: string
   addSkill: string
   addAbility: string
@@ -336,6 +339,9 @@ const catalogEn: CatalogMessages = {
   removeCharacterOnly: 'This removes the item from this character, not from the catalog.',
   active: 'Active',
   spellSettings: 'Spell mechanics',
+  spellLevelFilters: 'Spell level filters',
+  spellsTab: 'Spells',
+  abilitiesTab: 'Abilities',
   addSpell: 'Add spell',
   addSkill: 'Add skill',
   addAbility: 'Add ability',
@@ -491,6 +497,9 @@ const catalogRu: CatalogMessages = {
   removeCharacterOnly: 'Элемент будет убран только у этого персонажа и останется в каталоге.',
   active: 'Активно',
   spellSettings: 'Механики заклинаний',
+  spellLevelFilters: 'Фильтр по уровню заклинаний',
+  spellsTab: 'Заклинания',
+  abilitiesTab: 'Способности',
   addSpell: 'Добавить заклинание',
   addSkill: 'Добавить навык',
   addAbility: 'Добавить способность',
