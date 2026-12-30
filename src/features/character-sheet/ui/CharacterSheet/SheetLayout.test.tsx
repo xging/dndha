@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCharacterRecord } from '../../domain/character'
 import { InMemoryCharacterRepository } from '../../services/characterRepository'
 import { CharacterSheet } from './CharacterSheet'
-import { DEFAULT_FULL_BODY_IMAGE } from './SheetLayout'
+import { DEFAULT_FULL_BODY_IMAGE } from './tabs/CharacterOverviewTab'
 
 afterEach(cleanup)
 

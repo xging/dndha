@@ -1,4 +1,4 @@
-import { SheetLayout } from './SheetLayout'
+import { SheetLayout } from './layout'
 import { useState } from 'react'
 import {
   CLASSES,
@@ -18,23 +18,16 @@ import {
 } from '../../domain/campaignRules'
 import { equipmentStats } from '../../domain/equipmentStats'
 import { compactSpellcasting } from '../../domain/compactProgression'
-import { characterResources, hasConfiguredHp, isAbilityAssigned } from '../../domain/characterProfile'
+import { hasConfiguredHp, isAbilityAssigned } from '../../domain/characterProfile'
 import { useCharacterSheet } from '../../hooks/useCharacterSheet'
-import {
-  applyDamage,
-  applyHealing,
-  armorClass,
-  spellAttackBonus,
-  spellSaveDc,
-} from '../../rules/engine'
+import { useCharacterSheetActions } from '../../hooks/useCharacterSheetActions'
+import { armorClass, spellAttackBonus, spellSaveDc } from '../../rules/engine'
 import type { CharacterRepository } from '../../services/characterRepository'
 import { EquipmentDialogs } from '../Equipment/EquipmentDialogs'
 import { useEquipment } from '../Equipment/useEquipment'
 import { useCharacterInventory } from '../Inventory/useCharacterInventory'
-import { FreeSheetPanel } from './FreeSheetPanel'
-import type { SheetEditorSelection } from './SheetEditorSelection'
-import { RestDialog } from './RestDialog'
-import { LevelUpDialog } from './LevelUpDialog'
+import { FreeSheetPanel, type SheetEditorSelection } from './editors'
+import { LevelUpDialog, RestDialog } from './dialogs'
 import './FreeCharacterControls.css'
 import './CharacterSheet.css'
 
@@ -64,7 +57,6 @@ export const CharacterSheet = ({
     inventoryError, addCatalogItem, addCustomItem, editCustomItem, adjustInventoryQuantity,
     moveInventoryItem, adjustCapacity, setCurrency, consumeInventoryItem, removeInventoryItem,
   } = useCharacterInventory(updateCharacter)
-  const [hpInput, setHpInput] = useState('')
   const [freeSelection, setFreeSelection] = useState<SheetEditorSelection | null>(editProfileOnOpen ? { kind: 'profile' } : null)
   const [leaving, setLeaving] = useState(false)
   const [restOpen, setRestOpen] = useState(false)
@@ -118,6 +110,24 @@ export const CharacterSheet = ({
     : null)
   const casting = !free && canCastSpells ? compactSpellcasting(character.classId, character.level) : undefined
   const spellSlots = character.spellSlotCapacity ?? (casting && !casting.pactSlotLevel ? casting.slots : [])
+  const {
+    hpInput,
+    setHpInput,
+    adjustHp,
+    applyCustomHp,
+    toggleDeathSave,
+    adjustFeatureUses,
+    adjustFreeResource,
+    adjustSpellSlot,
+    consumeItem,
+    setPhoto,
+  } = useCharacterSheetActions({
+    character,
+    spellSlots,
+    updateCharacter,
+    onConfigureHp: () => setFreeSelection({ kind: 'hp' }),
+    consumeInventoryItem,
+  })
   const leave = async () => {
     if (leaving) return
     setLeaving(true)
@@ -126,97 +136,10 @@ export const CharacterSheet = ({
     if (saved) onBack()
   }
 
-  const consumeItem = (id: string) => {
-    const catalogId = character.inventory.find((item) => item.id === id)?.catalogItemId
-    if (!free && !hpConfigured && (catalogId === 'potion-of-healing' || catalogId === 'potion-of-greater-healing')) {
-      setFreeSelection({ kind: 'hp' })
-      return
-    }
-    consumeInventoryItem(id)
-  }
-
-  const adjustHp = (delta: number) => {
-    if (!hpConfigured) {
-      setFreeSelection({ kind: 'hp' })
-      return
-    }
-    updateCharacter((current) => {
-      if (free) {
-        return { ...current, currentHp: Math.min(current.maxHp, Math.max(0, current.currentHp + delta)) }
-      }
-      const hpState = {
-        currentHp: current.currentHp,
-        maxHp: current.maxHp,
-        tempHp: current.tempHp,
-      }
-      const nextHp = delta < 0 ? applyDamage(hpState, -delta) : applyHealing(hpState, delta)
-      return { ...current, ...nextHp }
-    })
-  }
-
-  const applyCustomHp = (mode: 'damage' | 'heal') => {
-    const parsed = Number.parseInt(hpInput, 10)
-    if (Number.isNaN(parsed) || parsed <= 0) return
-    adjustHp(mode === 'damage' ? -parsed : parsed)
-    setHpInput('')
-  }
-
-  const toggleDeathSave = (kind: 'success' | 'failure', index: number) => {
-    updateCharacter((current) => {
-      const field = kind === 'success' ? 'deathSavesSuccesses' : 'deathSavesFailures'
-      const currentCount = current[field]
-      const nextCount = currentCount === index + 1 ? index : index + 1
-      return { ...current, [field]: Math.min(3, Math.max(0, nextCount)) }
-    })
-  }
-
-  const adjustFeatureUses = (featureId: string, delta: number) => {
-    updateCharacter((current) => ({
-      ...current,
-      features: current.features.map((feature) => {
-        if (feature.id !== featureId || feature.maxUses === null) return feature
-        const currentUses = feature.usesRemaining ?? feature.maxUses
-        const nextUses = Math.min(feature.maxUses, Math.max(0, currentUses + delta))
-        return { ...feature, usesRemaining: nextUses }
-      }),
-    }))
-  }
-
-  const adjustFreeResource = (id: string, delta: number) => updateCharacter((current) => {
-    const resources = characterResources(current).map((resource) => resource.id === id ? {
-      ...resource, current: Math.min(resource.max, Math.max(0, resource.current + delta)),
-    } : resource)
-    return current.free ? { ...current, free: { ...current.free, resources } } : { ...current, resources }
-  })
-
-  const adjustSpellSlot = (levelIndex: number, delta: number) => {
-    const maxSlots = spellSlots[levelIndex] ?? 0
-    if (maxSlots <= 0) return
-    updateCharacter((current) => {
-      const spent = current.spellSlotOverrides?.[String(levelIndex)] ?? 0
-      const nextSpent = Math.min(maxSlots, Math.max(0, spent + delta))
-      return {
-        ...current,
-        spellSlotOverrides: {
-          ...(current.spellSlotOverrides ?? {}),
-          [String(levelIndex)]: nextSpent,
-        },
-      }
-    })
-  }
-
   // An imported pack may reuse the base id, so the id alone does not mean unmodified rules.
   const usesBaseRules =
     character.campaignId === BASE_CAMPAIGN_PACK_ID &&
     (campaignRules?.pack ?? BASE_CAMPAIGN_PACK) === BASE_CAMPAIGN_PACK
-
-  const setPhoto = (dataUrl: string | null) => {
-    updateCharacter((current) => {
-      const next = { ...current, portraitDataUrl: dataUrl }
-      delete next.fullBodyImageDataUrl
-      return next
-    })
-  }
 
   const canLevelUp = !free && hpConfigured && cls && character.level < maxLevel &&
     ABILITY_IDS.every(id => isAbilityAssigned(character, id))

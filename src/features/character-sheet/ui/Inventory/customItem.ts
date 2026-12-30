@@ -8,7 +8,7 @@ import {
 } from '../../domain/character'
 import { DEFAULT_CUSTOM_ARMOR_CLASS } from '../../domain/items'
 import { EMPTY_TRAITS_DRAFT, parseTraits, traitsDraft, type TraitsDraft } from './customTraits'
-import type { RpgIconId } from './RpgIcons'
+import type { RpgIconId } from './rpgIconModel'
 
 export const CUSTOM_EQUIP_TYPE_LABELS: Record<CustomEquipType, string> = {
   weapon: 'Weapon',

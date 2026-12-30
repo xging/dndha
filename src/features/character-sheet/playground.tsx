@@ -6,7 +6,7 @@ import { createCharacterRepository } from './services/characterRepository'
 import { CampaignRulesButton } from './ui/CampaignRulesPanel/CampaignRulesButton'
 import { CharacterCreator } from './ui/CharacterCreator/CharacterCreator'
 import { CharacterList } from './ui/CharacterList/CharacterList'
-import { CharacterSheet } from './ui/CharacterSheet/CharacterSheet'
+import { CharacterSheet } from './ui/CharacterSheet'
 
 const repository = createCharacterRepository()
 

@@ -7,7 +7,7 @@ import {
   type InventoryItemRecord,
 } from '../../domain/character'
 import { InMemoryCharacterRepository } from '../../services/characterRepository'
-import { CharacterSheet } from '../CharacterSheet/CharacterSheet'
+import { CharacterSheet } from '../CharacterSheet'
 
 afterEach(cleanup)
 

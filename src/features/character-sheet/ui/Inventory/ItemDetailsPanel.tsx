@@ -6,15 +6,12 @@ import { ItemEquipmentSection } from '../Equipment/ItemEquipmentSection'
 import type { EquipmentController } from '../Equipment/useEquipment'
 import {
   CUSTOM_EQUIP_TYPE_LABELS,
-  customItemStatsDraft,
   itemStatDetails,
-  parseCustomItemStats,
   type CustomItemInput,
 } from './customItem'
-import { CustomItemStatsFields } from './CustomItemStatsFields'
+import { CustomItemEditForm } from './CustomItemEditForm'
 import { ItemVisual } from './ItemVisual'
-import { RPG_ICON_OPTIONS, RpgItemIcon, resolveItemIconId, type RpgIconId } from './RpgIcons'
-import { InventoryField } from './InventoryField'
+import { resolveItemIconId } from './rpgIconModel'
 
 export type ItemDetailsPanelProps = {
   item: InventoryItemRecord
@@ -43,40 +40,9 @@ export const ItemDetailsPanel = ({
   const isCustom = !item.catalogItemId
 
   const [editing, setEditing] = useState(false)
-  const [editName, setEditName] = useState(item.customName ?? '')
-  const [editIcon, setEditIcon] = useState<RpgIconId>(iconId)
-  const [editDesc, setEditDesc] = useState(item.description ?? '')
-  const [editQty, setEditQty] = useState(item.quantity)
-  const [editStats, setEditStats] = useState(() => customItemStatsDraft(item))
-
   const equipType = item.customEquipType ?? null
 
-  // Reload the form on every open: quantity may have changed since the panel mounted,
-  // and a cancelled edit must not come back.
-  const startEditing = () => {
-    setEditName(item.customName ?? '')
-    setEditIcon(iconId)
-    setEditDesc(item.description ?? '')
-    setEditQty(item.quantity)
-    setEditStats(customItemStatsDraft(item))
-    setEditing(true)
-  }
-
   useDialogEscape(onClose)
-
-  const handleSaveEdit = (event: React.FormEvent) => {
-    event.preventDefault()
-    const trimmed = editName.trim()
-    if (!trimmed) return
-    onEditCustomItem(item.id, {
-      name: trimmed,
-      iconId: editIcon,
-      description: editDesc.trim(),
-      quantity: Math.max(1, editQty),
-      ...parseCustomItemStats(editStats),
-    })
-    setEditing(false)
-  }
 
   return (
     <div
@@ -117,67 +83,16 @@ export const ItemDetailsPanel = ({
         </div>
 
         {editing ? (
-          <form className="inv-custom-form" onSubmit={handleSaveEdit}>
-            <InventoryField label="Name *">
-              <input
-                type="text"
-                aria-label="Edit custom item name"
-                value={editName}
-                onChange={(event) => setEditName(event.target.value)}
-                required
-              />
-            </InventoryField>
-            <div className="inv-field">
-              <span>Icon</span>
-              <div className="inv-icon-picker">
-                {RPG_ICON_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-label={option.label}
-                    className={`inv-icon-option${editIcon === option.id ? ' is-selected' : ''}`}
-                    onClick={() => setEditIcon(option.id)}
-                  >
-                    <RpgItemIcon iconId={option.id} />
-                  </button>
-                ))}
-              </div>
-            </div>
-            <InventoryField label="Quantity">
-              <input
-                type="number"
-                min={1}
-                aria-label="Edit custom item quantity"
-                value={editQty}
-                onChange={(event) => {
-                  const val = Number.parseInt(event.target.value, 10)
-                  setEditQty(Number.isNaN(val) ? 1 : Math.max(1, val))
-                }}
-              />
-            </InventoryField>
-            <CustomItemStatsFields
-              labelPrefix="Edit custom item"
-              reference={equipment.reference}
-              value={editStats}
-              onChange={setEditStats}
-            />
-            <InventoryField label="Description">
-              <textarea
-                rows={3}
-                aria-label="Edit custom item description"
-                value={editDesc}
-                onChange={(event) => setEditDesc(event.target.value)}
-              />
-            </InventoryField>
-            <div className="inv-details-actions">
-              <button type="submit" className="sheet-btn">
-                Save Changes
-              </button>
-              <button type="button" className="sheet-chip-btn" onClick={() => setEditing(false)}>
-                Cancel
-              </button>
-            </div>
-          </form>
+          <CustomItemEditForm
+            item={item}
+            iconId={iconId}
+            reference={equipment.reference}
+            onSave={(updates) => {
+              onEditCustomItem(item.id, updates)
+              setEditing(false)
+            }}
+            onCancel={() => setEditing(false)}
+          />
         ) : (
           <>
             <p className="inv-details-desc">
@@ -255,7 +170,7 @@ export const ItemDetailsPanel = ({
                 <button
                   type="button"
                   className="sheet-chip-btn"
-                  onClick={startEditing}
+                  onClick={() => setEditing(true)}
                 >
                   Edit
                 </button>

@@ -7,7 +7,7 @@ import { IndexedDbCharacterRepository, InMemoryCharacterRepository } from '../..
 import { listLibrary, saveToLibrary } from '../../services/elementLibrary'
 import { CharacterCreator } from '../CharacterCreator/CharacterCreator'
 import { CharacterSheet } from './CharacterSheet'
-import { GameCatalog } from './GameCatalog'
+import { GameCatalog } from './catalog/GameCatalog'
 import type { GameRulesPreset } from '../../domain/gameContent'
 
 afterEach(() => {
