@@ -10,6 +10,6 @@ export const SKILLS: readonly SkillDefinition[] = compactSkills.map((skill) => (
   ability: compactAbility(skill.ability),
 }))
 
-export function getSkill(id: string): SkillDefinition | undefined {
+export const getSkill = (id: string): SkillDefinition | undefined => {
   return SKILLS.find((skill) => skill.id === id)
 }

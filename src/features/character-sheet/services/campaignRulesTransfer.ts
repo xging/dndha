@@ -5,7 +5,7 @@ import {
   type CampaignRulesPack,
 } from '../domain/campaignRules'
 
-export function downloadTextFile(filename: string, text: string): void {
+export const downloadTextFile = (filename: string, text: string): void => {
   if (typeof document === 'undefined') return
   const blob = new Blob([text], { type: 'application/json;charset=utf-8' })
   const objectUrl =
@@ -21,10 +21,10 @@ export function downloadTextFile(filename: string, text: string): void {
   if (objectUrl) URL.revokeObjectURL(objectUrl)
 }
 
-export function downloadCampaignPack(pack: CampaignRulesPack): void {
+export const downloadCampaignPack = (pack: CampaignRulesPack): void => {
   downloadTextFile(campaignPackFileName(pack), serializeCampaignPack(pack))
 }
 
-export function downloadCampaignTemplate(): void {
+export const downloadCampaignTemplate = (): void => {
   downloadTextFile(campaignPackFileName(TEMPLATE_CAMPAIGN_PACK), serializeCampaignPack(TEMPLATE_CAMPAIGN_PACK))
 }

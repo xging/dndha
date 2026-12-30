@@ -16,10 +16,10 @@ export type EquipmentReference = {
   species: readonly NamedOption[]
 }
 
-export function buildEquipmentContext(
+export const buildEquipmentContext = (
   record: CharacterRecord,
   reference: EquipmentReference,
-): EquipmentRuleContext {
+): EquipmentRuleContext => {
   const cls = reference.classes.find((entry) => entry.id === record.classId)
   const names = new Map([...reference.classes, ...reference.species].map(({ id, name }) => [id, name]))
   const nameOf = (id: string) => names.get(id) ?? id
@@ -48,10 +48,10 @@ export function buildEquipmentContext(
 }
 
 /** Reports what the rules say. It never decides whether an item may be equipped. */
-export function evaluateEquipment(
+export const evaluateEquipment = (
   context: EquipmentRuleContext,
   rules: ResolvedEquipmentRules,
-): RuleViolation[] {
+): RuleViolation[] => {
   const violations: RuleViolation[] = []
   for (const entry of context.entries) {
     for (const checkId of rules.enabledChecks) {
@@ -76,11 +76,11 @@ export function evaluateEquipment(
  * Warnings a change would introduce. Mutual problems (two suits of armor) are reported
  * once, from the side of the item being changed.
  */
-export function introducedViolations(
+export const introducedViolations = (
   before: readonly RuleViolation[],
   after: readonly RuleViolation[],
   changedItemId: string,
-): RuleViolation[] {
+): RuleViolation[] => {
   const known = new Set(before.map((violation) => violation.key))
   const fresh = after.filter((violation) => !known.has(violation.key))
   const own = new Set(

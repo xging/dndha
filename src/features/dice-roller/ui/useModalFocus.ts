@@ -12,17 +12,16 @@ type ModalFocusOptions<
   onClose: () => void
 }
 
-export function useModalFocus<
+export const useModalFocus = <
   TContainer extends HTMLElement,
   TInitialFocus extends HTMLElement,
-  TFallback extends HTMLElement,
->({
+  TFallback extends HTMLElement,>({
   isOpen,
   containerRef,
   initialFocusRef,
   fallbackFocusRef,
   onClose,
-}: ModalFocusOptions<TContainer, TInitialFocus, TFallback>) {
+}: ModalFocusOptions<TContainer, TInitialFocus, TFallback>) => {
   useEffect(() => {
     if (!isOpen) return
     const container = containerRef.current

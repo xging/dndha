@@ -33,6 +33,25 @@ export const createPhysicsHarness = async ({ options = {}, meshFile = 'default/d
 
 	// Count native objects: Ammo never frees them on its own.
 	const memory = { alive: 0, bodies: [] }
+	const instrument = async (loading) => {
+		const Ammo = await loading
+		Object.keys(Ammo).filter((name) => /^bt[A-Z]/.test(name)).forEach((name) => {
+			Ammo[name] = new Proxy(Ammo[name], {
+				construct(target, args) {
+					const instance = new target(...args)
+					memory.alive++
+					if (name === 'btRigidBody') memory.bodies.push(instance)
+					return instance
+				},
+			})
+		})
+		const destroy = Ammo.destroy
+		Ammo.destroy = (instance) => {
+			destroy(instance)
+			memory.alive--
+		}
+		return Ammo
+	}
 	vi.doMock('../src/ammo/ammo.wasm.es.js', async (importOriginal) => {
 		const { default: AmmoJS } = await importOriginal()
 		return {
@@ -40,25 +59,6 @@ export const createPhysicsHarness = async ({ options = {}, meshFile = 'default/d
 			default: function (ammoOptions) {
 				return instrument(new AmmoJS(ammoOptions))
 			},
-		}
-		async function instrument(loading) {
-			const Ammo = await loading
-			Object.keys(Ammo).filter((name) => /^bt[A-Z]/.test(name)).forEach((name) => {
-				Ammo[name] = new Proxy(Ammo[name], {
-					construct(target, args) {
-						const instance = new target(...args)
-						memory.alive++
-						if (name === 'btRigidBody') memory.bodies.push(instance)
-						return instance
-					},
-				})
-			})
-			const destroy = Ammo.destroy
-			Ammo.destroy = (instance) => {
-				destroy(instance)
-				memory.alive--
-			}
-			return Ammo
 		}
 	})
 

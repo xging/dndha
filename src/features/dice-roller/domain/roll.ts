@@ -19,7 +19,7 @@ export type EngineRollGroup = {
   rolls: EngineDieResult[]
 }
 
-export function selectionToEngineRollObjects(selection: DiceSelection): DiceEngineRollObject[] {
+export const selectionToEngineRollObjects = (selection: DiceSelection): DiceEngineRollObject[] => {
   return SUPPORTED_DICE.flatMap((type) => {
     const qty = selection[type]
     if (qty === 0) return []
@@ -27,7 +27,7 @@ export function selectionToEngineRollObjects(selection: DiceSelection): DiceEngi
   })
 }
 
-export function normalizeEngineResults(groups: EngineRollGroup[]): DiceRollResult[] {
+export const normalizeEngineResults = (groups: EngineRollGroup[]): DiceRollResult[] => {
   return groups.flatMap((group) =>
     group.rolls.map((die) => ({
       type: `d${die.sides}` as DiceType,
@@ -36,6 +36,6 @@ export function normalizeEngineResults(groups: EngineRollGroup[]): DiceRollResul
   )
 }
 
-export function calculateTotal(results: DiceRollResult[]): number {
+export const calculateTotal = (results: DiceRollResult[]): number => {
   return results.reduce((total, result) => total + result.value, 0)
 }

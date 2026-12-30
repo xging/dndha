@@ -3,7 +3,7 @@ export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 export const CHARACTER_PHOTO_MAX_SIDE = 1600
 const WEBP_QUALITY = 0.85
 
-function readAsDataUrl(blob: Blob): Promise<string> {
+const readAsDataUrl = (blob: Blob): Promise<string> => {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => {
@@ -16,7 +16,7 @@ function readAsDataUrl(blob: Blob): Promise<string> {
 }
 
 /** Validates an uploaded picture, scales it down and returns it as a WebP data URL. */
-export async function readImageAsWebp(file: File, maxSide: number): Promise<string> {
+export const readImageAsWebp = async (file: File, maxSide: number): Promise<string> => {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
     throw new Error('Please choose a JPEG, PNG, or WebP image.')
   }

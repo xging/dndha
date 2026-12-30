@@ -18,7 +18,7 @@ type Props = {
 }
 
 /** The character's own items of the given categories, with usage tracking. */
-export function ElementList({ character, categories, recoveryEvents, updateCharacter, onEditSpell, onCastSpell, hasSpellSlots }: Props) {
+export const ElementList = ({ character, categories, recoveryEvents, updateCharacter, onEditSpell, onCastSpell, hasSpellSlots }: Props) => {
   const elements = character.elements?.filter(({ definition }) => categories.includes(definition.category)) ?? []
   if (!elements.length) return null
   return (
@@ -32,9 +32,9 @@ export function ElementList({ character, categories, recoveryEvents, updateChara
   )
 }
 
-function ElementRow({ character, element, recoveryEvents, updateCharacter, onEditSpell, onCastSpell, hasSpellSlots }: Omit<Props, 'categories'> & {
+const ElementRow = ({ character, element, recoveryEvents, updateCharacter, onEditSpell, onCastSpell, hasSpellSlots }: Omit<Props, 'categories'> & {
   element: CharacterElement
-}) {
+}) => {
   const { m } = useI18n()
   const t = m.catalog
   const { definition, used, coolingDown, prepared } = element

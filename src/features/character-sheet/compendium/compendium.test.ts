@@ -8,7 +8,7 @@ import { SPELLS } from './spells'
 import { SPECIES } from './species'
 import { SUBCLASSES } from './subclasses'
 
-function expectUniqueIds(items: readonly { id: string }[], label: string) {
+const expectUniqueIds = (items: readonly { id: string }[], label: string) => {
   const ids = items.map((item) => item.id)
   expect(new Set(ids).size, label).toBe(ids.length)
 }

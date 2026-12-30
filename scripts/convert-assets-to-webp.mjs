@@ -19,7 +19,7 @@ const assetsRoot = path.join(projectRoot, 'public', 'assets')
 const originalsRoot = path.join(projectRoot, 'assets-originals')
 const rasterPattern = /\.(png|jpe?g)$/i
 
-async function walk(dir) {
+const walk = async (dir) => {
   const entries = await readdir(dir, { withFileTypes: true })
   const files = []
   for (const entry of entries) {
@@ -30,7 +30,7 @@ async function walk(dir) {
   return files
 }
 
-async function exists(filePath) {
+const exists = async (filePath) => {
   try {
     await access(filePath)
     return true
@@ -39,17 +39,17 @@ async function exists(filePath) {
   }
 }
 
-function webpOptions(filePath) {
+const webpOptions = (filePath) => {
   const base = path.basename(filePath).toLowerCase()
   if (base.includes('normal')) return { lossless: true }
   return { quality: 85, alphaQuality: 90, effort: 6 }
 }
 
-function toWebpName(value) {
+const toWebpName = (value) => {
   return value.replace(rasterPattern, '.webp')
 }
 
-async function moveToOriginals(file) {
+const moveToOriginals = async (file) => {
   const relative = path.relative(assetsRoot, file)
   let target = path.join(originalsRoot, relative)
   if (await exists(target)) {
@@ -66,7 +66,7 @@ async function moveToOriginals(file) {
   return target
 }
 
-async function updateThemeConfig(configPath, converted) {
+const updateThemeConfig = async (configPath, converted) => {
   const config = JSON.parse(await readFile(configPath, 'utf8'))
 
   const visit = (node) => {

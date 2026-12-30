@@ -6,7 +6,6 @@ import {
   getSpell,
   type ClassDefinition,
   type SpeciesDefinition,
-  SKILLS,
 } from '../../compendium'
 import {
   ABILITY_IDS,
@@ -17,27 +16,22 @@ import {
   type ItemBonuses,
 } from '../../domain/character'
 import { equipmentBonusSources, freeStatBreakdown } from '../../domain/equipmentStats'
-import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned, profileLabel } from '../../domain/characterProfile'
+import { hasConfiguredHp, isAbilityAssigned, profileLabel } from '../../domain/characterProfile'
 import {
   abilityModifier,
-  skillBonus,
-  proficiencyBonus,
-  savingThrowBonus,
 } from '../../rules/engine'
 import { CHARACTER_PHOTO_MAX_SIDE, readImageAsWebp } from '../../services/imageUpload'
-import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
+import { formatSigned } from '../CharacterCreator/creatorModel'
 import { EquipmentBar, EquipmentDoll } from '../Equipment/EquipmentDoll'
 import type { EquipmentController } from '../Equipment/useEquipment'
 import type { CustomItemInput } from '../Inventory/customItem'
 import { InventoryGrid } from '../Inventory/InventoryGrid'
 import { ShortTabIcon } from '../Inventory/RpgIcons'
-import type { FreeSheetSelection } from './FreeSheetPanel'
+import type { SheetEditorSelection } from './SheetEditorSelection'
 import { useI18n } from '../../i18n/useI18n'
-import { DND_2024_PRESET, dnd2024CharacterItems } from '../../compendium/dnd2024Preset'
-import { itemSpellLevel, type GameItemCategory, type GameItemDefinition } from '../../domain/gameContent'
 import { SettingsButton } from '../Settings/SettingsButton'
-import { buildCatalog } from '../../domain/characterElements'
-import { ContentRow } from './ContentRow'
+import { SpellTab } from './SpellTab'
+import { SkillsTab } from './SkillsTab'
 import './SheetLayout.css'
 
 type EffectTone = 'harm' | 'boon' | 'warn' | 'focus' | 'neutral'
@@ -48,7 +42,7 @@ const EFFECT_TONES: [RegExp, EffectTone][] = [
   [/stun|paralyz|prone|restrain|blind|deaf|charm|grapple|incapacit|unconscious|slow/i, 'warn'],
 ]
 
-function effectTone(effect: string): EffectTone {
+const effectTone = (effect: string): EffectTone => {
   return EFFECT_TONES.find(([pattern]) => pattern.test(effect))?.[1] ?? 'neutral'
 }
 
@@ -60,15 +54,13 @@ const EFFECT_PATHS: Record<EffectTone, string> = {
   neutral: 'M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
 }
 
-function EffectGlyph({ tone }: { tone: EffectTone }) {
+const EffectGlyph = ({ tone }: { tone: EffectTone }) => {
   return <svg className="short-chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={EFFECT_PATHS[tone]} /></svg>
 }
 
 export const DEFAULT_FULL_BODY_IMAGE = '/assets/character-sheet/default-silhouette.webp'
 
 type SheetTab = 'character' | 'spells' | 'skills' | 'inventory'
-
-const OTHER_CATEGORIES: readonly GameItemCategory[] = ['ability', 'feature', 'trait', 'custom']
 
 export type SheetLayoutProps = {
   character: CharacterRecord
@@ -87,7 +79,7 @@ export type SheetLayoutProps = {
   showCampaign: boolean
   onRetrySave: () => void
   onAdjustHp: (delta: number) => void
-  onOpenEditor: (selection: FreeSheetSelection) => void
+  onOpenEditor: (selection: SheetEditorSelection) => void
   savingThrowItemBonus?: number
   onAdjustFreeResource?: (resourceId: string, delta: number) => void
   onSetPhoto: (dataUrl: string | null) => void
@@ -102,7 +94,7 @@ export type SheetLayoutProps = {
   onRemoveItem: (itemId: string) => void
 }
 
-export function SheetLayout({
+export const SheetLayout = ({
   character,
   abilities = character.abilities,
   computedAc,
@@ -128,7 +120,7 @@ export function SheetLayout({
   onSetCurrency,
   onConsumeItem,
   onRemoveItem,
-}: SheetLayoutProps) {
+}: SheetLayoutProps) => {
   const { m } = useI18n()
   const [activeTab, setActiveTab] = useState<SheetTab>('character')
   const [photoBusy, setPhotoBusy] = useState(false)
@@ -136,7 +128,6 @@ export function SheetLayout({
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const subclass = profileLabel(character, 'subclassId')
-  const resources = characterResources(character)
   const hpConfigured = hasConfiguredHp(character)
   const photo = characterPhoto(character)
   const photoLabel = photo ? m.portrait(character.name) : m.silhouette
@@ -149,17 +140,10 @@ export function SheetLayout({
       display: !assigned ? '—' : signed ? formatSigned(total) : String(total),
     }
   }
-  const metricButton = (label: string, value: string | number, selection: FreeSheetSelection) => (
+  const metricButton = (label: string, value: string | number, selection: SheetEditorSelection) => (
     <button type="button" className="short-stat-button" aria-label={label + ": " + value}
       onClick={() => onOpenEditor(selection)}>{value}</button>
   )
-  const bonusForSkill = (skill: (typeof SKILLS)[number]) => {
-    if (free) return free.skillBonuses[skill.id] ?? null
-    if (!isAbilityAssigned(character, skill.ability)) return null
-    const record = character.skills.find(entry => entry.skillId === skill.id)
-    return skillBonus({ score: abilities[skill.ability], level: character.level,
-      proficiency: record?.proficiency ?? 'none', customBonus: record?.customBonus ?? 0 })
-  }
   const elementSpells = (character.elements ?? [])
     .filter(({ definition }) => definition.category === 'spell').map(({ definition }) => definition)
   const concentrationSpells = [
@@ -169,19 +153,6 @@ export function SheetLayout({
     ...elementSpells,
   ]
   const concentrating = concentrationSpells.find(spell => spell.id === character.concentrationSpellId)
-  const selectedContent = buildCatalog(character, DND_2024_PRESET, dnd2024CharacterItems(character, cls, species), [])
-    .filter(({ onCharacter }) => onCharacter)
-  const spellDefinitions = selectedContent
-    .filter(({ definition }) => definition.category === 'spell')
-    .map(({ definition }) => definition)
-  const spellGroups = new Map<number | null, GameItemDefinition[]>()
-  for (const item of spellDefinitions) {
-    const level = itemSpellLevel(item)
-    spellGroups.set(level, [...(spellGroups.get(level) ?? []), item])
-  }
-  const sortedSpellGroups = [...spellGroups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
-  const selectedSkills = selectedContent.filter(({ definition }) => definition.category === 'skill')
-  const selectedAbilities = selectedContent.filter(({ definition }) => OTHER_CATEGORIES.includes(definition.category))
   const hpShare = character.maxHp > 0 ? Math.min(1, character.currentHp / character.maxHp) : 0
 
   const hpTone = !hpConfigured || hpShare > 0.5 ? '' : hpShare > 0.25 ? ' is-hurt' : ' is-critical'
@@ -388,143 +359,20 @@ export function SheetLayout({
         </section>
       )}
 
-      {activeTab === 'spells' && (
-        <section className="short-panel" aria-label={m.spells}>
-          <div className="content-heading">
-            <h2>{m.spells} <span className="content-count">{spellDefinitions.length}</span></h2>
-            <button type="button" className="short-icon-btn" aria-label={m.catalog.spellSettings}
-              onClick={() => onOpenEditor({ kind: 'spellMechanics' })}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 12l2-1-2-4-2 1-2-1V5H9v2L7 8 5 7l-2 4 2 1v2l-2 1 2 4 2-1 2 1v2h6v-2l2-1 2 1 2-4-2-1z" /></svg>
-            </button>
-          </div>
-          <button type="button" className="sheet-btn content-add" onClick={() => onOpenEditor({ kind: 'spells' })}>
-            + {m.catalog.addSpell}
-          </button>
-          {sortedSpellGroups.length === 0 ? <div className="short-empty-state"><p>{m.noSpells}</p></div>
-            : sortedSpellGroups.map(([level, spells]) => <div className="content-group" key={level ?? 'unleveled'}>
-              <h3>{level === null ? m.unleveled : level === 0 ? m.cantrips : m.spellLevel(level)}</h3>
-              <ul className="content-list">
-                {spells.map((item) => {
-                  const known = character.spells.find((entry) => entry.spellId === item.id)
-                  const prepared = known ? known.alwaysPrepared || known.prepared :
-                    character.elements?.find(({ definition }) => definition.id === item.id)?.prepared
-                  const range = item.properties?.find(({ name }) => name === 'Range')?.value
-                  return <ContentRow key={item.id} item={item} metadata={[item.type, range].filter(Boolean).join(' · ')}
-                    active={prepared || character.concentrationSpellId === item.id} updateCharacter={updateCharacter}
-                    onOpen={() => onOpenEditor({ kind: 'spellDetails', id: item.id })} />
-                })}
-              </ul>
-            </div>)}
-        </section>
-      )}
+      {activeTab === 'spells' && <SpellTab character={character} characterClass={cls} species={species}
+        updateCharacter={updateCharacter} onOpenEditor={onOpenEditor} />}
 
-      {activeTab === 'skills' && (
-        <section className="short-panel" aria-label={`${m.skills}, ${m.featuresTitle}`}>
-          <div className="short-section-block">
-            <div className="content-heading"><h2>{m.skills} <span className="content-count">{selectedSkills.length}</span></h2></div>
-            <button type="button" className="sheet-btn content-add"
-              onClick={() => onOpenEditor({ kind: 'skills' })}>+ {m.catalog.addSkill}</button>
-            {selectedSkills.length === 0 ? <p className="sheet-empty">{m.skillsEmpty}</p> : <ul className="content-list">
-              {selectedSkills.map(({ definition: item, removable }) => {
-                const skill = item.source.kind === 'preset' ? SKILLS.find((entry) => entry.id === item.id) : undefined
-                const bonus = skill ? bonusForSkill(skill) : null
-                const proficiency = character.skills.find((entry) => entry.skillId === item.id)?.proficiency
-                return <ContentRow key={item.id} item={item} removable={removable}
-                  metadata={skill ? [skill.ability.toUpperCase(), bonus === null ? '—' : formatSigned(bonus)].join(' · ') : item.type}
-                  active={proficiency === 'expertise' || proficiency === 'proficient'} updateCharacter={updateCharacter}
-                  onOpen={() => onOpenEditor(skill ? { kind: 'skill', id: item.id } : { kind: 'contentDetails', id: item.id })} />
-              })}
-            </ul>}
-          </div>
+      {activeTab === 'skills' && <SkillsTab character={character} abilities={abilities} characterClass={cls} species={species}
+        savingThrowItemBonus={savingThrowItemBonus} updateCharacter={updateCharacter} onOpenEditor={onOpenEditor}
+        onAdjustFreeResource={onAdjustFreeResource} />}
 
-          <div className="short-section-block">
-            <div className="content-heading"><h2>{m.featuresTitle} <span className="content-count">{selectedAbilities.length}</span></h2></div>
-            <button type="button" className="sheet-btn content-add"
-              onClick={() => onOpenEditor({ kind: 'abilities' })}>+ {m.catalog.addAbility}</button>
-            {selectedAbilities.length === 0 ? <p className="sheet-empty">{m.featuresEmpty}</p> : <ul className="content-list">
-              {selectedAbilities.map(({ definition: item, removable }) =>
-                <ContentRow key={`${item.category}:${item.id}`} item={item} removable={removable}
-                  metadata={item.type ?? m.catalog.categories[item.category]} updateCharacter={updateCharacter}
-                  onOpen={() => onOpenEditor({ kind: 'contentDetails', id: item.id })} />)}
-            </ul>}
-          </div>
-
-          <div className="short-section-block">
-            <h2 className="sheet-section-title">{m.savingThrows}</h2>
-            <ul className="sheet-list sheet-saving-list">
-              {ABILITY_IDS.map((ability) => {
-                const bonus = free ? freeMetric(free.savingThrows[ability] ?? null, 'savingThrows', true).display :
-                  !isAbilityAssigned(character, ability) ? '—' : formatSigned(savingThrowBonus({
-                    score: abilities[ability], proficient: hasSavingThrowProficiency(character, ability, cls?.savingThrows),
-                    level: character.level, miscBonus: savingThrowItemBonus,
-                  }))
-                return (
-                  <li key={ability}>
-                    <button type="button" className="sheet-list-row"
-                      onClick={() => onOpenEditor({ kind: 'savingThrow', ability })}>
-                      <span className="sheet-list-label">{ABILITY_LABELS[ability]}</span>
-                      <strong className="sheet-list-bonus">{bonus}</strong>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-          <section className="short-section-block">
-            <h2 className="sheet-section-title">{m.passiveScores}</h2>
-            <dl className="sheet-list sheet-passive-list">{SKILLS.filter(skill => ['perception', 'insight', 'investigation'].includes(skill.id)).map(skill => {
-              const bonus = bonusForSkill(skill)
-              return <div key={skill.id} className="sheet-list-row"><dt>{skill.name}</dt><dd>{bonus === null ? '—' : 10 + bonus}</dd></div>
-            })}</dl>
-            <h2 className="sheet-section-title">{m.proficiencies}</h2>
-            {!free && <p>Proficiency Bonus {formatSigned(proficiencyBonus(character.level))}</p>}
-            <p>{cls && [...cls.armorProficiencies, ...cls.weaponProficiencies, ...(cls.toolProficiencies ?? [])].join(', ')}</p>
-            <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'profile' })}>
-              Languages · {character.profile?.languages.join(', ') || 'Edit'}
-            </button>
-          </section>
-
-          {(
-            <div className="short-section-block">
-              <h2 className="sheet-section-title">{m.resources}</h2>
-              <button type="button" className="sheet-btn" onClick={() => onOpenEditor({ kind: 'resources' })}>{m.manageResources}</button>
-              <ul className="sheet-feature-list">
-                {resources.map((resource) => (
-                  <li key={resource.id} className="sheet-feature-item has-uses">
-                    <span className="sheet-feature-name">{resource.name}</span>
-                    <div className="sheet-feature-uses">
-                      <button type="button" className="sheet-chip-btn" disabled={resource.current === 0}
-                        aria-label={m.decreaseResource(resource.name)} onClick={() => onAdjustFreeResource?.(resource.id, -1)}>−</button>
-                      <span>{resource.current}/{resource.max}</span>
-                      <button type="button" className="sheet-chip-btn" disabled={resource.current === resource.max}
-                        aria-label={m.increaseResource(resource.name)} onClick={() => onAdjustFreeResource?.(resource.id, 1)}>+</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      )}
-
-      {activeTab === 'inventory' && (
-        <section className="short-panel" aria-label={m.inventory}>
-          <InventoryGrid
-            character={character}
-            inventoryError={inventoryError}
-            equipment={equipment}
-            onAddCatalogItem={onAddCatalogItem}
-            onAddCustomItem={onAddCustomItem}
-            onEditCustomItem={onEditCustomItem}
-            onAdjustQuantity={onAdjustQuantity}
-            onMoveOrStackItem={onMoveOrStackItem}
-            onAdjustCapacity={onAdjustCapacity}
-            onSetCurrency={onSetCurrency}
-            onConsumeItem={onConsumeItem}
-            onRemoveItem={onRemoveItem}
-          />
-        </section>
-      )}
+      {activeTab === 'inventory' && <section className="short-panel" aria-label={m.inventory}>
+        <InventoryGrid character={character} inventoryError={inventoryError} equipment={equipment}
+          onAddCatalogItem={onAddCatalogItem} onAddCustomItem={onAddCustomItem}
+          onEditCustomItem={onEditCustomItem} onAdjustQuantity={onAdjustQuantity}
+          onMoveOrStackItem={onMoveOrStackItem} onAdjustCapacity={onAdjustCapacity}
+          onSetCurrency={onSetCurrency} onConsumeItem={onConsumeItem} onRemoveItem={onRemoveItem} />
+      </section>}
       </div>
 
       <div className="short-tabs" role="tablist" aria-label={m.sections}>

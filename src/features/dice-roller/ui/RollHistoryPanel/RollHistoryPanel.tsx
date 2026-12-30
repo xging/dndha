@@ -13,7 +13,7 @@ export type RollHistoryPanelProps = {
   onClear: () => void
 }
 
-function formatTime(timestamp: number): string {
+const formatTime = (timestamp: number): string => {
   try {
     return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   } catch {
@@ -21,13 +21,13 @@ function formatTime(timestamp: number): string {
   }
 }
 
-export function RollHistoryPanel({
+export const RollHistoryPanel = ({
   entries,
   labels,
   isOpen,
   onToggle,
   onClear,
-}: RollHistoryPanelProps) {
+}: RollHistoryPanelProps) => {
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false)
   const [dialogTarget, setDialogTarget] = useState<Element | null>(null)
   const historyToggleRef = useRef<HTMLButtonElement>(null)

@@ -70,7 +70,7 @@ export const EMPTY_CUSTOM_ITEM_STATS: CustomItemStatsDraft = {
   traits: EMPTY_TRAITS_DRAFT,
 }
 
-export function customItemStatsDraft(item: InventoryItemRecord): CustomItemStatsDraft {
+export const customItemStatsDraft = (item: InventoryItemRecord): CustomItemStatsDraft => {
   return {
     damage: item.customDamage ?? '',
     cost: item.customCost ?? '',
@@ -82,15 +82,15 @@ export function customItemStatsDraft(item: InventoryItemRecord): CustomItemStats
   }
 }
 
-function parseNonNegative(raw: string): number | null {
+const parseNonNegative = (raw: string): number | null => {
   if (raw.trim() === '') return null
   const value = Number(raw)
   return Number.isFinite(value) && value >= 0 ? value : null
 }
 
-export function parseCustomItemStats(
+export const parseCustomItemStats = (
   draft: CustomItemStatsDraft,
-): Pick<CustomItemInput, 'damage' | 'cost' | 'weight' | 'equipType' | 'armorClass' | 'imageDataUrl' | 'traits'> {
+): Pick<CustomItemInput, 'damage' | 'cost' | 'weight' | 'equipType' | 'armorClass' | 'imageDataUrl' | 'traits'> => {
   const equipType = draft.equipType || null
   const defaultArmorClass = equipType ? DEFAULT_CUSTOM_ARMOR_CLASS[equipType] : undefined
   return {
@@ -109,7 +109,7 @@ export function parseCustomItemStats(
 }
 
 /** Record fields shared by creating and editing a custom item. */
-export function customItemRecordFields(input: CustomItemInput) {
+export const customItemRecordFields = (input: CustomItemInput) => {
   return {
     customName: input.name.trim(),
     customIconId: input.iconId,
@@ -136,7 +136,7 @@ const STACK_KEYS = [
   'customImageDataUrl',
 ] as const
 
-export function canStackItems(a: InventoryItemRecord, b: InventoryItemRecord): boolean {
+export const canStackItems = (a: InventoryItemRecord, b: InventoryItemRecord): boolean => {
   if (a.catalogItemId !== null || b.catalogItemId !== null) {
     return a.catalogItemId === b.catalogItemId
   }
@@ -148,10 +148,10 @@ export function canStackItems(a: InventoryItemRecord, b: InventoryItemRecord): b
 }
 
 /** Stats worth showing for an item, whether it comes from the catalog or is custom. */
-export function itemStatDetails(
+export const itemStatDetails = (
   item: InventoryItemRecord,
   catalogItem: ItemDefinition | null,
-): { label: string; value: string }[] {
+): { label: string; value: string }[] => {
   const damage = item.customDamage ?? catalogItem?.damage
   const armorClass = item.customArmorClass ?? (catalogItem?.armorBase || undefined)
   const weight = item.customWeight ?? catalogItem?.weight

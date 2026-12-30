@@ -21,7 +21,7 @@ const item = (id: string, extra: Partial<InventoryItemRecord> = {}): InventoryIt
   ...extra,
 })
 
-async function renderWizard(inventory: InventoryItemRecord[], extra: Partial<CharacterRecord> = {}) {
+const renderWizard = async (inventory: InventoryItemRecord[], extra: Partial<CharacterRecord> = {}) => {
   const repo = new InMemoryCharacterRepository()
   const hero = await repo.save({
     ...createCharacterRecord({
@@ -39,7 +39,8 @@ async function renderWizard(inventory: InventoryItemRecord[], extra: Partial<Cha
     <CharacterSheet
       character={hero}
       repository={repo}
-      onBack={vi.fn()}    />,
+      onBack={vi.fn()}
+    />,
   )
   const stored = async () => {
     const record = await repo.get(hero.id)

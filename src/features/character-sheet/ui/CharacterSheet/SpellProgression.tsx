@@ -1,13 +1,14 @@
 import type { CharacterRecord } from '../../domain/character'
 import type { GameItemDefinition, GameItemProgression } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
+import { FreeField } from './FreeField'
 
-export function SpellProgression({ character, item, upgradeLevel, updateCharacter }: {
+export const SpellProgression = ({ character, item, upgradeLevel, updateCharacter }: {
   character: CharacterRecord
   item: GameItemDefinition
   upgradeLevel?: number
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
-}) {
+}) => {
   const { m } = useI18n()
   const t = m.catalog
   const upgrade = item.upgrades?.find((entry) => entry.level === upgradeLevel)
@@ -25,8 +26,7 @@ export function SpellProgression({ character, item, upgradeLevel, updateCharacte
   )
   return <div className="short-spell-progression">
     {item.upgrades?.length ? <>
-      <label className="free-field">
-        <span>{t.chooseUpgrade(item.name)}</span>
+      <FreeField label={t.chooseUpgrade(item.name)}>
         <select value={upgrade ? String(upgrade.level) : ''} onChange={(event) => {
           const level = event.target.value ? Number(event.target.value) : undefined
           updateCharacter((current) => ({
@@ -40,7 +40,7 @@ export function SpellProgression({ character, item, upgradeLevel, updateCharacte
           {[...item.upgrades].sort((a, b) => a.level - b.level).map((entry) =>
             <option key={entry.level} value={entry.level}>{m.lvl(entry.level)}</option>)}
         </select>
-      </label>
+      </FreeField>
       {upgrade && effects(upgrade)}
     </> : null}
     {scaling && <div><strong>{t.activeScaling(scaling.level)}</strong>{effects(scaling)}</div>}

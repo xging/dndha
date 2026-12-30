@@ -6,7 +6,7 @@ export type DiceSelection = Record<DiceType, number>
 
 export const MAX_DICE_COUNT = 20
 
-export function createEmptySelection(): DiceSelection {
+export const createEmptySelection = (): DiceSelection => {
   return {
     d4: 0,
     d6: 0,
@@ -18,20 +18,20 @@ export function createEmptySelection(): DiceSelection {
   }
 }
 
-export function getSelectedDiceCount(selection: DiceSelection): number {
+export const getSelectedDiceCount = (selection: DiceSelection): number => {
   return SUPPORTED_DICE.reduce((total, type) => total + selection[type], 0)
 }
 
-export function addDie(selection: DiceSelection, type: DiceType): DiceSelection {
+export const addDie = (selection: DiceSelection, type: DiceType): DiceSelection => {
   if (getSelectedDiceCount(selection) >= MAX_DICE_COUNT) return selection
   return { ...selection, [type]: selection[type] + 1 }
 }
 
-export function removeDie(selection: DiceSelection, type: DiceType): DiceSelection {
+export const removeDie = (selection: DiceSelection, type: DiceType): DiceSelection => {
   if (selection[type] === 0) return selection
   return { ...selection, [type]: selection[type] - 1 }
 }
 
-export function clearSelection(): DiceSelection {
+export const clearSelection = (): DiceSelection => {
   return createEmptySelection()
 }

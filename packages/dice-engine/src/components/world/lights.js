@@ -9,7 +9,7 @@ const defaultOptions = {
   enableShadows: true
 }
 
-function createLights(options = defaultOptions) {
+const createLights = (options = defaultOptions) => {
   const { enableShadows, shadowTransparency, intensity, scene } = options
 
   // Warm key light casting soft shadows onto the table

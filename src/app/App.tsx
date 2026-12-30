@@ -5,7 +5,7 @@ import {
 } from '../features/companions'
 import { DiceRoller } from '../features/dice-roller/ui/DiceRoller'
 
-export function App() {
+export const App = () => {
   const { settings, activeMessage, phase, emit, setFrequency } = useCompanions()
 
   return (
@@ -22,4 +22,4 @@ export function App() {
       <CompanionSnackbar message={activeMessage} phase={phase} />
     </>
   )
-}
+};

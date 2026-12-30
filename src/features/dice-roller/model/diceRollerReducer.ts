@@ -21,7 +21,7 @@ export type DiceRollerAction =
   | { type: 'resetResults' }
   | { type: 'error'; message: string }
 
-export function createInitialDiceRollerState(): DiceRollerState {
+export const createInitialDiceRollerState = (): DiceRollerState => {
   return {
     selection: createEmptySelection(),
     rollState: 'Idle',
@@ -30,10 +30,10 @@ export function createInitialDiceRollerState(): DiceRollerState {
   }
 }
 
-export function diceRollerReducer(
+export const diceRollerReducer = (
   state: DiceRollerState,
   action: DiceRollerAction,
-): DiceRollerState {
+): DiceRollerState => {
   if (
     (action.type === 'add' || action.type === 'remove') &&
     (state.rollState === 'Initializing' || state.rollState === 'Rolling')
@@ -78,10 +78,10 @@ export function diceRollerReducer(
 
 import { addDie, removeDie } from '../domain/dice'
 
-function addSelectionDie(selection: DiceSelection, dice: DiceType): DiceSelection {
+const addSelectionDie = (selection: DiceSelection, dice: DiceType): DiceSelection => {
   return addDie(selection, dice)
 }
 
-function removeSelectionDie(selection: DiceSelection, dice: DiceType): DiceSelection {
+const removeSelectionDie = (selection: DiceSelection, dice: DiceType): DiceSelection => {
   return removeDie(selection, dice)
 }

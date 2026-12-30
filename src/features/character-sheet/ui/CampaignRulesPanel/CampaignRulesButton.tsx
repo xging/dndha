@@ -4,7 +4,7 @@ import { CampaignRulesPanel, type CampaignRulesPanelProps } from './CampaignRule
 
 export type CampaignRulesButtonProps = Omit<CampaignRulesPanelProps, 'onClose'>
 
-export function CampaignRulesButton(props: CampaignRulesButtonProps) {
+export const CampaignRulesButton = (props: CampaignRulesButtonProps) => {
   const [open, setOpen] = useState(false)
   const activePack = props.packs.find((pack) => pack.id === props.activePackId)
   const isCustomised = activePack !== undefined && activePack !== BASE_CAMPAIGN_PACK

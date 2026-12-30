@@ -2,7 +2,7 @@ import { Color4 } from '@babylonjs/core/Maths/math.color'
 import { Scene } from '@babylonjs/core/scene'
 import { SceneOptimizer, SceneOptimizerOptions } from '@babylonjs/core/Misc/sceneOptimizer'
 
-function createScene(options) {
+const createScene = (options) => {
   const { engine } = options
   const scene = new Scene(engine)
 

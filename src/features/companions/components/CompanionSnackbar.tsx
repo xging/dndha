@@ -9,7 +9,7 @@ export type CompanionSnackbarProps = {
   phase: SnackbarPhase
 }
 
-export function CompanionSnackbar({ message, phase }: CompanionSnackbarProps) {
+export const CompanionSnackbar = ({ message, phase }: CompanionSnackbarProps) => {
   if (!message || phase === 'hidden') return null
 
   return (

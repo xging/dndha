@@ -24,7 +24,7 @@ export type InventoryGridProps = {
   onRemoveItem: (itemId: string) => void
 }
 
-export function InventoryGrid({
+export const InventoryGrid = ({
   character,
   inventoryError,
   equipment,
@@ -37,7 +37,7 @@ export function InventoryGrid({
   onSetCurrency,
   onConsumeItem,
   onRemoveItem,
-}: InventoryGridProps) {
+}: InventoryGridProps) => {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   const [movingItemId, setMovingItemId] = useState<string | null>(null)
   const [dragOverSlot, setDragOverSlot] = useState<number | null>(null)

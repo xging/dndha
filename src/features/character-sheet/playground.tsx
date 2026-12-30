@@ -15,7 +15,7 @@ type ViewState =
   | { kind: 'create' }
   | { kind: 'sheet'; character: CharacterRecord; editProfile?: boolean }
 
-export function CharacterSheetPlayground() {
+export const CharacterSheetPlayground = () => {
   const campaign = useCampaignRules()
   const [characters, setCharacters] = useState<CharacterRecord[] | null>(null)
   const [error, setError] = useState<string | null>(null)

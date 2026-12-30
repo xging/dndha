@@ -12,7 +12,7 @@ export type UseDiceEngineOptions = {
   onThemeFallback?: () => void
 }
 
-export function useDiceEngine({
+export const useDiceEngine = ({
   arenaRef,
   injectedAdapter,
   initialTheme,
@@ -20,7 +20,7 @@ export function useDiceEngine({
   onReady,
   onError,
   onThemeFallback,
-}: UseDiceEngineOptions): RefObject<DiceEngineAdapter | null> {
+}: UseDiceEngineOptions): RefObject<DiceEngineAdapter | null> => {
   const adapterRef = useRef<DiceEngineAdapter | null>(injectedAdapter ?? null)
   const initialThemeRef = useRef(initialTheme)
   const callbacksRef = useRef({ onInitializing, onReady, onError, onThemeFallback })

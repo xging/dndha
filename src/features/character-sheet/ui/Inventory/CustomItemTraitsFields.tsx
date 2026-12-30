@@ -5,6 +5,7 @@ import type { EquipmentReference } from '../../rules/equipment/engine'
 import { readImageAsWebp } from '../../services/imageUpload'
 import { ITEM_BONUS_LABELS, type CustomItemStatsDraft } from './customItem'
 import type { TraitsDraft } from './customTraits'
+import { InventoryField } from './InventoryField'
 
 const ITEM_IMAGE_MAX_SIDE = 256
 
@@ -15,7 +16,7 @@ export type CustomItemTraitsFieldsProps = {
   onChange: (next: CustomItemStatsDraft) => void
 }
 
-function CheckList({
+const CheckList = ({
   legend,
   options,
   selected,
@@ -25,7 +26,7 @@ function CheckList({
   options: readonly { id: string; name: string }[]
   selected: string[]
   onChange: (next: string[]) => void
-}) {
+}) => {
   return (
     <fieldset className="inv-checklist">
       <legend>{legend}</legend>
@@ -47,12 +48,12 @@ function CheckList({
   )
 }
 
-export function CustomItemTraitsFields({
+export const CustomItemTraitsFields = ({
   labelPrefix,
   reference,
   value,
   onChange,
-}: CustomItemTraitsFieldsProps) {
+}: CustomItemTraitsFieldsProps) => {
   const [imageError, setImageError] = useState<string | null>(null)
   const { traits, equipType } = value
   const patch = (changes: Partial<TraitsDraft>) =>
@@ -73,8 +74,7 @@ export function CustomItemTraitsFields({
   return (
     <>
       {equipType === 'accessory' && (
-        <label className="inv-field">
-          <span>Worn on</span>
+        <InventoryField label="Worn on">
           <select
             aria-label={`${labelPrefix} worn on`}
             value={traits.wearSlot}
@@ -87,12 +87,11 @@ export function CustomItemTraitsFields({
               </option>
             ))}
           </select>
-        </label>
+        </InventoryField>
       )}
       {equipType === 'weapon' && (
         <div className="inv-stats-row">
-          <label className="inv-field">
-            <span>Weapon category</span>
+          <InventoryField label="Weapon category">
             <select
               aria-label={`${labelPrefix} weapon category`}
               value={traits.weaponTraining}
@@ -104,7 +103,7 @@ export function CustomItemTraitsFields({
               <option value="simple">Simple</option>
               <option value="martial">Martial</option>
             </select>
-          </label>
+          </InventoryField>
           <label className="inv-check">
             <input
               type="checkbox"
@@ -126,15 +125,14 @@ export function CustomItemTraitsFields({
 
       <div className="inv-image-row">
         {value.imageDataUrl && <img src={value.imageDataUrl} alt="Item" />}
-        <label className="inv-field">
-          <span>Image (replaces the icon)</span>
+        <InventoryField label="Image (replaces the icon)">
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             aria-label={`${labelPrefix} image`}
             onChange={(event) => void handleImage(event)}
           />
-        </label>
+        </InventoryField>
         {value.imageDataUrl && (
           <button
             type="button"
@@ -155,8 +153,7 @@ export function CustomItemTraitsFields({
         <summary>Bonuses and effects</summary>
         <div className="inv-number-grid">
           {ITEM_BONUS_KEYS.filter(key => key !== 'initiative').map((key) => (
-            <label className="inv-field" key={key}>
-              <span>{ITEM_BONUS_LABELS[key]}</span>
+            <InventoryField key={key} label={ITEM_BONUS_LABELS[key]}>
               <input
                 type="number"
                 step={1}
@@ -167,11 +164,10 @@ export function CustomItemTraitsFields({
                   patch({ bonuses: { ...traits.bonuses, [key]: event.target.value } })
                 }
               />
-            </label>
+            </InventoryField>
           ))}
         </div>
-        <label className="inv-field">
-          <span>Effects</span>
+        <InventoryField label="Effects">
           <textarea
             rows={2}
             aria-label={`${labelPrefix} effects`}
@@ -179,7 +175,7 @@ export function CustomItemTraitsFields({
             value={traits.effects}
             onChange={(event) => patch({ effects: event.target.value })}
           />
-        </label>
+        </InventoryField>
       </details>
 
       <details className="inv-more">
@@ -188,8 +184,7 @@ export function CustomItemTraitsFields({
           These only show a warning. They never stop anyone from equipping the item.
         </p>
         <div className="inv-number-grid">
-          <label className="inv-field">
-            <span>Level</span>
+          <InventoryField label="Level">
             <input
               type="number"
               min={1}
@@ -197,10 +192,9 @@ export function CustomItemTraitsFields({
               value={traits.minLevel}
               onChange={(event) => patch({ minLevel: event.target.value })}
             />
-          </label>
+          </InventoryField>
           {ABILITY_IDS.map((ability) => (
-            <label className="inv-field" key={ability}>
-              <span>{ability.toUpperCase()}</span>
+            <InventoryField key={ability} label={ability.toUpperCase()}>
               <input
                 type="number"
                 min={1}
@@ -216,7 +210,7 @@ export function CustomItemTraitsFields({
                   })
                 }
               />
-            </label>
+            </InventoryField>
           ))}
         </div>
         <CheckList
@@ -231,8 +225,7 @@ export function CustomItemTraitsFields({
           selected={traits.speciesIds}
           onChange={(speciesIds) => patch({ speciesIds })}
         />
-        <label className="inv-field">
-          <span>Conflict group. Items with the same group conflict.</span>
+        <InventoryField label="Conflict group. Items with the same group conflict.">
           <input
             type="text"
             aria-label={`${labelPrefix} conflict group`}
@@ -240,9 +233,8 @@ export function CustomItemTraitsFields({
             value={traits.conflictTag}
             onChange={(event) => patch({ conflictTag: event.target.value })}
           />
-        </label>
-        <label className="inv-field">
-          <span>Special restriction</span>
+        </InventoryField>
+        <InventoryField label="Special restriction">
           <input
             type="text"
             aria-label={`${labelPrefix} special restriction`}
@@ -250,7 +242,7 @@ export function CustomItemTraitsFields({
             value={traits.restriction}
             onChange={(event) => patch({ restriction: event.target.value })}
           />
-        </label>
+        </InventoryField>
       </details>
     </>
   )

@@ -28,6 +28,6 @@ export const UI_SKIN_OPTIONS: ReadonlyArray<{ id: UiSkin; label: string }> = UI_
   (id) => ({ id, label: SKIN_CONFIGS[id].label }),
 )
 
-export function getUiSkin(id: UiSkin): UiSkinConfig {
+export const getUiSkin = (id: UiSkin): UiSkinConfig => {
   return SKIN_CONFIGS[id]
 }

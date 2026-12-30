@@ -4,19 +4,19 @@ import { isArmorKind, type ItemProfile } from '../../domain/items'
 import type { EquipmentEntry, EquipmentRuleContext, EquipmentRuleset } from './types'
 
 /** "Light crossbows" and "Light Crossbow" are the same weapon. */
-function normalizeName(value: string): string {
+const normalizeName = (value: string): string => {
   return value.trim().toLowerCase().replace(/s$/, '')
 }
 
-export function hasWeaponProficiency(item: ItemProfile, proficiencies: readonly string[]): boolean {
+export const hasWeaponProficiency = (item: ItemProfile, proficiencies: readonly string[]): boolean => {
   const known = proficiencies.map(normalizeName)
   return known.includes(`${item.weaponTraining} weapon`) || known.includes(normalizeName(item.name))
 }
 
-export function hasArmorTraining(
+export const hasArmorTraining = (
   item: ItemProfile,
   proficiencies: readonly string[],
-): 'yes' | 'no' | 'nonmetal-only' {
+): 'yes' | 'no' | 'nonmetal-only' => {
   const category = item.kind === 'shield' ? 'shield' : item.kind.replace('-', ' ')
   let nonmetalOnly = false
   for (const proficiency of proficiencies) {
@@ -28,11 +28,11 @@ export function hasArmorTraining(
   return nonmetalOnly ? 'nonmetal-only' : 'no'
 }
 
-function otherEquipped(entry: EquipmentEntry, context: EquipmentRuleContext): EquipmentEntry[] {
+const otherEquipped = (entry: EquipmentEntry, context: EquipmentRuleContext): EquipmentEntry[] => {
   return context.entries.filter((other) => other.slotId && other.item.id !== entry.item.id)
 }
 
-function joinNames(ids: readonly string[], context: EquipmentRuleContext): string {
+const joinNames = (ids: readonly string[], context: EquipmentRuleContext): string => {
   return ids.map(context.nameOf).join(', ')
 }
 

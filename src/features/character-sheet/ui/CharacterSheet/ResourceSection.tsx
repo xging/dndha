@@ -3,6 +3,7 @@ import type { CharacterRecord, FreeResource } from '../../domain/character'
 import { characterResources } from '../../domain/characterProfile'
 import { parseFreeInteger } from '../../domain/freeCharacter'
 import { FreeNumberField } from './FreeNumberField'
+import { FreeField } from './FreeField'
 import { getClassResourceReferenceMaximum, getClassResources } from '../../compendium/compactLibrary'
 import { useI18n } from '../../i18n/useI18n'
 
@@ -10,11 +11,11 @@ const RESOURCE_IDEAS = ['Mana', 'Energy', 'Rage', 'Focus', 'Charges', 'Stamina']
 
 type Draft = { id?: string; name: string; max: number | null; isNew?: boolean; referenceMax?: number }
 
-function ResourceEditor({ draft, onSave, onCancel }: {
+const ResourceEditor = ({ draft, onSave, onCancel }: {
   draft: Draft
   onSave: (draft: { id?: string; name: string; max: number }) => void
   onCancel: () => void
-}) {
+}) => {
   const { locale } = useI18n()
   const [name, setName] = useState(draft.name)
   const [number, setNumber] = useState(draft.max === null ? '' : String(draft.max))
@@ -28,18 +29,16 @@ function ResourceEditor({ draft, onSave, onCancel }: {
 
   return (
     <form className="free-card" onSubmit={save} aria-label={`${draft.id && !draft.isNew ? 'Edit' : 'Add'} Resource`}>
-      <label className="free-field">
-        <span>Resource Name</span>
+      <FreeField label="Resource Name">
         <input required list="resource-ideas" value={name} onChange={(event) => setName(event.target.value)} />
-      </label>
+      </FreeField>
       <datalist id="resource-ideas">
         {RESOURCE_IDEAS.map((idea) => <option key={idea} value={idea} />)}
       </datalist>
-      <label className="free-field">
-        <span>Maximum</span>
+      <FreeField label="Maximum">
         <input type="number" step={1} min={0} required value={number}
           onChange={(event) => setNumber(event.target.value)} />
-      </label>
+      </FreeField>
       {draft.referenceMax !== undefined && <small>
         {locale === 'ru'
           ? `Справочный максимум: ${draft.referenceMax}. Проверьте с мастером; автоматически не применяется.`
@@ -54,10 +53,10 @@ function ResourceEditor({ draft, onSave, onCancel }: {
   )
 }
 
-export function ResourceSection({ character, updateResources }: {
+export const ResourceSection = ({ character, updateResources }: {
   character: CharacterRecord
   updateResources: (change: (current: FreeResource[]) => FreeResource[]) => void
-}) {
+}) => {
   const [editor, setEditor] = useState<Draft | null>(null)
   const { locale } = useI18n()
   const suggestions = getClassResources(character.classId, character.subclassId, character.level)

@@ -22,14 +22,14 @@ export type EquipmentStats = {
 const ARMOR_SLOT_ORDER: readonly EquipmentSlotId[] = ['chest', ...PRIMARY_SLOT_IDS, ...EXTRA_SLOT_IDS]
 const SHIELD_SLOT_ORDER: readonly EquipmentSlotId[] = ['off-hand', ...PRIMARY_SLOT_IDS, ...EXTRA_SLOT_IDS]
 
-export function equipmentBonusSources(record: CharacterRecord) {
+export const equipmentBonusSources = (record: CharacterRecord) => {
   const equippedIds = new Set(Object.values(record.equipment.slots))
   return record.inventory
     .filter((item) => equippedIds.has(item.id) && !item.bonusesDisabled)
     .map((item) => ({ id: item.id, name: itemName(item), bonuses: resolveItemProfile(item).bonuses }))
 }
 
-export function freeStatBreakdown(base: number | null, sources: ReturnType<typeof equipmentBonusSources>, key: keyof ItemBonuses) {
+export const freeStatBreakdown = (base: number | null, sources: ReturnType<typeof equipmentBonusSources>, key: keyof ItemBonuses) => {
   const items = sources.flatMap(({ id, name, bonuses }) => {
     const value = bonuses[key]
     return value ? [{ id, name, value }] : []
@@ -42,7 +42,7 @@ export function freeStatBreakdown(base: number | null, sources: ReturnType<typeo
  * Numbers granted by equipped items. Rule warnings never change them: the player decides
  * per item whether its bonuses apply.
  */
-export function equipmentStats(record: CharacterRecord): EquipmentStats {
+export const equipmentStats = (record: CharacterRecord): EquipmentStats => {
   const active = (slotId: EquipmentSlotId): InventoryItemRecord | undefined => {
     const item = record.inventory.find((entry) => entry.id === record.equipment.slots[slotId])
     return item && !item.bonusesDisabled ? item : undefined
@@ -82,7 +82,7 @@ export function equipmentStats(record: CharacterRecord): EquipmentStats {
 }
 
 /** Retained for consumers of the character model outside the sheet. */
-export function characterInitiative(record: CharacterRecord): number | null {
+export const characterInitiative = (record: CharacterRecord): number | null => {
   const stats = equipmentStats(record)
   if (record.ruleset === 'free') {
     const bonus = stats.bonuses.initiative
@@ -91,4 +91,4 @@ export function characterInitiative(record: CharacterRecord): number | null {
   }
   return record.initiativeBonusOverride ?? (isAbilityAssigned(record, 'dex')
     ? initiativeBonus({ dexScore: stats.abilities.dex, miscBonus: stats.bonuses.initiative }) : null)
-}
+};

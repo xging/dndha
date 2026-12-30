@@ -44,11 +44,11 @@ const documents: Record<string, unknown> = {
   'subclasses.json': subclasses,
 }
 
-function isEntity(value: unknown): value is Entity {
+const isEntity = (value: unknown): value is Entity => {
   return typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'string'
 }
 
-function atLocation({ file, pointer }: Location): unknown {
+const atLocation = ({ file, pointer }: Location): unknown => {
   if (!Object.hasOwn(documents, file) || (pointer !== '' && !pointer.startsWith('/'))) {
     throw new Error(`Invalid compact library location: ${file}#${pointer}`)
   }
@@ -64,7 +64,7 @@ function atLocation({ file, pointer }: Location): unknown {
   return value
 }
 
-function buildEntityIndex(): Map<string, Entity> {
+const buildEntityIndex = (): Map<string, Entity> => {
   if (manifest.sourceRelease !== '1.0.0' || manifest.handoffRelease !== '1.3.7' || manifest.format !== 'compact-1') {
     throw new Error('Unsupported D&D compact library version or format')
   }
@@ -126,51 +126,51 @@ const subclassFeatureOwners = new Map(
     level.features.map((feature) => [feature.id, subclass.id] as const))),
 )
 
-export function resolveEntity(id: string): Entity | undefined {
+export const resolveEntity = (id: string): Entity | undefined => {
   return entityIndex.get(id)
 }
 
-function indexed<T extends Entity>(id: string, file: string): T | undefined {
+const indexed = <T extends Entity>(id: string, file: string): T | undefined => {
   const location = (indexes.entities as Record<string, Location>)[id]
   if (!location || location.file !== file) return undefined
   return resolveEntity(id) as T | undefined
 }
 
-export function getClass(id: string) { return indexed<Class>(id, 'classes.json') }
-export function getSubclass(id: string) { return indexed<Subclass>(id, 'subclasses.json') }
-export function getSpell(id: string) { return indexed<Spell>(id, 'spells.json') }
-export function getFeat(id: string) { return indexed<Feat>(id, 'feats.json') }
-export function getSpecies(id: string) { return indexed<Species>(id, 'species.json') }
-export function getBackground(id: string) { return indexed<Background>(id, 'backgrounds.json') }
-export function getSkill(id: string): Skill | undefined {
+export const getClass = (id: string) => { return indexed<Class>(id, 'classes.json') }
+export const getSubclass = (id: string) => { return indexed<Subclass>(id, 'subclasses.json') }
+export const getSpell = (id: string) => { return indexed<Spell>(id, 'spells.json') }
+export const getFeat = (id: string) => { return indexed<Feat>(id, 'feats.json') }
+export const getSpecies = (id: string) => { return indexed<Species>(id, 'species.json') }
+export const getBackground = (id: string) => { return indexed<Background>(id, 'backgrounds.json') }
+export const getSkill = (id: string): Skill | undefined => {
   return skills.find((skill) => skill.id === id)
 }
 
-export function getFeature(id: string): Feature | undefined {
+export const getFeature = (id: string): Feature | undefined => {
   const feature = indexed<Feature>(id, 'features.json')
   if (feature) return feature
   return subclassFeatureIds.has(id) ? resolveEntity(id) as Feature : undefined
 }
 
-export function getFeatureSubclassId(id: string): string | undefined {
+export const getFeatureSubclassId = (id: string): string | undefined => {
   return subclassFeatureOwners.get(id)
 }
 
-export function getClassProgression(classId: string): Progression | undefined {
+export const getClassProgression = (classId: string): Progression | undefined => {
   const cls = getClass(classId)
   return cls ? resolveEntity(cls.progressionRef) as Progression | undefined : undefined
 }
 
-export function getSpellList(classId: string): SpellList | undefined {
+export const getSpellList = (classId: string): SpellList | undefined => {
   const cls = getClass(classId)
   return cls?.spellListRef ? resolveEntity(cls.spellListRef) as SpellList | undefined : undefined
 }
 
-export function getResourceRules(resourceId: string): Resource | undefined {
+export const getResourceRules = (resourceId: string): Resource | undefined => {
   return resources.RESOURCE_REGISTRY.resources.find((resource) => resource.id === resourceId)
 }
 
-export function getClassResources(classId: string, subclassId?: string | null, level = 1): Resource[] {
+export const getClassResources = (classId: string, subclassId?: string | null, level = 1): Resource[] => {
   return resources.RESOURCE_REGISTRY.resources.filter((resource) =>
     resource.kind !== 'spell_slots' &&
     (!('restBinding' in resource) || !resource.restBinding || resource.restBinding.minimumLevel <= level) &&
@@ -179,9 +179,9 @@ export function getClassResources(classId: string, subclassId?: string | null, l
       (Boolean(subclassId) && 'ownerSubclassId' in resource && resource.ownerSubclassId === subclassId)))
 }
 
-export function getClassResourceReferenceMaximum(
+export const getClassResourceReferenceMaximum = (
   classId: string, subclassId: string | null | undefined, level: number, resourceId: string,
-): number | undefined {
+): number | undefined => {
   const resource = getClassResources(classId, subclassId, level).find((entry) => entry.id === resourceId)
   if (!resource || !('restBinding' in resource) || !resource.restBinding ||
       typeof resource.restBinding.maximumField !== 'string') return undefined

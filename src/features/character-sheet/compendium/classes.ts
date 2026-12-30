@@ -58,6 +58,6 @@ export const CLASSES: readonly ClassDefinition[] = compactClasses.map((cls) => {
   }
 })
 
-export function getClass(id: string): ClassDefinition | undefined {
+export const getClass = (id: string): ClassDefinition | undefined => {
   return CLASSES.find((cls) => cls.id === id)
 }

@@ -1,12 +1,12 @@
 import type { AbilityId, CharacterRecord } from '../../domain/character'
 import { isAbilityAssigned } from '../../domain/characterProfile'
 
-export function AbilityScore({ character, ability, score, className }: {
+export const AbilityScore = ({ character, ability, score, className }: {
   character: CharacterRecord
   ability: AbilityId
   score: number
   className: string
-}) {
+}) => {
   if (!isAbilityAssigned(character, ability)) return <span className={className}>—</span>
   const base = character.ruleset === 'free' ? character.abilities[ability]
     : character.abilityOverrides[ability] ?? character.abilities[ability]

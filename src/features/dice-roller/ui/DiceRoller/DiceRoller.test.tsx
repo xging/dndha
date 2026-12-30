@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DiceRoller } from './DiceRoller'
 import type { DiceEngineAdapter } from '../../engine/diceEngineTypes'
 
-function createAdapter(): DiceEngineAdapter {
+const createAdapter = (): DiceEngineAdapter => {
   return {
     initialize: vi.fn(async () => undefined),
     setScale: vi.fn(async () => undefined),
@@ -276,7 +276,7 @@ describe('DiceRoller UI', () => {
   })
 
   describe('skins', () => {
-    async function openSkins() {
+    const openSkins = async () => {
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Add d6' })).toBeEnabled()
       })
@@ -379,7 +379,7 @@ describe('DiceRoller UI', () => {
 })
 
 describe('roll grades', () => {
-  async function rollD20(value: number) {
+  const rollD20 = async (value: number) => {
     const adapter = createAdapter()
     vi.mocked(adapter.roll).mockResolvedValue([{ type: 'd20', value }])
     const soundPlayer = {
@@ -450,7 +450,7 @@ describe('roll grades', () => {
 })
 
 describe('UI skins', () => {
-  async function openSkinPanel() {
+  const openSkinPanel = async () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Add d6' })).toBeEnabled()
     })

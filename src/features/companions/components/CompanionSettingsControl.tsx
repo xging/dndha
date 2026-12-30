@@ -6,10 +6,10 @@ export type CompanionSettingsControlProps = {
   onFrequencyChange: (frequency: CompanionFrequency) => void
 }
 
-export function CompanionSettingsControl({
+export const CompanionSettingsControl = ({
   frequency,
   onFrequencyChange,
-}: CompanionSettingsControlProps) {
+}: CompanionSettingsControlProps) => {
   return (
     <label className="dice-skins-select-row" htmlFor="companion-frequency-select">
       <span>Bim &amp; Bom</span>

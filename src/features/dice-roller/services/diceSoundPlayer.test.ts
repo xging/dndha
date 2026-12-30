@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computeBounceSchedule, createWebAudioDiceSound } from './diceSoundPlayer'
 
-function createFakeAudioContext(initialState: AudioContextState = 'running') {
+const createFakeAudioContext = (initialState: AudioContextState = 'running') => {
   const startOsc = vi.fn()
   const startNoise = vi.fn()
   let resolveResume: (() => void) | undefined
@@ -50,7 +50,7 @@ function createFakeAudioContext(initialState: AudioContextState = 'running') {
   return { ctx, startOsc, startNoise, resolveResume: () => resolveResume?.() }
 }
 
-function stubAudioContext(fake: ReturnType<typeof createFakeAudioContext>) {
+const stubAudioContext = (fake: ReturnType<typeof createFakeAudioContext>) => {
   vi.stubGlobal(
     'AudioContext',
     vi.fn(function AudioContextMock() {

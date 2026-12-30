@@ -5,7 +5,7 @@ export type DiceArenaSize = {
   height: number
 }
 
-export function formatDiceSelection(selection: DiceSelection): string {
+export const formatDiceSelection = (selection: DiceSelection): string => {
   const selected = SUPPORTED_DICE.flatMap((dice) => {
     const quantity = selection[dice]
     return quantity > 0 ? [`${quantity}${dice}`] : []
@@ -14,10 +14,10 @@ export function formatDiceSelection(selection: DiceSelection): string {
   return selected.join(' + ')
 }
 
-export function getDiceBoxScale(
+export const getDiceBoxScale = (
   arena: DiceArenaSize,
   diceCount: number,
-): number {
+): number => {
   if (diceCount <= 0) return 5
 
   const isMobile = arena.width <= 430

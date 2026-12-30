@@ -26,19 +26,19 @@ export const DEFAULT_SKIN_PREFERENCES: SkinPreferences = {
 const COOKIE_NAME = 'dnd_dice_skins'
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365
 
-function isValidDiceTheme(value: unknown): value is DiceThemeName {
+const isValidDiceTheme = (value: unknown): value is DiceThemeName => {
   return typeof value === 'string' && (DICE_THEME_NAMES as readonly string[]).includes(value)
 }
 
-function isValidTableField(value: unknown): value is TableField {
+const isValidTableField = (value: unknown): value is TableField => {
   return typeof value === 'string' && (TABLE_FIELDS as readonly string[]).includes(value)
 }
 
-function isValidUiSkin(value: unknown): value is UiSkin {
+const isValidUiSkin = (value: unknown): value is UiSkin => {
   return typeof value === 'string' && (UI_SKINS as readonly string[]).includes(value)
 }
 
-function readCookieValue(cookieString: string, name: string): string | null {
+const readCookieValue = (cookieString: string, name: string): string | null => {
   const prefix = `${name}=`
   const parts = cookieString.split(';')
   for (const rawPart of parts) {
@@ -50,7 +50,7 @@ function readCookieValue(cookieString: string, name: string): string | null {
   return null
 }
 
-export function createCookieSkinStorage(cookieName = COOKIE_NAME): SkinPreferencesStorage {
+export const createCookieSkinStorage = (cookieName = COOKIE_NAME): SkinPreferencesStorage => {
   return {
     load(): SkinPreferences {
       if (typeof document === 'undefined') return { ...DEFAULT_SKIN_PREFERENCES }

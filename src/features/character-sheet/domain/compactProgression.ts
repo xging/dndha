@@ -7,7 +7,7 @@ export type AvailableFeature = {
   source: 'class' | 'subclass'
 }
 
-export function compactSpellcasting(classId: string, level: number) {
+export const compactSpellcasting = (classId: string, level: number) => {
   const entry = getClassProgression(classId)?.levels.find((row) => row.level === level)
   if (!entry || !('spellcastingProgression' in entry)) return undefined
   const casting = entry.spellcastingProgression
@@ -28,7 +28,7 @@ export function compactSpellcasting(classId: string, level: number) {
   }
 }
 
-export function pactMagicSlots(character: CharacterRecord) {
+export const pactMagicSlots = (character: CharacterRecord) => {
   if (character.ruleset !== 'dnd-5e-2024') return undefined
   const casting = compactSpellcasting(character.classId, character.level)
   if (!casting?.pactSlotLevel) return undefined
@@ -40,10 +40,10 @@ export function pactMagicSlots(character: CharacterRecord) {
   }
 }
 
-export function updatePactMagic(
+export const updatePactMagic = (
   character: CharacterRecord,
   change: (state: NonNullable<CharacterRecord['pactMagic']>) => NonNullable<CharacterRecord['pactMagic']>,
-): CharacterRecord {
+): CharacterRecord => {
   const slots = pactMagicSlots(character)
   if (!slots) throw new Error(`Pact Magic is unavailable for ${character.classId} at level ${character.level}`)
   const legacy = !character.pactMagic && !character.spellSlotCapacity
@@ -56,25 +56,25 @@ export function updatePactMagic(
   }
 }
 
-export function compactHasFeatChoice(classId: string, level: number): boolean {
+export const compactHasFeatChoice = (classId: string, level: number): boolean => {
   const row = getClassProgression(classId)?.levels.find((entry) => entry.level === level)
   return row?.levelUpChoices.some((choice) => choice.kind === 'feat_selection') ?? false
 }
 
-export function compactFeatCategory(classId: string, level: number): string | undefined {
+export const compactFeatCategory = (classId: string, level: number): string | undefined => {
   const row = getClassProgression(classId)?.levels.find((entry) => entry.level === level)
   const choice = row?.levelUpChoices.find((entry) => entry.kind === 'feat_selection')
   return choice && 'recommendedCategory' in choice && typeof choice.recommendedCategory === 'string'
     ? choice.recommendedCategory : undefined
 }
 
-export function compactAllowsOtherFeats(classId: string, level: number): boolean {
+export const compactAllowsOtherFeats = (classId: string, level: number): boolean => {
   const row = getClassProgression(classId)?.levels.find((entry) => entry.level === level)
   const choice = row?.levelUpChoices.find((entry) => entry.kind === 'feat_selection')
   return Boolean(choice && 'allowOtherEligibleFeats' in choice && choice.allowOtherEligibleFeats === true)
 }
 
-export function availableCompactFeatures(classId: string, level: number, subclassId?: string | null): AvailableFeature[] {
+export const availableCompactFeatures = (classId: string, level: number, subclassId?: string | null): AvailableFeature[] => {
   const progression = getClassProgression(classId)
   if (!progression) throw new Error(`Unknown class progression: ${classId}`)
   if (!Number.isInteger(level) || !progression.levels.some((entry) => entry.level === level)) {
@@ -100,7 +100,7 @@ export function availableCompactFeatures(classId: string, level: number, subclas
   return [...features.values()]
 }
 
-export function grantCompactFeatures(character: CharacterRecord, afterLevel = 0, includeEarlierSubclass = false): CharacterRecord {
+export const grantCompactFeatures = (character: CharacterRecord, afterLevel = 0, includeEarlierSubclass = false): CharacterRecord => {
   const features = [...character.features]
   for (const available of availableCompactFeatures(character.classId, character.level, character.subclassId)) {
     if (available.level <= afterLevel && !(includeEarlierSubclass && available.source === 'subclass')) continue
@@ -115,4 +115,4 @@ export function grantCompactFeatures(character: CharacterRecord, afterLevel = 0,
     })
   }
   return { ...character, features }
-}
+};

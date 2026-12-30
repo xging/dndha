@@ -10,7 +10,7 @@ type Props = {
   onCommit: (value: number | null) => void
 }
 
-export function FreeNumberField({ label, value, optional, min, max, onCommit }: Props) {
+export const FreeNumberField = ({ label, value, optional, min, max, onCommit }: Props) => {
   const fieldId = useId()
   const [draft, setDraft] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)

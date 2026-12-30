@@ -6,11 +6,11 @@ export type SaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
 
 const AUTOSAVE_DEBOUNCE_MS = 450
 
-export function useCharacterSheet(
+export const useCharacterSheet = (
   initialCharacter: CharacterRecord,
   repository: CharacterRepository,
   onSaved?: (saved: CharacterRecord) => void,
-) {
+ )=> {
   const [character, setCharacter] = useState<CharacterRecord>(initialCharacter)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [saveError, setSaveError] = useState<string | null>(null)

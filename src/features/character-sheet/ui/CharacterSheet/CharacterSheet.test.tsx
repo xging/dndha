@@ -7,7 +7,7 @@ import { CharacterSheet } from './CharacterSheet'
 
 afterEach(cleanup)
 
-function makeHero() {
+const makeHero = () => {
   return {
     ...createCharacterRecord({
       name: 'Lyra',
@@ -93,7 +93,8 @@ describe('CharacterSheet', () => {
         <CharacterSheet
           character={character}
           repository={new InMemoryCharacterRepository()}
-          onBack={vi.fn()}        />,
+          onBack={vi.fn()}
+        />,
       )
     }
 
@@ -112,7 +113,8 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Decrease HP by 5' }))
@@ -142,7 +144,8 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: /STR\b/ }))
@@ -162,7 +165,8 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={fighter}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
     expect(screen.queryByRole('region', { name: 'Spellbook' })).not.toBeInTheDocument()
     fighterView.unmount()
@@ -183,7 +187,8 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={wizard}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
@@ -258,7 +263,8 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Inventory' }))
@@ -294,7 +300,8 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Notes' }))
@@ -326,7 +333,8 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Rest' }))
@@ -364,7 +372,8 @@ describe('CharacterSheet', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Level and experience' }))

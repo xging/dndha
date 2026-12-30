@@ -85,6 +85,6 @@ export const TABLE_FIELD_OPTIONS: ReadonlyArray<{ id: TableField; label: string 
 
 export const DEFAULT_TABLE_FIELD: TableField = 'plain'
 
-export function getTableFieldDefinition(id: TableField): TableFieldDefinition {
+export const getTableFieldDefinition = (id: TableField): TableFieldDefinition => {
   return TABLE_FIELD_DEFINITIONS.find((field) => field.id === id) ?? TABLE_FIELD_DEFINITIONS[0]
 }

@@ -1,4 +1,4 @@
-export function lerp(a, b, alpha) {
+export const lerp = (a, b, alpha) => {
   return a * (1 - alpha) + b * alpha;
 }
 
@@ -133,7 +133,7 @@ export const hexToHSB = (hex) => {
   return RGBToHSB(rgb.r,rgb.g,rgb.b)
 }
 
-export function webgl_support () {
+export const webgl_support = () => {
   try {
     const canvas = document.createElement('canvas'); 
     return !!window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));

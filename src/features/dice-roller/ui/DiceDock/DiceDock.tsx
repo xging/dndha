@@ -19,7 +19,7 @@ export type DiceDockProps = {
   onRoll: () => void
 }
 
-export function DiceDock({
+export const DiceDock = ({
   selection,
   selectionSummary,
   selectedCount,
@@ -33,7 +33,7 @@ export function DiceDock({
   onRemove,
   onClear,
   onRoll,
-}: DiceDockProps) {
+}: DiceDockProps) => {
   return (
     <section className="dice-dock" aria-label="Dice dock">
       <div className="dice-selector" role="group" aria-label="Dice types">

@@ -1,0 +1,12 @@
+---
+description: Use const-bound arrow functions instead of named function declarations
+alwaysApply: true
+---
+
+# Const arrow functions
+
+- In handwritten TypeScript and JavaScript, declare named functions and React components as `const` arrow functions (`const name = (...) => ...`; use `export const` for exports).
+- Preserve parameter and return types when converting declarations. In TSX, add a trailing comma to a single generic type parameter, such as `<T,>`.
+- Do not introduce named function declarations in new or modified code. Declare helpers before their first use because `const` bindings are not hoisted.
+- Do not rewrite generated or vendored third-party files solely to apply this style.
+- Keep a function expression or another construct only when an arrow would change required behavior, such as constructability, generator semantics, or dynamic `this`; keep such exceptions local and explain why.

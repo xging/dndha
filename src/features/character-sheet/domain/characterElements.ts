@@ -18,7 +18,7 @@ export type CatalogEntry = {
 
 const PLAYER_SOURCE = { kind: 'custom', id: 'player', name: 'My content' } as const
 
-function featureDefinition(feature: CharacterFeatureRecord, preset: GameRulesPreset): GameItemDefinition {
+const featureDefinition = (feature: CharacterFeatureRecord, preset: GameRulesPreset): GameItemDefinition => {
   const custom = feature.source === 'custom'
   return {
     id: feature.id,
@@ -36,7 +36,7 @@ function featureDefinition(feature: CharacterFeatureRecord, preset: GameRulesPre
   }
 }
 
-function legacyCustomSpell(spellId: string, custom: NonNullable<CharacterRecord['spells'][number]['custom']>): GameItemDefinition {
+const legacyCustomSpell = (spellId: string, custom: NonNullable<CharacterRecord['spells'][number]['custom']>): GameItemDefinition => {
   return {
     id: spellId,
     name: custom.name,
@@ -47,16 +47,16 @@ function legacyCustomSpell(spellId: string, custom: NonNullable<CharacterRecord[
   }
 }
 
-export function findCharacterFeature(character: CharacterRecord, item: GameItemDefinition) {
+export const findCharacterFeature = (character: CharacterRecord, item: GameItemDefinition) => {
   return character.features.find((feature) => feature.id === item.id)
 }
 
-export function buildCatalog(
+export const buildCatalog = (
   character: CharacterRecord,
   preset: GameRulesPreset,
   characterItems: readonly GameItemDefinition[],
   library: readonly GameItemDefinition[],
-): CatalogEntry[] {
+): CatalogEntry[] => {
   const entries = new Map<string, CatalogEntry>()
   const matched = new Set<CharacterFeatureRecord>()
   const put = (definition: GameItemDefinition, onCharacter: boolean, removable = true) =>
@@ -97,7 +97,7 @@ export function buildCatalog(
 }
 
 /** Updates a spell snapshot without moving or resetting its selection state. */
-export function saveCharacterSpell(character: CharacterRecord, item: GameItemDefinition): CharacterRecord {
+export const saveCharacterSpell = (character: CharacterRecord, item: GameItemDefinition): CharacterRecord => {
   return {
     ...character,
     spells: character.spells.map((spell) => spell.spellId === item.id
@@ -109,7 +109,7 @@ export function saveCharacterSpell(character: CharacterRecord, item: GameItemDef
   }
 }
 
-export function addToCharacter(character: CharacterRecord, item: GameItemDefinition): CharacterRecord {
+export const addToCharacter = (character: CharacterRecord, item: GameItemDefinition): CharacterRecord => {
   if (item.source.kind === 'custom') {
     if (character.elements?.some(({ definition }) => definition.id === item.id)) return character
     return { ...character, elements: [...(character.elements ?? []), { definition: item, used: 0 }] }
@@ -141,7 +141,7 @@ export function addToCharacter(character: CharacterRecord, item: GameItemDefinit
   }
 }
 
-export function removeFromCharacter(character: CharacterRecord, item: GameItemDefinition): CharacterRecord {
+export const removeFromCharacter = (character: CharacterRecord, item: GameItemDefinition): CharacterRecord => {
   const next: CharacterRecord = {
     ...character,
     ...(character.elements && { elements: character.elements.filter(({ definition }) => definition.id !== item.id) }),
@@ -166,7 +166,7 @@ export function removeFromCharacter(character: CharacterRecord, item: GameItemDe
  * Stores a created or edited custom item on the character. A legacy custom entry
  * moves into `elements` here, on the player's explicit save, keeping its state.
  */
-export function saveCustomElement(character: CharacterRecord, item: GameItemDefinition): CharacterRecord {
+export const saveCustomElement = (character: CharacterRecord, item: GameItemDefinition): CharacterRecord => {
   const elements = character.elements ?? []
   const limit = item.usage?.limit
   const existing = elements.find(({ definition }) => definition.id === item.id)
@@ -204,12 +204,12 @@ export type ElementStatus =
   | { kind: 'no-uses' }
   | { kind: 'no-resource'; resource: string }
 
-function costResource(character: CharacterRecord, resourceName: string) {
+const costResource = (character: CharacterRecord, resourceName: string) => {
   const name = resourceName.trim().toLocaleLowerCase()
   return characterResources(character).find((resource) => resource.name.trim().toLocaleLowerCase() === name)
 }
 
-export function elementStatus(character: CharacterRecord, element: CharacterElement): ElementStatus {
+export const elementStatus = (character: CharacterRecord, element: CharacterElement): ElementStatus => {
   const { limit, cost } = element.definition.usage ?? {}
   if (element.coolingDown) return { kind: 'cooldown' }
   if (limit !== undefined && element.used >= limit) return { kind: 'no-uses' }
@@ -219,23 +219,23 @@ export function elementStatus(character: CharacterRecord, element: CharacterElem
   return { kind: 'ready' }
 }
 
-export function isUsable(item: GameItemDefinition) {
+export const isUsable = (item: GameItemDefinition) => {
   const usage = item.usage
   return Boolean(usage && (usage.limit !== undefined || usage.cost || usage.cooldown || usage.manualTracking))
 }
 
-function updateElement(
+const updateElement = (
   character: CharacterRecord,
   id: string,
   change: (element: CharacterElement) => CharacterElement,
-): CharacterRecord {
+): CharacterRecord => {
   return {
     ...character,
     elements: character.elements?.map((element) => element.definition.id === id ? change(element) : element),
   }
 }
 
-export function spendElement(character: CharacterRecord, id: string): CharacterRecord {
+export const spendElement = (character: CharacterRecord, id: string): CharacterRecord => {
   const element = character.elements?.find(({ definition }) => definition.id === id)
   if (!element || elementStatus(character, element).kind !== 'ready') return character
   const { cooldown, cost } = element.definition.usage ?? {}
@@ -252,23 +252,23 @@ export function spendElement(character: CharacterRecord, id: string): CharacterR
 }
 
 /** Gives back a use; spent resources are adjusted on the resource itself. */
-export function restoreUse(character: CharacterRecord, id: string): CharacterRecord {
+export const restoreUse = (character: CharacterRecord, id: string): CharacterRecord => {
   return updateElement(character, id, (element) => ({
     ...element, used: Math.max(0, element.used - 1), coolingDown: false,
   }))
 }
 
-export function markReady(character: CharacterRecord, id: string): CharacterRecord {
+export const markReady = (character: CharacterRecord, id: string): CharacterRecord => {
   return updateElement(character, id, (element) => ({ ...element, coolingDown: false }))
 }
 
-function restoredFeature(feature: CharacterFeatureRecord, events: readonly string[], preset: GameRulesPreset) {
+const restoredFeature = (feature: CharacterFeatureRecord, events: readonly string[], preset: GameRulesPreset) => {
   return Boolean(feature.recharge && events.includes(preset.restEvents[feature.recharge]))
 }
 
-export function restoredNames(
+export const restoredNames = (
   character: CharacterRecord, events: readonly string[], preset: GameRulesPreset,
-): string[] {
+): string[] => {
   return [
     ...character.features.filter((feature) => restoredFeature(feature, events, preset)),
     ...(character.elements?.map(({ definition }) => definition)
@@ -277,9 +277,9 @@ export function restoredNames(
 }
 
 /** Recovery without game rules: only spent uses come back, HP and resources stay. */
-export function restoreAllUses(
+export const restoreAllUses = (
   character: CharacterRecord, events: readonly string[], preset: GameRulesPreset,
-): CharacterRecord {
+): CharacterRecord => {
   return restoreElements({
     ...character,
     features: character.features.map((feature) => restoredFeature(feature, events, preset)
@@ -287,7 +287,7 @@ export function restoreAllUses(
   }, events)
 }
 
-export function restoreElements(character: CharacterRecord, events: readonly string[]): CharacterRecord {
+export const restoreElements = (character: CharacterRecord, events: readonly string[]): CharacterRecord => {
   if (!character.elements?.length) return character
   return {
     ...character,
@@ -296,4 +296,4 @@ export function restoreElements(character: CharacterRecord, events: readonly str
         ? { ...element, used: 0, coolingDown: false }
         : element),
   }
-}
+};

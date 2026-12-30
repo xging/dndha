@@ -1,10 +1,10 @@
 import type { GameItemDefinition, RecoveryEvent } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
 
-export function ElementDetails({ item, recoveryEvents }: {
+export const ElementDetails = ({ item, recoveryEvents }: {
   item: GameItemDefinition
   recoveryEvents: readonly RecoveryEvent[]
-}) {
+}) => {
   const { m, locale } = useI18n()
   const t = m.catalog
   const usage = item.usage

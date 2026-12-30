@@ -55,14 +55,14 @@ export type DiceRollerProps = {
   extraSettingsSlot?: ReactNode
 }
 
-export function DiceRoller({
+export const DiceRoller = ({
   adapter: injectedAdapter,
   skinStorage: injectedSkinStorage,
   historyStorage: injectedHistoryStorage,
   soundPlayer: injectedSoundPlayer,
   onRollCompleted,
   extraSettingsSlot,
-}: DiceRollerProps) {
+}: DiceRollerProps) => {
   const skinStorage = useMemo(
     () => injectedSkinStorage ?? createCookieSkinStorage(),
     [injectedSkinStorage],

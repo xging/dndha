@@ -16,13 +16,13 @@ import './Equipment.css'
 const LEFT_SLOTS: readonly EquipmentSlotId[] = ['head', 'neck', 'shoulders', 'cloak', 'chest', 'bracers']
 const RIGHT_SLOTS: readonly EquipmentSlotId[] = ['hands', 'waist', 'legs', 'feet', 'ring-1', 'ring-2']
 
-function EquipmentSlot({
+const EquipmentSlot = ({
   slotId,
   equipment,
 }: {
   slotId: EquipmentSlotId
   equipment: EquipmentController
-}) {
+}) => {
   const [dragOver, setDragOver] = useState(false)
   const { m } = useI18n()
   const { character } = equipment
@@ -92,7 +92,7 @@ function EquipmentSlot({
 }
 
 /** Fourteen body slots around the character. The parent decides the available height. */
-export function EquipmentDoll({
+export const EquipmentDoll = ({
   equipment,
   figure,
   controls,
@@ -100,7 +100,7 @@ export function EquipmentDoll({
   equipment: EquipmentController
   figure: ReactNode
   controls?: ReactNode
-}) {
+}) => {
   const { m } = useI18n()
   const renderSlot = (slotId: EquipmentSlotId) => (
     <EquipmentSlot key={slotId} slotId={slotId} equipment={equipment} />
@@ -119,7 +119,7 @@ export function EquipmentDoll({
   )
 }
 
-export function ExtraSlots({ equipment }: { equipment: EquipmentController }) {
+export const ExtraSlots = ({ equipment }: { equipment: EquipmentController }) => {
   return (
     <div className="equip-extras" role="group" aria-label="Extra slots">
       <p>Extra slots for artifacts, talismans, tattoos and anything else.</p>
@@ -132,13 +132,13 @@ export function ExtraSlots({ equipment }: { equipment: EquipmentController }) {
   )
 }
 
-export function EquipmentBar({
+export const EquipmentBar = ({
   equipment,
   showExtras = false,
 }: {
   equipment: EquipmentController
   showExtras?: boolean
-}) {
+}) => {
   const { m } = useI18n()
   const { character, rules } = equipment
   const attunedCount = attunedItemIds(character).length

@@ -27,6 +27,6 @@ export const BACKGROUNDS: readonly BackgroundDefinition[] = compactBackgrounds.m
   }
 })
 
-export function getBackground(id: string): BackgroundDefinition | undefined {
+export const getBackground = (id: string): BackgroundDefinition | undefined => {
   return BACKGROUNDS.find((background) => background.id === id)
 }

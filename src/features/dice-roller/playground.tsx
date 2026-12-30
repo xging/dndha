@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { App } from '../../app/App'
 
-export function DiceRollerPlayground() {
+export const DiceRollerPlayground = () => {
   return <App />
 }
 

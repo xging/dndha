@@ -19,7 +19,7 @@ export type RollHistoryStorage = {
 const STORAGE_KEY = 'dnd_dice_roll_history'
 const DEFAULT_MAX_ENTRIES = 30
 
-function isValidEntry(value: unknown): value is RollHistoryEntry {
+const isValidEntry = (value: unknown): value is RollHistoryEntry => {
   if (!value || typeof value !== 'object') return false
   const record = value as Record<string, unknown>
   return (
@@ -33,16 +33,16 @@ function isValidEntry(value: unknown): value is RollHistoryEntry {
 }
 
 // An unknown grade must not cost the user the whole entry.
-function dropUnknownGrade(entry: RollHistoryEntry): RollHistoryEntry {
+const dropUnknownGrade = (entry: RollHistoryEntry): RollHistoryEntry => {
   if (entry.grade === undefined || isRollGrade(entry.grade)) return entry
   const { grade: _grade, ...rest } = entry
   return rest
 }
 
-export function createLocalRollHistoryStorage(
+export const createLocalRollHistoryStorage = (
   maxEntries = DEFAULT_MAX_ENTRIES,
   storageKey = STORAGE_KEY,
-): RollHistoryStorage {
+): RollHistoryStorage => {
   const load = (): RollHistoryEntry[] => {
     if (typeof window === 'undefined' || !window.localStorage) return []
     try {

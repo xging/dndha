@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-function createRootRedirect(name: string, target: string): Plugin {
+const createRootRedirect = (name: string, target: string): Plugin => {
   return {
     name,
     configureServer(server) {
@@ -24,7 +24,7 @@ function createRootRedirect(name: string, target: string): Plugin {
 }
 
 /** Converts PNG/JPG files to WebP as soon as they land in public/assets. */
-function webpAssets(): Plugin {
+const webpAssets = (): Plugin => {
   return {
     name: 'webp-assets',
     apply: 'serve',

@@ -5,7 +5,7 @@ const ABILITIES: Record<string, AbilityId> = {
   сила: 'str', ловкость: 'dex', телосложение: 'con', интеллект: 'int', мудрость: 'wis', харизма: 'cha',
 }
 
-export function compactAbility(value: string): AbilityId {
+export const compactAbility = (value: string): AbilityId => {
   const ability = ABILITIES[value.toLowerCase()]
   if (!ability) throw new Error(`Unknown ability in compact library: ${value}`)
   return ability

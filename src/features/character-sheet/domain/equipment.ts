@@ -7,14 +7,14 @@ import {
 } from './equipmentSlots'
 
 /** Equipment only knows slots and item ids. Whether an item is allowed is not its concern. */
-export function findEquippedSlot(
+export const findEquippedSlot = (
   equipment: EquipmentRecord,
   itemId: string,
-): EquipmentSlotId | null {
+): EquipmentSlotId | null => {
   return EQUIPMENT_SLOT_IDS.find((slotId) => equipment.slots[slotId] === itemId) ?? null
 }
 
-export function unequipItem(equipment: EquipmentRecord, itemId: string): EquipmentRecord {
+export const unequipItem = (equipment: EquipmentRecord, itemId: string): EquipmentRecord => {
   const slotId = findEquippedSlot(equipment, itemId)
   if (!slotId) return equipment
   const slots = { ...equipment.slots }
@@ -26,11 +26,11 @@ export function unequipItem(equipment: EquipmentRecord, itemId: string): Equipme
  * Puts an item into a slot. A new item replaces the occupant, which stays in the inventory;
  * an item that was already equipped swaps places with the occupant.
  */
-export function equipInSlot(
+export const equipInSlot = (
   equipment: EquipmentRecord,
   itemId: string,
   slotId: EquipmentSlotId,
-): EquipmentRecord {
+): EquipmentRecord => {
   const from = findEquippedSlot(equipment, itemId)
   if (from === slotId) return equipment
   const occupant = equipment.slots[slotId]
@@ -40,17 +40,17 @@ export function equipInSlot(
 }
 
 /** First free fitting slot, then a free extra slot for items without one; null means "ask". */
-export function suggestSlot(
+export const suggestSlot = (
   equipment: EquipmentRecord,
   fittingSlots: readonly PrimarySlotId[],
-): EquipmentSlotId | null {
+): EquipmentSlotId | null => {
   const candidates: readonly EquipmentSlotId[] =
     fittingSlots.length > 0 ? fittingSlots : EXTRA_SLOT_IDS
   return candidates.find((slotId) => !equipment.slots[slotId]) ?? null
 }
 
 /** Clears every reference to an item that is leaving the inventory. */
-export function forgetItem(record: CharacterRecord, itemId: string): CharacterRecord {
+export const forgetItem = (record: CharacterRecord, itemId: string): CharacterRecord => {
   const rules = record.equipmentRules
   return {
     ...record,
@@ -87,7 +87,7 @@ type LegacyEquipment = {
  * Upgrades stored equipment and drops references to missing items. Legacy items always
  * stay in the inventory, so the worst case is an item that has to be equipped again.
  */
-export function normalizeEquipment(record: CharacterRecord): CharacterRecord {
+export const normalizeEquipment = (record: CharacterRecord): CharacterRecord => {
   const stored = record.equipment as Partial<EquipmentRecord> & LegacyEquipment
   const known = new Set(record.inventory.map((item) => item.id))
   const slots: EquipmentRecord['slots'] = {}
@@ -111,4 +111,4 @@ export function normalizeEquipment(record: CharacterRecord): CharacterRecord {
     for (const itemId of stored.accessoryItemInstanceIds ?? []) place(itemId, EXTRA_SLOT_IDS)
   }
   return { ...record, equipment: { slots } }
-}
+};

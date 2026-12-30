@@ -3,11 +3,11 @@ import { elementStatus, isUsable, markReady, restoreUse, spendElement } from '..
 import type { GameItemDefinition } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
 
-export function ElementUsage({ character, item, updateCharacter }: {
+export const ElementUsage = ({ character, item, updateCharacter }: {
   character: CharacterRecord
   item: GameItemDefinition
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
-}) {
+}) => {
   const { m } = useI18n()
   const t = m.catalog
   const element = character.elements?.find(({ definition }) => definition.id === item.id)

@@ -24,15 +24,15 @@ export const SPELLS: readonly SpellDefinition[] = compactSpells.map((spell) => (
   description: spell.description, higherLevel: spell.mechanics.upcasting_summary || undefined,
 }))
 
-export function getSpell(id: string): SpellDefinition | undefined {
+export const getSpell = (id: string): SpellDefinition | undefined => {
   return SPELLS.find((spell) => spell.id === id)
 }
 
-export function getSpellsByLevel(level: number): SpellDefinition[] {
+export const getSpellsByLevel = (level: number): SpellDefinition[] => {
   return SPELLS.filter((spell) => spell.level === level)
 }
 
-export function groupCharacterSpells(records: CharacterSpellRecord[]) {
+export const groupCharacterSpells = (records: CharacterSpellRecord[]) => {
   const entries = records.flatMap((known) => {
     const catalog = known.custom || known.definition ? undefined : getSpell(known.spellId)
     const local = known.definition && {

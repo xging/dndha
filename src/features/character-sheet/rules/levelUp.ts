@@ -4,11 +4,11 @@ import { getSubclass } from '../compendium/compactLibrary'
 import { getFeat } from '../compendium/feats'
 import { hpGainForLevel } from './engine'
 
-export function isAbilityImprovementLevel(classId: string, level: number) {
+export const isAbilityImprovementLevel = (classId: string, level: number) => {
   return compactHasFeatChoice(classId, level)
 }
 
-export function levelUpCharacter(current: CharacterRecord, {
+export const levelUpCharacter = (current: CharacterRecord, {
   hitDie, maximumHp, abilityCap, levelUpChoice, levelUpAsiA, levelUpAsiB, levelUpFeatId, levelUpSpellId, levelUpSubclassId,
 }: {
   hitDie: number
@@ -20,7 +20,7 @@ export function levelUpCharacter(current: CharacterRecord, {
   levelUpFeatId: string
   levelUpSpellId: string
   levelUpSubclassId?: string
-}): CharacterRecord {
+}): CharacterRecord => {
   const nextLevel = current.level + 1
   const automatic = current.automationMode !== 'manual'
   const nextAbilities = { ...current.abilities }

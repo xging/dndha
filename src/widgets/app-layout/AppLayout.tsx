@@ -4,7 +4,7 @@ type AppLayoutProps = {
   children: ReactNode
 }
 
-export function AppLayout({ children }: AppLayoutProps) {
+export const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -19,4 +19,4 @@ export function AppLayout({ children }: AppLayoutProps) {
       <main className="app-main">{children}</main>
     </div>
   )
-}
+};

@@ -18,7 +18,7 @@ export const DEFAULT_CAMPAIGN_RULES_STORAGE_STATE: CampaignRulesStorageState = {
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
-function defaultStorage(): StorageLike | null {
+const defaultStorage = (): StorageLike | null => {
   try {
     return typeof localStorage !== 'undefined' ? localStorage : null
   } catch {
@@ -26,14 +26,14 @@ function defaultStorage(): StorageLike | null {
   }
 }
 
-function freshDefaultState(): CampaignRulesStorageState {
+const freshDefaultState = (): CampaignRulesStorageState => {
   return {
     customPacks: [],
     activePackId: DEFAULT_CAMPAIGN_RULES_STORAGE_STATE.activePackId,
   }
 }
 
-export function loadCampaignRulesStorage(storage?: StorageLike | null): CampaignRulesStorageState {
+export const loadCampaignRulesStorage = (storage?: StorageLike | null): CampaignRulesStorageState => {
   const store = storage === undefined ? defaultStorage() : storage
   if (!store) return freshDefaultState()
   try {
@@ -59,10 +59,10 @@ export function loadCampaignRulesStorage(storage?: StorageLike | null): Campaign
   }
 }
 
-export function saveCampaignRulesStorage(
+export const saveCampaignRulesStorage = (
   state: CampaignRulesStorageState,
   storage?: StorageLike | null,
-): void {
+): void => {
   const store = storage === undefined ? defaultStorage() : storage
   if (!store) return
   try {

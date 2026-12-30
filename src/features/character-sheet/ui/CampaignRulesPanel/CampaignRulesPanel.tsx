@@ -13,6 +13,7 @@ import {
   downloadCampaignTemplate,
 } from '../../services/campaignRulesTransfer'
 import { CampaignPackEditor } from './CampaignPackEditor'
+import { CampaignField } from './CampaignField'
 import {
   createEmptyPackDraft,
   draftForEditingPack,
@@ -33,7 +34,7 @@ export type CampaignRulesPanelProps = {
 const FOCUSABLE_SELECTOR =
   'button:not(:disabled), input:not(:disabled):not([hidden]), select:not(:disabled), textarea:not(:disabled)'
 
-export function CampaignRulesPanel({
+export const CampaignRulesPanel = ({
   packs,
   activePackId,
   customPackIds,
@@ -41,7 +42,7 @@ export function CampaignRulesPanel({
   onImport,
   onRemove,
   onClose,
-}: CampaignRulesPanelProps) {
+}: CampaignRulesPanelProps) => {
   const dialogRef = useRef<HTMLElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const activePack = packs.find((pack) => pack.id === activePackId) ?? packs[0]
@@ -303,10 +304,7 @@ export function CampaignRulesPanel({
         )}
 
         {manualCopyOpen && (
-          <div className="campaign-panel-field">
-            <label className="campaign-panel-label" htmlFor="campaign-pack-manual-copy">
-              Campaign JSON to copy
-            </label>
+          <CampaignField label="Campaign JSON to copy" inputId="campaign-pack-manual-copy">
             <textarea
               id="campaign-pack-manual-copy"
               className="campaign-panel-textarea"
@@ -316,14 +314,11 @@ export function CampaignRulesPanel({
               value={serializeCampaignPack(activePack)}
               onFocus={(event) => event.currentTarget.select()}
             />
-          </div>
+          </CampaignField>
         )}
 
         {promptCopyOpen && (
-          <div className="campaign-panel-field">
-            <label className="campaign-panel-label" htmlFor="campaign-pack-ai-prompt">
-              AI prompt to copy
-            </label>
+          <CampaignField label="AI prompt to copy" inputId="campaign-pack-ai-prompt">
             <textarea
               id="campaign-pack-ai-prompt"
               className="campaign-panel-textarea"
@@ -333,7 +328,7 @@ export function CampaignRulesPanel({
               value={buildCampaignPackAiPrompt()}
               onFocus={(event) => event.currentTarget.select()}
             />
-          </div>
+          </CampaignField>
         )}
 
         {editorOpen && editorDraft && (
@@ -347,10 +342,7 @@ export function CampaignRulesPanel({
 
         {importOpen && (
           <div className="campaign-panel-import">
-            <div className="campaign-panel-field">
-              <label className="campaign-panel-label" htmlFor="campaign-pack-json">
-                Campaign rules JSON
-              </label>
+            <CampaignField label="Campaign rules JSON" inputId="campaign-pack-json">
               <textarea
                 id="campaign-pack-json"
                 className="campaign-panel-textarea"
@@ -359,7 +351,7 @@ export function CampaignRulesPanel({
                 rows={8}
                 onChange={(event) => setImportText(event.target.value)}
               />
-            </div>
+            </CampaignField>
 
             <div className="campaign-panel-actions">
               <label className="campaign-panel-btn">

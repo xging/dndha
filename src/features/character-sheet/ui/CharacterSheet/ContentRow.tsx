@@ -6,14 +6,14 @@ import { useI18n } from '../../i18n/useI18n'
 import { listLibrary, saveToLibrary } from '../../services/elementLibrary'
 import { InfoPanel } from '../InfoPanel/InfoPanel'
 
-export function ContentRow({ item, metadata, active, removable = true, onOpen, updateCharacter }: {
+export const ContentRow = ({ item, metadata, active, removable = true, onOpen, updateCharacter }: {
   item: GameItemDefinition
   metadata?: string
   active?: boolean
   removable?: boolean
   onOpen: () => void
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
-}) {
+}) => {
   const { m } = useI18n()
   const t = m.catalog
   const [confirming, setConfirming] = useState(false)

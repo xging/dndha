@@ -7,7 +7,7 @@ import { DEFAULT_FULL_BODY_IMAGE } from './SheetLayout'
 
 afterEach(cleanup)
 
-function makeFighter() {
+const makeFighter = () => {
   return {
     ...createCharacterRecord({
       name: 'Bram',
@@ -31,7 +31,8 @@ describe('Character Sheet & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     const img = screen.getByAltText('Default character silhouette') as HTMLImageElement
@@ -59,7 +60,8 @@ describe('Character Sheet & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
@@ -96,7 +98,8 @@ describe('Character Sheet & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
 
     fireEvent.click(screen.getByRole('tab', { name: 'Inventory' }))
@@ -147,7 +150,8 @@ describe('Character Sheet & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
     const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
     const equipment = async () => (await repo.get(hero.id))?.equipment
@@ -225,7 +229,8 @@ describe('Character Sheet & RPG Inventory', () => {
       <CharacterSheet
         character={hero}
         repository={repo}
-        onBack={vi.fn()}      />,
+        onBack={vi.fn()}
+      />,
     )
     fireEvent.click(screen.getByRole('tab', { name: 'Inventory' }))
 

@@ -3,10 +3,10 @@ import { getItem } from '../compendium'
 import type { CustomEquipType, InventoryItemRecord } from './character'
 import { armorSpecFor, shieldBonusFor } from './items'
 
-function customItem(
+const customItem = (
   customEquipType: CustomEquipType | null,
   customArmorClass: number | null = null,
-): InventoryItemRecord {
+): InventoryItemRecord => {
   return {
     id: 'item-1',
     catalogItemId: null,

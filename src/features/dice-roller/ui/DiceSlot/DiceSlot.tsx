@@ -13,7 +13,7 @@ export type DiceSlotProps = {
   onRemove: (dice: DiceType) => void
 }
 
-export function DiceSlot({
+export const DiceSlot = ({
   dice,
   quantity,
   disabled,
@@ -23,7 +23,7 @@ export function DiceSlot({
   quantityLabel,
   onAdd,
   onRemove,
-}: DiceSlotProps) {
+}: DiceSlotProps) => {
   const isSelected = quantity > 0
 
   return (

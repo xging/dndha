@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BASE_CAMPAIGN_PACK, HEROIC_START_PACK } from '../../domain/campaignRules'
 import { CampaignRulesButton } from './CampaignRulesButton'
 
-function renderButton(activePackId = BASE_CAMPAIGN_PACK.id) {
+const renderButton = (activePackId = BASE_CAMPAIGN_PACK.id) => {
   render(
     <CampaignRulesButton
       packs={[BASE_CAMPAIGN_PACK, HEROIC_START_PACK]}

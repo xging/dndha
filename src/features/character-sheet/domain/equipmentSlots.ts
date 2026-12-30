@@ -69,20 +69,20 @@ const PRIMARY_SLOT_LABELS: Record<PrimarySlotId, string> = {
   'ring-2': 'Ring 2',
 }
 
-export function isExtraSlot(slotId: EquipmentSlotId): slotId is ExtraSlotId {
+export const isExtraSlot = (slotId: EquipmentSlotId): slotId is ExtraSlotId => {
   return slotId.startsWith('extra-')
 }
 
-export function slotLabel(slotId: EquipmentSlotId): string {
+export const slotLabel = (slotId: EquipmentSlotId): string => {
   return isExtraSlot(slotId)
     ? `Extra ${slotId.slice('extra-'.length)}`
     : PRIMARY_SLOT_LABELS[slotId]
 }
 
-export function wearSlotLabel(slotId: WearSlotId): string {
+export const wearSlotLabel = (slotId: WearSlotId): string => {
   return slotId === 'ring' ? 'Ring' : PRIMARY_SLOT_LABELS[slotId]
 }
 
-export function slotsForWear(slotId: WearSlotId): PrimarySlotId[] {
+export const slotsForWear = (slotId: WearSlotId): PrimarySlotId[] => {
   return slotId === 'ring' ? ['ring-1', 'ring-2'] : [slotId]
-}
+};

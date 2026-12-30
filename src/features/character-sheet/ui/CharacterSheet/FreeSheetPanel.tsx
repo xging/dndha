@@ -13,6 +13,7 @@ import { InfoPanel, type InfoPanelContent } from '../InfoPanel/InfoPanel'
 import { GameCatalog } from './GameCatalog'
 import { ResourceSection } from './ResourceSection'
 import { FreeNumberField } from './FreeNumberField'
+import { FreeField } from './FreeField'
 import { AbilityAssignmentTools } from './AbilityAssignmentTools'
 import { buildCatalog, findCharacterFeature, saveCharacterSpell, saveCustomElement } from '../../domain/characterElements'
 import { listLibrary } from '../../services/elementLibrary'
@@ -22,6 +23,8 @@ import { SpellDetails } from './SpellDetails'
 import { ElementDetails } from './ElementDetails'
 import { ElementUsage } from './ElementUsage'
 import { pactMagicSlots, updatePactMagic } from '../../domain/compactProgression'
+import type { SheetEditorSelection } from './SheetEditorSelection'
+import { SpellMechanicsEditor } from './SpellMechanicsEditor'
 
 const COMBAT_FIELDS = {
   armorClassOverride: { label: 'Armor Class', itemKey: 'ac' },
@@ -33,17 +36,9 @@ const SPELL_FIELDS = {
   spellSaveDc: { label: 'Spell Save DC' },
 } as const
 
-export type FreeSheetSelection =
-  | { kind: 'ability' | 'savingThrow'; ability: AbilityId }
-  | { kind: 'skill'; id: string }
-  | { kind: 'spellDetails' | 'editSpell' | 'castSpell' | 'contentDetails' | 'editContent'; id: string }
-  | { kind: 'combat'; field: keyof typeof COMBAT_FIELDS }
-  | { kind: 'spellStat'; field: keyof typeof SPELL_FIELDS }
-  | { kind: 'effects' | 'hp' | 'progress' | 'abilities' | 'spells' | 'resources' | 'profile' | 'notes' | 'spellSlots' | 'spellMechanics' | 'skills' }
-
 type Props = {
   extraControls?: ReactNode
-  selection: FreeSheetSelection
+  selection: SheetEditorSelection
   character: CharacterRecord
   characterClass?: ClassDefinition
   campaignRules?: ResolvedCampaignRules | null
@@ -55,15 +50,15 @@ type Props = {
   saveError: string | null
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
   onClose: () => void
-  onNavigate: (selection: FreeSheetSelection) => void
+  onNavigate: (selection: SheetEditorSelection) => void
   onAdjustSpellSlot: (levelIndex: number, delta: number) => void
   onAdjustFeatureUses: (featureId: string, delta: number) => void
 }
 
-export function FreeSheetPanel({
+export const FreeSheetPanel = ({
   extraControls, selection, character, characterClass, campaignRules, spellSlots = [], spellSaveDC, spellAttack, spellAbility,
   flushSave, saveError, updateCharacter, onClose, onNavigate, onAdjustSpellSlot, onAdjustFeatureUses,
-}: Props) {
+}: Props) => {
   const { m, locale } = useI18n()
   const controlsRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -257,12 +252,11 @@ export function FreeSheetPanel({
         else skillBonuses[id] = value
         return { ...current, free: { ...free, skillBonuses } }
       }) : <>
-        <label className="free-field">
-          <span>Proficiency</span>
+        <FreeField label="Proficiency">
           <select value={proficiency} onChange={(event) => setSkill(record?.customBonus ?? null, event.target.value as SkillProficiencyLevel)}>
             <option value="none">None</option><option value="proficient">Proficient</option><option value="expertise">Expertise</option>
           </select>
-        </label>
+        </FreeField>
         <FreeNumberField key={id} label={`${label} Bonus`} value={record?.customBonus ?? null} optional
           onCommit={(value) => setSkill(value, proficiency)} />
         {character.setup && (record ?
@@ -302,7 +296,9 @@ export function FreeSheetPanel({
         updateCharacter(current => ({ ...current, activeEffects: [...new Set([...(current.activeEffects ?? []), name])] }))
         setEffectName('')
       }}>
-        <label className="free-field">Condition or effect<input value={effectName} onChange={event => setEffectName(event.target.value)} /></label>
+        <FreeField label="Condition or effect">
+          <input value={effectName} onChange={event => setEffectName(event.target.value)} />
+        </FreeField>
         <button className="sheet-btn" disabled={!effectName.trim()}>Add effect</button>
       </form>
     </>)
@@ -338,7 +334,7 @@ export function FreeSheetPanel({
   if (selection.kind === 'progress') {
     return closeable('Level & Experience', <>
       {!isFree && <fieldset><legend>Level-up rules</legend>
-        <label className="free-field">Automation
+        <FreeField label="Automation">
           <select value={character.automationMode ?? 'automatic'} onChange={(event) => {
             const automationMode = event.target.value === 'manual' ? 'manual' : 'automatic'
             updateCharacter((current) => ({ ...current, automationMode }))
@@ -346,7 +342,7 @@ export function FreeSheetPanel({
             <option value="manual">Manual</option>
             <option value="automatic">Automatic (with confirmation)</option>
           </select>
-        </label>
+        </FreeField>
         {([['autoLevelHp', 'Apply HP increases'], ['autoLevelAbilities', 'Apply ability increases']] as const).map(([key, label]) =>
           <label key={key} className="free-check"><input type="checkbox" checked={character[key] !== false}
             onChange={event => {
@@ -367,76 +363,10 @@ export function FreeSheetPanel({
   }
 
   if (selection.kind === 'spellMechanics') {
-    const knownSpells = buildCatalog(character, DND_2024_PRESET, [], listLibrary())
-      .filter(({ onCharacter, definition }) => onCharacter && definition.category === 'spell')
-      .map(({ definition }) => definition)
-    const freeSaveDc = breakdown(data.spellSaveDc, 'spellSaveDc')
-    const freeAttack = breakdown(data.spellAttack, 'spellAttack')
-    const saveDc = isFree ? freeSaveDc.assigned ? freeSaveDc.total : null : spellSaveDC
-    const attack = isFree ? freeAttack.assigned ? freeAttack.total : null : spellAttack
-    return closeable(m.catalog.spellSettings, <div className="spell-settings">
-      <button type="button" className="sheet-btn" onClick={() => onNavigate({ kind: 'spellSlots' })}>{m.manageSlots}</button>
-      {spellSlots.some(Boolean) && <div className="short-slots" role="group" aria-label="Spell slots">
-        {spellSlots.map((maximum, index) => {
-          if (maximum <= 0) return null
-          const spent = character.spellSlotOverrides?.[String(index)] ?? 0
-          const remaining = Math.max(0, maximum - spent)
-          const level = index + 1
-          return <div className="short-slot-cell" key={index}>
-            <button type="button" className="short-slot-use" aria-label={m.useSlot(level, remaining, maximum)}
-              disabled={remaining <= 0} onClick={() => onAdjustSpellSlot(index, 1)}>
-              <span>{m.lvl(level)}</span>
-              {maximum > 5 ? <span className="short-slot-count">{remaining}/{maximum}</span>
-                : <span className="short-pips" aria-hidden="true">
-                  {Array.from({ length: maximum }, (_, pip) => <i key={pip} className={pip < remaining ? 'is-full' : ''} />)}
-                </span>}
-            </button>
-            <button type="button" className="short-slot-restore" aria-label={m.restoreSlot(level)}
-              disabled={spent <= 0} onClick={() => onAdjustSpellSlot(index, -1)}>+</button>
-          </div>
-        })}
-      </div>}
-      {pactSlots && <div className="short-slots" role="group" aria-label={locale === 'ru' ? 'Ячейки Магии договора' : 'Pact Magic slots'}>
-        <div className="short-slot-cell">
-          <button type="button" className="short-slot-use"
-            aria-label={locale === 'ru'
-              ? `Потратить ячейку договора ${pactSlots.level} уровня, осталось ${Math.max(0, pactSlots.capacity - pactSlots.spent)} из ${pactSlots.capacity}`
-              : `Use Pact Magic level ${pactSlots.level} slot, ${Math.max(0, pactSlots.capacity - pactSlots.spent)} of ${pactSlots.capacity} left`}
-            disabled={pactSlots.spent >= pactSlots.capacity}
-            onClick={() => updateCharacter((current) => {
-              const slots = pactMagicSlots(current)
-              if (!slots) throw new Error('Pact Magic slots are unavailable')
-              return updatePactMagic(current, (state) => ({ ...state, spent: Math.min(slots.capacity, state.spent + 1) }))
-            })}>
-            <span>{locale === 'ru' ? 'Договор' : 'Pact'} {m.lvl(pactSlots.level)}</span>
-            <span className="short-slot-count">{Math.max(0, pactSlots.capacity - pactSlots.spent)}/{pactSlots.capacity}</span>
-          </button>
-          <button type="button" className="short-slot-restore" aria-label={locale === 'ru'
-            ? `Вернуть ячейку договора ${pactSlots.level} уровня` : `Restore Pact Magic level ${pactSlots.level} slot`}
-            disabled={pactSlots.spent <= 0}
-            onClick={() => updateCharacter((current) => updatePactMagic(current, (state) => ({
-              ...state, spent: Math.max(0, state.spent - 1),
-            })))}>+</button>
-        </div>
-      </div>}
-      {knownSpells.length > 0 && <label className="free-field">{m.concentration}
-        <select value={character.concentrationSpellId ?? ''} onChange={(event) => {
-          const id = event.target.value || null
-          updateCharacter((current) => ({ ...current, concentrationSpellId: id }))
-        }}>
-          <option value="">{m.none}</option>
-          {knownSpells.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>}
-      <button type="button" className="sheet-btn" onClick={() => onNavigate({ kind: 'spellStat', field: 'spellSaveDc' })}>
-        {m.spellSaveDc}: {saveDc ?? '—'}
-      </button>
-      <button type="button" className="sheet-btn" onClick={() => onNavigate({ kind: 'spellStat', field: 'spellAttack' })}>
-        {m.spellAttack}: {attack == null ? '—' : formatSigned(attack)}
-      </button>
-      {spellAbility && <p>{m.ability}: {spellAbility.toUpperCase()}</p>}
-      <button type="button" className="sheet-btn" onClick={() => onNavigate({ kind: 'resources' })}>{m.resources}</button>
-    </div>)
+    return closeable(m.catalog.spellSettings, <SpellMechanicsEditor
+      character={character} spellSlots={spellSlots} spellSaveDC={spellSaveDC} spellAttack={spellAttack}
+      spellAbility={spellAbility} updateCharacter={updateCharacter} onNavigate={onNavigate}
+      onAdjustSpellSlot={onAdjustSpellSlot} />)
   }
 
   if (selection.kind === 'contentDetails' || selection.kind === 'editContent') {

@@ -11,6 +11,6 @@ export const FEATS: readonly FeatDefinition[] = compactFeats.map((feat) => ({
   id: feat.id, name: feat.name.ru, category: feat.category, description: '',
 }))
 
-export function getFeat(id: string): FeatDefinition | undefined {
+export const getFeat = (id: string): FeatDefinition | undefined => {
   return FEATS.find((feat) => feat.id === id)
 }

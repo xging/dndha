@@ -18,7 +18,7 @@ export type GameItemProgression = {
   custom?: string
 }
 
-export function itemSpellLevel(item: GameItemDefinition): number | null {
+export const itemSpellLevel = (item: GameItemDefinition): number | null => {
   const text = item.properties?.find(({ name }) => name === 'Level')?.value.trim()
   if (!text) return null
   const level = Number(text)
@@ -103,7 +103,7 @@ export type GameCatalogFilter = {
   level?: number
 }
 
-export function filterGameCatalog(items: readonly GameItemDefinition[], filter: GameCatalogFilter): GameItemDefinition[] {
+export const filterGameCatalog = (items: readonly GameItemDefinition[], filter: GameCatalogFilter): GameItemDefinition[] => {
   const search = filter.search?.trim().toLocaleLowerCase()
   return items.filter((item) =>
     (!search || item.name.toLocaleLowerCase().includes(search)) &&
@@ -120,14 +120,14 @@ export function filterGameCatalog(items: readonly GameItemDefinition[], filter: 
   )
 }
 
-export function itemMatchesClass(item: GameItemDefinition, classId: string): boolean {
+export const itemMatchesClass = (item: GameItemDefinition, classId: string): boolean => {
   if (item.classAssociation === 'none') return true
   const ids = item.classIds ?? []
   if (item.classAssociation === 'all' || ids.length === 0) return true
   return ids.includes(classId)
 }
 
-export function itemMatchesRace(item: GameItemDefinition, raceId: string): boolean {
+export const itemMatchesRace = (item: GameItemDefinition, raceId: string): boolean => {
   if (item.raceAssociation === 'none' || item.speciesAssociation === 'none') return true
   const ids = item.raceIds ?? item.speciesIds ?? []
   if (item.raceAssociation === 'all' || item.speciesAssociation === 'all' || ids.length === 0) return true
@@ -142,12 +142,12 @@ export type CatalogRecommendation = {
 export type CatalogRecommendationReason =
   | 'class' | 'race' | 'suggestedSpell' | 'raceTrait' | 'classFeature' | 'subclass'
 
-export function catalogRecommendation(
+export const catalogRecommendation = (
   item: GameItemDefinition,
   character: { classId: string; speciesId: string; level?: number },
   suggestedSpellIds: ReadonlySet<string> = new Set(),
   classEligible = true,
-): CatalogRecommendation {
+): CatalogRecommendation => {
   const reasons: CatalogRecommendationReason[] = []
   if (item.recommendedLevel !== undefined &&
       (character.level === undefined || character.level < item.recommendedLevel)) {
@@ -177,4 +177,4 @@ export function catalogRecommendation(
     reasons.push('subclass')
   }
   return { recommended: reasons.length > 0, reasons: [...new Set(reasons)] }
-}
+};

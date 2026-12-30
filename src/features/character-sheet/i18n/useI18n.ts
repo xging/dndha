@@ -4,7 +4,7 @@ import { messages, type Locale } from './messages'
 const KEY = 'dndha.locale'
 const listeners = new Set<() => void>()
 
-function readLocale(): Locale {
+const readLocale = (): Locale => {
   try {
     return localStorage.getItem(KEY) === 'ru' ? 'ru' : 'en'
   } catch {
@@ -14,15 +14,15 @@ function readLocale(): Locale {
 
 let locale: Locale = readLocale()
 
-function emit() {
+const emit = () => {
   listeners.forEach((listener) => listener())
 }
 
-export function getLocale(): Locale {
+export const getLocale = (): Locale => {
   return locale
 }
 
-export function setLocale(next: Locale) {
+export const setLocale = (next: Locale) => {
   locale = next
   try {
     localStorage.setItem(KEY, next)
@@ -33,12 +33,12 @@ export function setLocale(next: Locale) {
   emit()
 }
 
-function subscribe(listener: () => void) {
+const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
 
-export function useI18n() {
+export const useI18n = () => {
   const current = useSyncExternalStore(subscribe, getLocale, () => 'en' as Locale)
   useEffect(() => {
     document.documentElement.lang = current

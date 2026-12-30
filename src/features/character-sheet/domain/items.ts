@@ -44,14 +44,14 @@ const MAX_DEX_BONUS: Partial<Record<CustomEquipType, number | null>> = {
   'heavy-armor': 0,
 }
 
-export function isArmorKind(kind: ItemKind): boolean {
+export const isArmorKind = (kind: ItemKind): boolean => {
   return kind === 'light-armor' || kind === 'medium-armor' || kind === 'heavy-armor'
 }
 
-export function armorSpecFor(
+export const armorSpecFor = (
   item: InventoryItemRecord | undefined,
   catalogItem: ItemDefinition | undefined,
-): ArmorSpec | null {
+): ArmorSpec | null => {
   if (catalogItem) {
     return catalogItem.armorBase
       ? { base: catalogItem.armorBase, maxDexBonus: catalogItem.maxDexBonus ?? null }
@@ -63,14 +63,14 @@ export function armorSpecFor(
   return { base: item.customArmorClass ?? DEFAULT_CUSTOM_ARMOR_CLASS[type] ?? 10, maxDexBonus }
 }
 
-export function shieldBonusFor(item: InventoryItemRecord | undefined): number {
+export const shieldBonusFor = (item: InventoryItemRecord | undefined): number => {
   if (!item) return 0
   return item.customEquipType === 'shield'
     ? (item.customArmorClass ?? SHIELD_AC_BONUS)
     : SHIELD_AC_BONUS
 }
 
-function catalogKind(item: ItemDefinition): ItemKind {
+const catalogKind = (item: ItemDefinition): ItemKind => {
   if (item.category === 'Weapons') return 'weapon'
   if (item.category !== 'Armor') return 'gear'
   if (item.type === 'Shield') return 'shield'
@@ -80,19 +80,19 @@ function catalogKind(item: ItemDefinition): ItemKind {
   return 'light-armor'
 }
 
-function slotsForKind(kind: ItemKind): PrimarySlotId[] {
+const slotsForKind = (kind: ItemKind): PrimarySlotId[] => {
   if (kind === 'weapon') return ['main-hand', 'off-hand']
   if (kind === 'shield') return ['off-hand', 'main-hand']
   return isArmorKind(kind) ? ['chest'] : []
 }
 
-export function itemName(item: InventoryItemRecord): string {
+export const itemName = (item: InventoryItemRecord): string => {
   return (
     item.customName ?? (item.catalogItemId ? getItem(item.catalogItemId)?.name : null) ?? 'Unknown Item'
   )
 }
 
-export function resolveItemProfile(item: InventoryItemRecord): ItemProfile {
+export const resolveItemProfile = (item: InventoryItemRecord): ItemProfile => {
   const catalogItem = item.catalogItemId ? getItem(item.catalogItemId) : undefined
   if (catalogItem) {
     const kind = catalogKind(catalogItem)
@@ -138,4 +138,4 @@ export function resolveItemProfile(item: InventoryItemRecord): ItemProfile {
     effects: traits.effects ?? null,
     bonuses: traits.bonuses ?? {},
   }
-}
+};

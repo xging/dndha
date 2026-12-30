@@ -6,7 +6,7 @@ import { itemName, resolveItemProfile } from '../../domain/items'
 import type { RuleViolation } from '../../rules/equipment/types'
 import type { EquipmentController } from './useEquipment'
 
-export function ViolationList({
+export const ViolationList = ({
   violations,
   changedItemName,
   onMute,
@@ -15,7 +15,7 @@ export function ViolationList({
   /** Names the item only where a warning concerns a different one. */
   changedItemName?: string
   onMute?: (key: string) => void
-}) {
+}) => {
   return (
     <ul className="equip-violations">
       {violations.map((violation) => (
@@ -37,13 +37,13 @@ export function ViolationList({
 }
 
 /** Equipment state and actions of one item, shared by the bag and the equipment slots. */
-export function ItemEquipmentSection({
+export const ItemEquipmentSection = ({
   item,
   equipment,
 }: {
   item: InventoryItemRecord
   equipment: EquipmentController
-}) {
+}) => {
   const slotId = findEquippedSlot(equipment.character.equipment, item.id)
   const attuned = isAttuned(equipment.character, item.id)
   const violations = equipment.violationsFor(item.id)

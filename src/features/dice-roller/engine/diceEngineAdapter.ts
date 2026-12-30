@@ -45,17 +45,17 @@ const defaultEngineFactory: DiceEngineFactory = async (container) => {
   }) as unknown as DiceEngineInstance
 }
 
-function supportsWebGL(): boolean {
+const supportsWebGL = (): boolean => {
   const canvas = document.createElement('canvas')
   return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'))
 }
 
 const noop = (): void => {}
 
-export function createDiceEngineAdapter({
+export const createDiceEngineAdapter = ({
   container,
   engineFactory = defaultEngineFactory,
-}: DiceEngineAdapterOptions): DiceEngineAdapter {
+}: DiceEngineAdapterOptions): DiceEngineAdapter => {
   let engine: DiceEngineInstance | null = null
   let initialization: Promise<void> | null = null
   let isRolling = false

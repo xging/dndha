@@ -49,7 +49,7 @@ export type UseEquipmentInput = EquipmentReference & {
  * Connects the equipment, attunement and rules modules for the UI. This is the only place
  * that decides what to do with a rule result: ask the player, then do what they chose.
  */
-export function useEquipment({ character, updateCharacter, classes, species }: UseEquipmentInput) {
+export const useEquipment = ({ character, updateCharacter, classes, species }: UseEquipmentInput) => {
   const [dialog, setDialog] = useState<EquipmentDialogState | null>(null)
   const [pending, setPending] = useState<PendingChange | null>(null)
 

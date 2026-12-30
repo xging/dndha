@@ -36,7 +36,7 @@ const custom = (
   customTraits,
 })
 
-function hero(classId: string, gear: Gear, extra: Partial<CharacterRecord> = {}): CharacterRecord {
+const hero = (classId: string, gear: Gear, extra: Partial<CharacterRecord> = {}): CharacterRecord => {
   const items = Object.values(gear).map((entry) => (typeof entry === 'string' ? catalog(entry) : entry))
   return {
     ...createCharacterRecord({

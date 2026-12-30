@@ -4,6 +4,7 @@ import { EMPTY_CUSTOM_ITEM_STATS, parseCustomItemStats, type CustomItemInput } f
 import type { EquipmentReference } from '../../rules/equipment/engine'
 import { CustomItemStatsFields } from './CustomItemStatsFields'
 import { RPG_ICON_OPTIONS, RpgItemIcon, resolveItemIconId, type RpgIconId } from './RpgIcons'
+import { InventoryField } from './InventoryField'
 
 const CATEGORIES: readonly ('All' | ItemCategory)[] = [
   'All',
@@ -22,12 +23,12 @@ export type AddItemModalProps = {
   onClose: () => void
 }
 
-export function AddItemModal({
+export const AddItemModal = ({
   reference,
   onAddCatalogItem,
   onAddCustomItem,
   onClose,
-}: AddItemModalProps) {
+}: AddItemModalProps) => {
   const [mode, setMode] = useState<'catalog' | 'custom'>('catalog')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<'All' | ItemCategory>('All')
@@ -178,8 +179,7 @@ export function AddItemModal({
           </div>
         ) : (
           <form className="inv-custom-form" onSubmit={handleCreateCustom}>
-            <label className="inv-field">
-              <span>Name *</span>
+            <InventoryField label="Name *">
               <input
                 type="text"
                 aria-label="Custom item name"
@@ -188,7 +188,7 @@ export function AddItemModal({
                 onChange={(event) => setCustomName(event.target.value)}
                 required
               />
-            </label>
+            </InventoryField>
 
             <div className="inv-field">
               <span>Icon</span>
@@ -210,8 +210,7 @@ export function AddItemModal({
               </div>
             </div>
 
-            <label className="inv-field">
-              <span>Quantity</span>
+            <InventoryField label="Quantity">
               <input
                 type="number"
                 min={1}
@@ -222,7 +221,7 @@ export function AddItemModal({
                   setCustomQuantity(Number.isNaN(val) ? 1 : Math.max(1, val))
                 }}
               />
-            </label>
+            </InventoryField>
 
             <CustomItemStatsFields
               labelPrefix="Custom item"
@@ -231,8 +230,7 @@ export function AddItemModal({
               onChange={setCustomStats}
             />
 
-            <label className="inv-field">
-              <span>Description</span>
+            <InventoryField label="Description">
               <textarea
                 rows={3}
                 aria-label="Custom item description"
@@ -240,7 +238,7 @@ export function AddItemModal({
                 value={customDescription}
                 onChange={(event) => setCustomDescription(event.target.value)}
               />
-            </label>
+            </InventoryField>
 
             <button type="submit" className="sheet-btn inv-custom-submit">
               Create Item

@@ -1,10 +1,10 @@
 import { useEffect, type RefObject } from 'react'
 
-export function useClickOutside(
+export const useClickOutside = (
   ref: RefObject<HTMLElement | null>,
   enabled: boolean,
   onOutsideClick: () => void,
-): void {
+): void => {
   useEffect(() => {
     if (!enabled) return
 

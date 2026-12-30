@@ -3,14 +3,15 @@ import type { CharacterRecord } from '../../domain/character'
 import { pactMagicSlots, updatePactMagic } from '../../domain/compactProgression'
 import { itemSpellLevel, type GameItemDefinition } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
+import { FreeField } from './FreeField'
 import { SpellProgression } from './SpellProgression'
 
-export function SpellCasting({ character, item, spellSlots, updateCharacter }: {
+export const SpellCasting = ({ character, item, spellSlots, updateCharacter }: {
   character: CharacterRecord
   item: GameItemDefinition
   spellSlots: readonly number[]
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
-}) {
+}) => {
   const { m, locale } = useI18n()
   const t = m.catalog
   const [selected, setSelected] = useState('')
@@ -37,15 +38,14 @@ export function SpellCasting({ character, item, spellSlots, updateCharacter }: {
       {higherLevel && <p>{higherLevel}</p>}
       <SpellProgression character={character} item={item} upgradeLevel={upgradeLevel} updateCharacter={updateCharacter} />
       {choice ? <>
-        <label className="free-field">
-          <span>{t.castSlot}</span>
+        <FreeField label={t.castSlot}>
           <select value={choice.key} onChange={(event) => setSelected(event.target.value)}>
             {options.map(({ key, level, remaining, maximum, pact: isPact }) =>
               <option key={key} value={key} disabled={!remaining}>
                 {t.castSlotOption(level, remaining, maximum)}{isPact ? (locale === 'ru' ? ' (Магия договора)' : ' (Pact Magic)') : ''}
               </option>)}
           </select>
-        </label>
+        </FreeField>
         <button type="button" className="sheet-btn" onClick={() => updateCharacter((current) => {
           const stillKnown = current.spells.some((spell) => spell.spellId === item.id) ||
             current.elements?.some(({ definition }) => definition.id === item.id && definition.category === 'spell')

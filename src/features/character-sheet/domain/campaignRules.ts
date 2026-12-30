@@ -184,7 +184,7 @@ export const BUILT_IN_CAMPAIGN_PACKS: readonly CampaignRulesPack[] = [
   GRITTY_START_PACK,
 ]
 
-export function resolveCampaignRules(pack?: CampaignRulesPack | null): ResolvedCampaignRules {
+export const resolveCampaignRules = (pack?: CampaignRulesPack | null): ResolvedCampaignRules => {
   const resolvedPack = pack ?? BASE_CAMPAIGN_PACK
   const creation = resolvedPack.creation ?? {}
   const progression = resolvedPack.progression ?? {}
@@ -242,12 +242,12 @@ export function resolveCampaignRules(pack?: CampaignRulesPack | null): ResolvedC
 export const BASE_RESOLVED_RULES: ResolvedCampaignRules = resolveCampaignRules(BASE_CAMPAIGN_PACK)
 
 /** HP gains for levels 2..level when the pack grants the maximum die instead of the average. */
-export function perLevelHpGains(input: {
+export const perLevelHpGains = (input: {
   hitDie: number
   level: number
   mode: HpPerLevelMode
   conScore?: number
-}): Record<number, number> {
+}): Record<number, number> => {
   if (input.mode !== 'maximum') return {}
   const conModifier = Math.floor(((input.conScore ?? 10) - 10) / 2)
   const gains: Record<number, number> = {}
@@ -272,11 +272,11 @@ export const CAMPAIGN_HIT_DIE_SIZES: readonly number[] = [4, 6, 8, 10, 12, 20]
 const SPECIES_SIZES: readonly string[] = ['Small', 'Medium', 'Large', 'Small or Medium']
 const PACK_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isIntInRange(value: unknown, min: number, max: number): value is number {
+const isIntInRange = (value: unknown, min: number, max: number): value is number => {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
 }
 
@@ -285,14 +285,14 @@ type ErrorCollector = {
   add: (path: string, message: string) => void
 }
 
-function optionalInt(
+const optionalInt = (
   collector: ErrorCollector,
   record: Record<string, unknown>,
   key: string,
   path: string,
   min: number,
   max: number,
-): number | undefined {
+): number | undefined => {
   const value = record[key]
   if (value === undefined) return undefined
   if (!isIntInRange(value, min, max)) {
@@ -302,13 +302,13 @@ function optionalInt(
   return value
 }
 
-function validateIdList(
+const validateIdList = (
   collector: ErrorCollector,
   value: unknown,
   path: string,
   knownIds: ReadonlySet<string>,
   label: string,
-): string[] | undefined {
+): string[] | undefined => {
   if (value === undefined) return undefined
   if (!Array.isArray(value)) {
     collector.add(path, `Expected an array of ${label} ids.`)
@@ -329,12 +329,12 @@ function validateIdList(
   return ids
 }
 
-function validateAddedSpecies(
+const validateAddedSpecies = (
   collector: ErrorCollector,
   value: unknown,
   path: string,
   takenIds: ReadonlySet<string>,
-): SpeciesDefinition[] | undefined {
+): SpeciesDefinition[] | undefined => {
   if (value === undefined) return undefined
   if (!Array.isArray(value)) {
     collector.add(path, 'Expected an array of species definitions.')
@@ -415,7 +415,7 @@ function validateAddedSpecies(
   return species
 }
 
-export function validateCampaignPack(input: unknown): CampaignPackValidationResult {
+export const validateCampaignPack = (input: unknown): CampaignPackValidationResult => {
   const collector: ErrorCollector = {
     errors: [],
     add: (path, message) => collector.errors.push({ path, message }),
@@ -715,9 +715,9 @@ export function validateCampaignPack(input: unknown): CampaignPackValidationResu
   return { pack, errors }
 }
 
-export function parseCampaignPackJson(
+export const parseCampaignPackJson = (
   text: string,
-): CampaignPackValidationResult {
+): CampaignPackValidationResult => {
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
@@ -735,19 +735,19 @@ export function parseCampaignPackJson(
   return validateCampaignPack(parsed)
 }
 
-export function serializeCampaignPack(pack: CampaignRulesPack): string {
+export const serializeCampaignPack = (pack: CampaignRulesPack): string => {
   return `${JSON.stringify(pack, null, 2)}\n`
 }
 
-export function campaignPackFileName(pack: CampaignRulesPack): string {
+export const campaignPackFileName = (pack: CampaignRulesPack): string => {
   return `${pack.id}-campaign-rules.json`
 }
 
-export function isBuiltInPackId(id: string): boolean {
+export const isBuiltInPackId = (id: string): boolean => {
   return BUILT_IN_CAMPAIGN_PACKS.some((entry) => entry.id === id)
 }
 
-export function diffCampaignPack(pack: CampaignRulesPack): string[] {
+export const diffCampaignPack = (pack: CampaignRulesPack): string[] => {
   const resolved = resolveCampaignRules(pack)
   const base = BASE_RESOLVED_RULES
   const lines: string[] = []
@@ -822,7 +822,7 @@ export function diffCampaignPack(pack: CampaignRulesPack): string[] {
 }
 
 /** Slug id for a pack being created from a display name, e.g. "Dark North!" → "dark-north". */
-export function slugifyCampaignPackId(name: string): string {
+export const slugifyCampaignPackId = (name: string): string => {
   const slug = name
     .toLowerCase()
     .trim()
@@ -836,7 +836,7 @@ export function slugifyCampaignPackId(name: string): string {
  * content id the app knows, and a complete example. The app itself never
  * calls an AI; the answer still goes through import validation.
  */
-export function buildCampaignPackAiPrompt(): string {
+export const buildCampaignPackAiPrompt = (): string => {
   const lines = [
     'You are helping a Dungeon Master create a campaign rules pack for a D&D 5e 2024 character app.',
     'Reply with only the JSON pack — no explanations, no Markdown fences.',
@@ -859,4 +859,4 @@ export function buildCampaignPackAiPrompt(): string {
     'Now create the pack I describe next. Keep only the fields that differ from base 5e 2024.',
   ]
   return `${lines.join('\n')}\n`
-}
+};

@@ -1,6 +1,6 @@
 import { Engine } from '@babylonjs/core/Engines/engine'
 
-function createEngine(canvas) {
+const createEngine = (canvas) => {
   const engine = new Engine(canvas, true, {
     preserveDrawingBuffer: true,
     stencil: true,

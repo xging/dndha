@@ -21,7 +21,7 @@ const bagItem = (id: string, extra: Partial<InventoryItemRecord> = {}): Inventor
   ...extra,
 })
 
-function hero(inventory: InventoryItemRecord[], equipment: EquipmentRecord = { slots: {} }): CharacterRecord {
+const hero = (inventory: InventoryItemRecord[], equipment: EquipmentRecord = { slots: {} }): CharacterRecord => {
   return {
     ...createCharacterRecord({
       name: 'Bram',

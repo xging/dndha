@@ -17,6 +17,7 @@ import {
   type GameRulesPreset,
 } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
+import { FreeField } from './FreeField'
 import { deleteFromLibrary, listLibrary, saveToLibrary } from '../../services/elementLibrary'
 import { ElementDetails } from './ElementDetails'
 import { ElementForm } from './ElementForm'
@@ -33,10 +34,10 @@ type Props = {
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
 }
 
-export function GameCatalog({
+export const GameCatalog = ({
   character, preset, characterItems, suggestedSpellIds, initialCategories = [],
   classes, species, updateCharacter,
-}: Props) {
+}: Props) => {
   const { m } = useI18n()
   const t = m.catalog
   const [library, setLibrary] = useState(listLibrary)
@@ -247,19 +248,17 @@ export function GameCatalog({
             onClick={() => setLevelFilter('3+')}>3+</button>}
         </div>
       )}
-      {!spellPicker && <label className="free-field catalog-search">
-        <span>{t.search}</span>
+      {!spellPicker && <FreeField label={t.search} className="catalog-search">
         <input type="search" value={search} placeholder={t.search}
           onChange={(event) => setSearch(event.target.value)} />
-      </label>}
+      </FreeField>}
       <details className="catalog-filter-panel">
         <summary>{t.filters}{activeFilters > 0 && <span>{t.filterCount(activeFilters)}</span>}</summary>
         <div className="catalog-filter-content">
-          {spellPicker && <label className="free-field catalog-search">
-            <span>{t.search}</span>
+          {spellPicker && <FreeField label={t.search} className="catalog-search">
             <input type="search" value={search} placeholder={t.search}
               onChange={(event) => setSearch(event.target.value)} />
-          </label>}
+          </FreeField>}
           <div className="catalog-filters" role="group" aria-label={t.kind}>
             {(['', ...GAME_ITEM_CATEGORIES] as const).map((value) => (
               <button key={value} type="button" className="catalog-filter"
@@ -275,8 +274,7 @@ export function GameCatalog({
             {t.suggestedOnly}
           </label>}
           <div className="catalog-pair">
-            <label className="free-field">
-              <span>{t.class}</span>
+            <FreeField label={t.class}>
               <select value={classFilter} onChange={(event) => {
                 setClassFilter(event.target.value)
                 if (event.target.value) setSuggestedOnly(false)
@@ -286,43 +284,38 @@ export function GameCatalog({
                 {character.classId && !classOptions.some((entry) => entry.id === character.classId) &&
                   <option value={character.classId}>{currentClassName}</option>}
               </select>
-            </label>
-            <label className="free-field">
-              <span>{t.race}</span>
+            </FreeField>
+            <FreeField label={t.race}>
               <select value={raceFilter} onChange={(event) => setRaceFilter(event.target.value)}>
                 <option value="">{t.allRaces}</option>
                 {raceOptions.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
                 {character.speciesId && !raceOptions.some((entry) => entry.id === character.speciesId) &&
                   <option value={character.speciesId}>{currentRaceName}</option>}
               </select>
-            </label>
-            <label className="free-field">
-              <span>{t.type}</span>
+            </FreeField>
+            <FreeField label={t.type}>
               <select value={types.includes(type) ? type : ''} onChange={(event) => setType(event.target.value)}>
                 <option value="">{t.all}</option>
                 {types.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
-            </label>
-            <label className="free-field">
-              <span>{t.source}</span>
+            </FreeField>
+            <FreeField label={t.source}>
               <select value={sourceKind} onChange={(event) => setSourceKind(event.target.value as typeof sourceKind)}>
                 <option value="">{t.all}</option>
                 <option value="preset">{t.presetContent}</option>
                 <option value="custom">{t.myContent}</option>
               </select>
-            </label>
-            {levels.length > 0 && <label className="free-field">
-              <span>{m.level}</span>
+            </FreeField>
+            {levels.length > 0 && <FreeField label={m.level}>
               <select value={levels.includes(Number(levelFilter)) ? levelFilter : ''}
                 onChange={(event) => setLevelFilter(event.target.value)}>
                 <option value="">{t.all}</option>
                 {levels.map((level) => <option key={level} value={level}>{m.spellLevel(level)}</option>)}
               </select>
-            </label>}
+            </FreeField>}
           </div>
           <div className="catalog-settings">
-            {character.ruleset === 'free' && <label className="free-field">
-              <span>{t.readyContent}</span>
+            {character.ruleset === 'free' && <FreeField label={t.readyContent}>
               <select value={character.contentPreset ?? ''} onChange={(event) => {
                 const off = event.target.value === 'none'
                 updateCharacter((current) => ({ ...current, contentPreset: off ? 'none' : undefined }))
@@ -330,7 +323,7 @@ export function GameCatalog({
                 <option value="">{preset.name}</option>
                 <option value="none">{t.noReadyContent}</option>
               </select>
-            </label>}
+            </FreeField>}
             <label className="free-actions">
               <input type="checkbox" checked={freeSelection} onChange={(event) => setFreeSelection(event.target.checked)} />
               {t.freeMode}

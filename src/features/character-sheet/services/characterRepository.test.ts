@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createCharacterRecord } from '../domain/character'
 import { IndexedDbCharacterRepository, InMemoryCharacterRepository } from './characterRepository'
 
-function makeCharacter(name = 'Aria') {
+const makeCharacter = (name = 'Aria') => {
   return createCharacterRecord({
     name,
     speciesId: 'elf',

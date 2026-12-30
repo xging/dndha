@@ -44,12 +44,12 @@ export type CampaignPackDraft = {
   addedSpecies: AddedSpeciesDraft[]
 }
 
-export function blankAddedSpeciesDraft(): AddedSpeciesDraft {
+export const blankAddedSpeciesDraft = (): AddedSpeciesDraft => {
   return { id: '', name: '', size: 'Medium', speed: '', languages: '', traits: [] }
 }
 
 /** Form prefilled with the effective (resolved) values of a pack. */
-export function draftFromPack(pack: CampaignRulesPack): CampaignPackDraft {
+export const draftFromPack = (pack: CampaignRulesPack): CampaignPackDraft => {
   const resolved = resolveCampaignRules(pack)
   const pointBuyCosts: Record<string, string> = {}
   for (let score = resolved.pointBuy.min; score <= resolved.pointBuy.max; score += 1) {
@@ -93,7 +93,7 @@ export function draftFromPack(pack: CampaignRulesPack): CampaignPackDraft {
   }
 }
 
-export function createEmptyPackDraft(): CampaignPackDraft {
+export const createEmptyPackDraft = (): CampaignPackDraft => {
   return { ...draftFromPack(BASE_CAMPAIGN_PACK), id: '', name: '', description: '' }
 }
 
@@ -102,18 +102,18 @@ export function createEmptyPackDraft(): CampaignPackDraft {
  * updates them in place); built-in presets get a copy id so saving never
  * silently shadows the preset.
  */
-export function draftForEditingPack(pack: CampaignRulesPack, isCustom: boolean): CampaignPackDraft {
+export const draftForEditingPack = (pack: CampaignRulesPack, isCustom: boolean): CampaignPackDraft => {
   const draft = draftFromPack(pack)
   if (!isCustom) draft.id = slugifyCampaignPackId(`${pack.id} copy`)
   return draft
 }
 
-function parseOptionalInt(raw: string): number | undefined {
+const parseOptionalInt = (raw: string): number | undefined => {
   const trimmed = raw.trim()
   return trimmed === '' ? undefined : Number(trimmed)
 }
 
-function isBlankAddedSpecies(species: AddedSpeciesDraft): boolean {
+const isBlankAddedSpecies = (species: AddedSpeciesDraft): boolean => {
   return (
     species.id.trim() === '' &&
     species.name.trim() === '' &&
@@ -123,7 +123,7 @@ function isBlankAddedSpecies(species: AddedSpeciesDraft): boolean {
   )
 }
 
-export function buildCampaignPackFromDraft(draft: CampaignPackDraft): CampaignRulesPack {
+export const buildCampaignPackFromDraft = (draft: CampaignPackDraft): CampaignRulesPack => {
   const pack: CampaignRulesPack = {
     formatVersion: 1,
     id: draft.id.trim() || slugifyCampaignPackId(draft.name),

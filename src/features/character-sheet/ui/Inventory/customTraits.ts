@@ -39,13 +39,13 @@ export const EMPTY_TRAITS_DRAFT: TraitsDraft = {
   bonuses: {},
 }
 
-function toText<K extends string>(values: Partial<Record<K, number>> = {}) {
+const toText = <K extends string>(values: Partial<Record<K, number>> = {}) => {
   return Object.fromEntries(
     Object.entries(values).map(([key, value]) => [key, String(value)]),
   ) as Partial<Record<K, string>>
 }
 
-export function traitsDraft(traits: CustomItemTraits | null | undefined): TraitsDraft {
+export const traitsDraft = (traits: CustomItemTraits | null | undefined): TraitsDraft => {
   if (!traits) return EMPTY_TRAITS_DRAFT
   return {
     wearSlot: traits.wearSlot ?? '',
@@ -64,11 +64,11 @@ export function traitsDraft(traits: CustomItemTraits | null | undefined): Traits
 }
 
 /** Keeps whole numbers other than zero, in a fixed key order. */
-function parseNumbers<K extends string>(
+const parseNumbers = <K extends string>(
   keys: readonly K[],
   raw: Partial<Record<K, string>>,
   min: number,
-): Partial<Record<K, number>> | null {
+): Partial<Record<K, number>> | null => {
   const result: Partial<Record<K, number>> = {}
   for (const key of keys) {
     const value = Number.parseInt(raw[key] ?? '', 10)
@@ -78,10 +78,10 @@ function parseNumbers<K extends string>(
 }
 
 /** Drops empty fields; null means the item has no special rules at all. */
-export function parseTraits(
+export const parseTraits = (
   draft: TraitsDraft,
   equipType: CustomEquipType | null,
-): CustomItemTraits | null {
+): CustomItemTraits | null => {
   const isWeapon = equipType === 'weapon'
   const abilityRequirements = parseNumbers(ABILITY_IDS, draft.abilityRequirements, 1)
   const minLevel = parseNumbers(['level'], { level: draft.minLevel }, 1)?.level

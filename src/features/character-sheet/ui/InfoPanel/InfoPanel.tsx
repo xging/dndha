@@ -14,7 +14,7 @@ export type InfoPanelProps = {
   children?: ReactNode
 }
 
-export function InfoPanel({ content, onClose, children }: InfoPanelProps) {
+export const InfoPanel = ({ content, onClose, children }: InfoPanelProps) => {
   const panel = useRef<HTMLElement>(null)
   const titleId = useId()
   const open = !!content

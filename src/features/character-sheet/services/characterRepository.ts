@@ -10,14 +10,14 @@ export type CharacterRepository = {
   duplicate: (id: string, newName?: string) => Promise<CharacterRecord | null>
 }
 
-function createId(): string {
+const createId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
   return `character-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-function prepareForSave(record: CharacterRecord): CharacterRecord {
+const prepareForSave = (record: CharacterRecord): CharacterRecord => {
   const errors = validateCharacterRecord(record)
   if (errors.length > 0) {
     throw new Error(`Invalid character record: ${errors.join(', ')}`)
@@ -27,7 +27,7 @@ function prepareForSave(record: CharacterRecord): CharacterRecord {
   return next
 }
 
-function duplicateRecord(source: CharacterRecord, newName?: string): CharacterRecord {
+const duplicateRecord = (source: CharacterRecord, newName?: string): CharacterRecord => {
   const now = Date.now()
   return {
     ...cloneCharacterRecord(source),
@@ -39,11 +39,11 @@ function duplicateRecord(source: CharacterRecord, newName?: string): CharacterRe
 }
 
 /** Stored records may predate the current equipment model. */
-function readRecord(stored: CharacterRecord): CharacterRecord {
+const readRecord = (stored: CharacterRecord): CharacterRecord => {
   return normalizeEquipment(cloneCharacterRecord(stored))
 }
 
-function sortByUpdatedDesc(records: CharacterRecord[]): CharacterRecord[] {
+const sortByUpdatedDesc = (records: CharacterRecord[]): CharacterRecord[] => {
   return [...records].sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
@@ -82,14 +82,14 @@ const DB_NAME = 'dnd-character-sheet'
 const DB_VERSION = 1
 const STORE_NAME = 'characters'
 
-function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
+const requestToPromise = <T>(request: IDBRequest<T>): Promise<T> => {
   return new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
   })
 }
 
-function openDatabase(dbName: string): Promise<IDBDatabase> {
+const openDatabase = (dbName: string): Promise<IDBDatabase> => {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(dbName, DB_VERSION)
     request.onupgradeneeded = () => {
@@ -161,7 +161,7 @@ export class IndexedDbCharacterRepository implements CharacterRepository {
   }
 }
 
-export function createCharacterRepository(): CharacterRepository {
+export const createCharacterRepository = (): CharacterRepository => {
   if (typeof indexedDB !== 'undefined') {
     return new IndexedDbCharacterRepository()
   }

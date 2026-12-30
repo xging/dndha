@@ -10,9 +10,9 @@ const createInventoryId = () =>
     ? crypto.randomUUID()
     : `item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
-export function useCharacterInventory(
+export const useCharacterInventory = (
   updateCharacter: (updater: (current: CharacterRecord) => CharacterRecord) => void,
-) {
+ )=> {
   const [inventoryError, setInventoryError] = useState<string | null>(null)
 
   const addItem = (item: Omit<InventoryItemRecord, 'id' | 'slotIndex'>) => {

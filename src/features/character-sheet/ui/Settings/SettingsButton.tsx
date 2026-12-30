@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n/useI18n'
 import type { Locale } from '../../i18n/messages'
 import './SettingsButton.css'
 
-function GearIcon() {
+const GearIcon = () => {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="3" />
@@ -12,7 +12,7 @@ function GearIcon() {
   )
 }
 
-export function SettingsButton({ className = 'app-settings-btn' }: { className?: string }) {
+export const SettingsButton = ({ className = 'app-settings-btn' }: { className?: string }) => {
   const { m } = useI18n()
   const [open, setOpen] = useState(false)
   return (
@@ -25,7 +25,7 @@ export function SettingsButton({ className = 'app-settings-btn' }: { className?:
   )
 }
 
-function SettingsDialog({ onClose }: { onClose: () => void }) {
+const SettingsDialog = ({ onClose }: { onClose: () => void }) => {
   const { locale, setLocale, m } = useI18n()
   return (
     <div

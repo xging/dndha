@@ -5,7 +5,7 @@ import { ElementDetails } from './ElementDetails'
 import { SpellProgression } from './SpellProgression'
 import { ElementUsage } from './ElementUsage'
 
-export function SpellDetails({ character, item, recoveryEvents, hasSlots, onEdit, onCast, updateCharacter }: {
+export const SpellDetails = ({ character, item, recoveryEvents, hasSlots, onEdit, onCast, updateCharacter }: {
   character: CharacterRecord
   item: GameItemDefinition
   recoveryEvents: readonly RecoveryEvent[]
@@ -13,7 +13,7 @@ export function SpellDetails({ character, item, recoveryEvents, hasSlots, onEdit
   onEdit: () => void
   onCast: () => void
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
-}) {
+}) => {
   const { m, locale } = useI18n()
   const t = m.catalog
   const spell = character.spells.find((entry) => entry.spellId === item.id)

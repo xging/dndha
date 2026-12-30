@@ -12,7 +12,7 @@ export type DiceArenaProps = {
   children?: ReactNode
 }
 
-export function DiceArena({ arenaRef, field, errorMessage, onSwipeRoll, children }: DiceArenaProps) {
+export const DiceArena = ({ arenaRef, field, errorMessage, onSwipeRoll, children }: DiceArenaProps) => {
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {

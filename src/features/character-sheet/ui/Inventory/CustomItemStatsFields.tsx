@@ -3,6 +3,7 @@ import { DEFAULT_CUSTOM_ARMOR_CLASS } from '../../domain/items'
 import type { EquipmentReference } from '../../rules/equipment/engine'
 import { CUSTOM_EQUIP_TYPE_LABELS, type CustomItemStatsDraft } from './customItem'
 import { CustomItemTraitsFields } from './CustomItemTraitsFields'
+import { InventoryField } from './InventoryField'
 
 const EQUIP_TYPE_HINTS: Partial<Record<CustomEquipType, string>> = {
   'light-armor': 'AC = base + full DEX modifier.',
@@ -19,12 +20,12 @@ export type CustomItemStatsFieldsProps = {
   onChange: (next: CustomItemStatsDraft) => void
 }
 
-export function CustomItemStatsFields({
+export const CustomItemStatsFields = ({
   labelPrefix,
   reference,
   value,
   onChange,
-}: CustomItemStatsFieldsProps) {
+}: CustomItemStatsFieldsProps) => {
   const { equipType } = value
   const defaultArmorClass = equipType ? DEFAULT_CUSTOM_ARMOR_CLASS[equipType] : undefined
   const hint = equipType ? EQUIP_TYPE_HINTS[equipType] : undefined
@@ -32,8 +33,7 @@ export function CustomItemStatsFields({
   return (
     <>
     <div className="inv-stats-row">
-      <label className="inv-field is-wide">
-        <span>Type</span>
+      <InventoryField label="Type" wide>
         <select
           aria-label={`${labelPrefix} type`}
           value={equipType}
@@ -54,10 +54,9 @@ export function CustomItemStatsFields({
           ))}
         </select>
         {hint && <span>{hint}</span>}
-      </label>
+      </InventoryField>
       {defaultArmorClass !== undefined && (
-        <label className="inv-field">
-          <span>{equipType === 'shield' ? 'AC bonus' : 'Base AC'}</span>
+        <InventoryField label={equipType === 'shield' ? 'AC bonus' : 'Base AC'}>
           <input
             type="number"
             min={0}
@@ -68,10 +67,9 @@ export function CustomItemStatsFields({
             value={value.armorClass}
             onChange={(event) => onChange({ ...value, armorClass: event.target.value })}
           />
-        </label>
+        </InventoryField>
       )}
-      <label className="inv-field">
-        <span>Damage</span>
+      <InventoryField label="Damage">
         <input
           type="text"
           aria-label={`${labelPrefix} damage`}
@@ -79,9 +77,8 @@ export function CustomItemStatsFields({
           value={value.damage}
           onChange={(event) => onChange({ ...value, damage: event.target.value })}
         />
-      </label>
-      <label className="inv-field">
-        <span>Cost</span>
+      </InventoryField>
+      <InventoryField label="Cost">
         <input
           type="text"
           aria-label={`${labelPrefix} cost`}
@@ -89,9 +86,8 @@ export function CustomItemStatsFields({
           value={value.cost}
           onChange={(event) => onChange({ ...value, cost: event.target.value })}
         />
-      </label>
-      <label className="inv-field">
-        <span>Weight (lb)</span>
+      </InventoryField>
+      <InventoryField label="Weight (lb)">
         <input
           type="number"
           min={0}
@@ -102,7 +98,7 @@ export function CustomItemStatsFields({
           value={value.weight}
           onChange={(event) => onChange({ ...value, weight: event.target.value })}
         />
-      </label>
+      </InventoryField>
     </div>
     <CustomItemTraitsFields
       labelPrefix={labelPrefix}

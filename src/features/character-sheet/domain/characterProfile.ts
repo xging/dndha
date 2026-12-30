@@ -29,19 +29,19 @@ export type CharacterProfileInput = {
   automationMode?: CharacterRecord['automationMode']
 }
 
-export function emptyCharacterProfile(): CharacterProfile {
+export const emptyCharacterProfile = (): CharacterProfile => {
   return { alignment: '', age: '', gender: '', height: '', weight: '', languages: [] }
 }
 
-export function initialProfileLevel(ruleset: RulesetId, rules: ResolvedCampaignRules) {
+export const initialProfileLevel = (ruleset: RulesetId, rules: ResolvedCampaignRules) => {
   return ruleset === 'free' ? 1 : rules.startingLevel
 }
 
-export function profileLevelCap(ruleset: RulesetId, rules: ResolvedCampaignRules, existing?: CharacterRecord) {
+export const profileLevelCap = (ruleset: RulesetId, rules: ResolvedCampaignRules, existing?: CharacterRecord) => {
   return ruleset === 'free' ? undefined : Math.max(rules.maxLevel, existing?.level ?? 1)
 }
 
-export function profileOptions(field: ProfileCatalogField, classId: string, rules: ResolvedCampaignRules) {
+export const profileOptions = (field: ProfileCatalogField, classId: string, rules: ResolvedCampaignRules) => {
   switch (field) {
     case 'speciesId': return rules.species
     case 'classId': return rules.classes
@@ -50,39 +50,39 @@ export function profileOptions(field: ProfileCatalogField, classId: string, rule
   }
 }
 
-export function subclassAvailable(classId: string, level: number): boolean {
+export const subclassAvailable = (classId: string, level: number): boolean => {
   return getSubclassesForClass(classId).some((subclass) => level >= subclass.selectionLevel)
 }
 
-export function profileLabel(character: CharacterRecord, field: ProfileCatalogField): string {
+export const profileLabel = (character: CharacterRecord, field: ProfileCatalogField): string => {
   const lookups = { speciesId: getSpecies, classId: getClass, subclassId: getSubclass, backgroundId: getBackground }
   const id = character[field] ?? ''
   return character.free?.customProfile[field] || character.free?.profileLabels?.[field] || lookups[field](id)?.name || id
 }
 
-export function isAbilityAssigned(character: CharacterRecord, ability: AbilityId) {
+export const isAbilityAssigned = (character: CharacterRecord, ability: AbilityId) => {
   return !character.setup?.unassignedAbilities.includes(ability)
 }
 
-export function hasConfiguredHp(character: CharacterRecord) {
+export const hasConfiguredHp = (character: CharacterRecord) => {
   return !character.setup?.hpUnset
 }
 
-export function characterResources(character: CharacterRecord) {
+export const characterResources = (character: CharacterRecord) => {
   return character.ruleset === 'free' ? character.free?.resources ?? [] : character.resources ?? []
 }
 
-export function isSkillRecorded(character: CharacterRecord, skillId: string) {
+export const isSkillRecorded = (character: CharacterRecord, skillId: string) => {
   return !character.setup || (character.ruleset === 'free'
     ? character.free?.skillBonuses[skillId] !== undefined
     : character.skills.some((entry) => entry.skillId === skillId))
 }
 
-export function hasSavingThrowProficiency(character: CharacterRecord, ability: AbilityId, classSaves: readonly AbilityId[] = []) {
+export const hasSavingThrowProficiency = (character: CharacterRecord, ability: AbilityId, classSaves: readonly AbilityId[] = []) => {
   return (character.savingThrowProficiencies ?? (character.setup ? [] : classSaves)).includes(ability)
 }
 
-export function applyCharacterProfile(input: CharacterProfileInput, rules: ResolvedCampaignRules, existing?: CharacterRecord): CharacterRecord {
+export const applyCharacterProfile = (input: CharacterProfileInput, rules: ResolvedCampaignRules, existing?: CharacterRecord): CharacterRecord => {
   const { choices, custom, ruleset, level, details } = input
   const name = input.name.trim()
   const cap = profileLevelCap(ruleset, rules, existing)
@@ -137,4 +137,4 @@ export function applyCharacterProfile(input: CharacterProfileInput, rules: Resol
   }
   return !existing && result.ruleset === 'dnd-5e-2024' && result.automationMode === 'automatic' && result.classId
     ? grantCompactFeatures(result) : result
-}
+};

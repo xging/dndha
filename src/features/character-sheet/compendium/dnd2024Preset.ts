@@ -108,11 +108,11 @@ export const DND_2024_PRESET: GameRulesPreset = {
 }
 
 /** Class, species, subclass and origin feat entries this character can take. */
-export function dnd2024CharacterItems(
+export const dnd2024CharacterItems = (
   character: CharacterRecord,
   characterClass?: ClassDefinition,
   species?: SpeciesDefinition,
-): GameItemDefinition[] {
+): GameItemDefinition[] => {
   const item = (
     id: string, type: string, category: 'feature' | 'trait', entry: { name: string; description: string },
   ): GameItemDefinition => ({ id, type, category, source, name: entry.name, description: entry.description })
@@ -141,6 +141,6 @@ export function dnd2024CharacterItems(
   ]
 }
 
-export function dnd2024SuggestedSpellIds(classId: string): Set<string> {
+export const dnd2024SuggestedSpellIds = (classId: string): Set<string> => {
   return new Set(freeSpellSuggestions(classId).map((spell) => spell.id))
 }

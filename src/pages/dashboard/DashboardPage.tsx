@@ -1,4 +1,4 @@
-export function DashboardPage() {
+export const DashboardPage = () => {
   return (
     <section className="dashboard-page" aria-labelledby="dashboard-title">
       <p className="eyebrow">ВАША ИГРОВАЯ СЕССИЯ</p>
@@ -16,4 +16,4 @@ export function DashboardPage() {
       </div>
     </section>
   )
-}
+};

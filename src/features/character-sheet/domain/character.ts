@@ -64,7 +64,7 @@ export type FreeCharacterData = {
   resources: FreeResource[]
 }
 
-export function createFreeCharacterData(): FreeCharacterData {
+export const createFreeCharacterData = (): FreeCharacterData => {
   return {
     customProfile: {},
     abilityModifiers: {},
@@ -248,18 +248,18 @@ export type CreateCharacterInput = {
   campaignVersion?: number
 }
 
-function createId(): string {
+const createId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
   return `character-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-export function createEmptyEquipment(): EquipmentRecord {
+export const createEmptyEquipment = (): EquipmentRecord => {
   return { slots: {} }
 }
 
-export function createEmptyNotes(): CharacterNotes {
+export const createEmptyNotes = (): CharacterNotes => {
   return {
     backstory: '',
     personalityTraits: '',
@@ -271,7 +271,7 @@ export function createEmptyNotes(): CharacterNotes {
   }
 }
 
-export function createCharacterRecord(input: CreateCharacterInput): CharacterRecord {
+export const createCharacterRecord = (input: CreateCharacterInput): CharacterRecord => {
   const now = Date.now()
   const level = input.level ?? 1
   return {
@@ -316,10 +316,10 @@ export function createCharacterRecord(input: CreateCharacterInput): CharacterRec
   }
 }
 
-export function characterPhoto(record: CharacterRecord): string | null {
+export const characterPhoto = (record: CharacterRecord): string | null => {
   return record.fullBodyImageDataUrl || record.portraitDataUrl
 }
 
-export function cloneCharacterRecord(record: CharacterRecord): CharacterRecord {
+export const cloneCharacterRecord = (record: CharacterRecord): CharacterRecord => {
   return JSON.parse(JSON.stringify(record)) as CharacterRecord
-}
+};

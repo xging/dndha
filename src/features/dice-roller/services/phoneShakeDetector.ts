@@ -37,7 +37,7 @@ const DEFAULT_TICK_COOLDOWN_MS = 120
 const DEFAULT_MIN_SHAKE_TICKS = 3
 const DEFAULT_CANCEL_PAUSE_MS = 600
 
-export function createShakeDetector(options: ShakeDetectorOptions = {}): ShakeDetector {
+export const createShakeDetector = (options: ShakeDetectorOptions = {}): ShakeDetector => {
   const shakeThreshold = options.shakeThreshold ?? DEFAULT_SHAKE_THRESHOLD
   const throwThreshold = options.throwThreshold ?? DEFAULT_THROW_THRESHOLD
   const tickCooldownMs = options.tickCooldownMs ?? DEFAULT_TICK_COOLDOWN_MS
@@ -126,11 +126,11 @@ type MotionEventWithPermission = typeof DeviceMotionEvent & {
   requestPermission?: () => Promise<'granted' | 'denied'>
 }
 
-export function isMotionSupported(): boolean {
+export const isMotionSupported = (): boolean => {
   return typeof window !== 'undefined' && 'DeviceMotionEvent' in window
 }
 
-export async function requestMotionPermission(): Promise<'granted' | 'denied' | 'unsupported'> {
+export const requestMotionPermission = async (): Promise<'granted' | 'denied' | 'unsupported'> => {
   if (!isMotionSupported()) return 'unsupported'
   const MotionCtor = window.DeviceMotionEvent as MotionEventWithPermission | undefined
   if (typeof MotionCtor?.requestPermission === 'function') {
@@ -143,7 +143,7 @@ export async function requestMotionPermission(): Promise<'granted' | 'denied' | 
   return 'granted'
 }
 
-export function attachPhoneShakeListener(options: ShakeDetectorOptions): () => void {
+export const attachPhoneShakeListener = (options: ShakeDetectorOptions): () => void => {
   if (!isMotionSupported()) return () => {}
 
   const detector = createShakeDetector(options)

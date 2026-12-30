@@ -19,7 +19,7 @@ import {
 
 const abilities: AbilityScores = { str: 16, dex: 14, con: 13, int: 10, wis: 12, cha: 8 }
 
-function makeCharacter() {
+const makeCharacter = () => {
   return {
     ...createCharacterRecord({
       name: 'Test Hero',

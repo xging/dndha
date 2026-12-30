@@ -75,13 +75,13 @@ const GRADE_CUES: Record<RollGrade, readonly GradeNote[]> = {
 const MAX_IMPACTS = 28
 const FIRST_IMPACT_DELAY = 0.16
 
-function getAudioContextConstructor(): (typeof AudioContext) | null {
+const getAudioContextConstructor = (): (typeof AudioContext) | null => {
   if (typeof window === 'undefined') return null
   const win = window as Window & { webkitAudioContext?: typeof AudioContext }
   return window.AudioContext ?? win.webkitAudioContext ?? null
 }
 
-function createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
+const createNoiseBuffer = (ctx: AudioContext, durationSec: number): AudioBuffer => {
   const length = Math.max(1, Math.floor(ctx.sampleRate * durationSec))
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
   const data = buffer.getChannelData(0)
@@ -94,7 +94,7 @@ function createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer 
 }
 
 // Impact times (seconds from roll start) for every die: each die bounces a few times with shrinking gaps.
-export function computeBounceSchedule(diceCount: number): Array<{ time: number; gain: number }> {
+export const computeBounceSchedule = (diceCount: number): Array<{ time: number; gain: number }> => {
   const dice = Math.max(1, Math.min(diceCount, 10))
   const perDieGainScale = 1 / Math.sqrt(dice)
   const impacts: Array<{ time: number; gain: number }> = []
@@ -116,7 +116,7 @@ export function computeBounceSchedule(diceCount: number): Array<{ time: number; 
     .slice(0, MAX_IMPACTS)
 }
 
-export function createWebAudioDiceSound(initialEnabled = true): DiceSoundPlayer {
+export const createWebAudioDiceSound = (initialEnabled = true): DiceSoundPlayer => {
   let enabled = initialEnabled
   let context: AudioContext | null = null
   let noiseBuffer: AudioBuffer | null = null

@@ -13,10 +13,10 @@ export const SUBCLASSES: readonly SubclassDefinition[] = compactSubclasses.map((
   description: '', selectionLevel: subclass.selectionLevel,
 }))
 
-export function getSubclass(id: string): SubclassDefinition | undefined {
+export const getSubclass = (id: string): SubclassDefinition | undefined => {
   return SUBCLASSES.find((subclass) => subclass.id === id)
 }
 
-export function getSubclassesForClass(classId: string): SubclassDefinition[] {
+export const getSubclassesForClass = (classId: string): SubclassDefinition[] => {
   return SUBCLASSES.filter((subclass) => subclass.classId === classId)
 }

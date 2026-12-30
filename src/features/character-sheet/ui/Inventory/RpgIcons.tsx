@@ -50,10 +50,10 @@ export const RPG_ICON_OPTIONS: readonly { id: RpgIconId; label: string }[] = [
   { id: 'misc', label: 'Relic' },
 ]
 
-export function resolveItemIconId(
+export const resolveItemIconId = (
   item: InventoryItemRecord,
   catalogItem: ItemDefinition | null,
-): RpgIconId {
+): RpgIconId => {
   if (item.customIconId && RPG_ICON_OPTIONS.some((opt) => opt.id === item.customIconId)) {
     return item.customIconId as RpgIconId
   }
@@ -92,13 +92,13 @@ export function resolveItemIconId(
   return 'misc'
 }
 
-export function RpgItemIcon({
+export const RpgItemIcon = ({
   iconId,
   className = 'rpg-icon',
 }: {
   iconId: RpgIconId
   className?: string
-}) {
+}) => {
   switch (iconId) {
     case 'sword':
       return (
@@ -273,11 +273,11 @@ export function RpgItemIcon({
   }
 }
 
-export function ShortTabIcon({
+export const ShortTabIcon = ({
   tab,
 }: {
   tab: 'character' | 'spells' | 'skills' | 'inventory'
-}) {
+}) => {
   switch (tab) {
     case 'character':
       return (

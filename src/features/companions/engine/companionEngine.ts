@@ -47,7 +47,7 @@ export type CompanionEngineResult = {
   message: CompanionMessage | null
 }
 
-export function createInitialCompanionState(): CompanionEngineState {
+export const createInitialCompanionState = (): CompanionEngineState => {
   return {
     lastMessageAt: null,
     recentDialogueIds: [],
@@ -57,10 +57,10 @@ export function createInitialCompanionState(): CompanionEngineState {
   }
 }
 
-function updateStreaks(
+const updateStreaks = (
   state: CompanionEngineState,
   event: CompanionEvent,
-): { goodStreak: number; badStreak: number } {
+): { goodStreak: number; badStreak: number } => {
   const { grade } = event.payload
   if (grade === 'crit-success' || grade === 'high') {
     return { goodStreak: state.goodStreak + 1, badStreak: 0 }
@@ -71,10 +71,10 @@ function updateStreaks(
   return { goodStreak: 0, badStreak: 0 }
 }
 
-function resolveCategory(
+const resolveCategory = (
   event: CompanionEvent,
   streaks: { goodStreak: number; badStreak: number },
-): CompanionCategory {
+): CompanionCategory => {
   const { grade, dice } = event.payload
   if (grade === 'crit-success') return 'critical_success'
   if (grade === 'crit-fail') return 'critical_failure'
@@ -86,10 +86,10 @@ function resolveCategory(
   return 'normal_roll'
 }
 
-function pickWeighted(
+const pickWeighted = (
   candidates: readonly DialogueEntry[],
   random: () => number,
-): DialogueEntry | null {
+): DialogueEntry | null => {
   if (candidates.length === 0) return null
   const totalWeight = candidates.reduce((sum, entry) => sum + Math.max(1, entry.weight), 0)
   let roll = random() * totalWeight
@@ -100,11 +100,11 @@ function pickWeighted(
   return candidates[candidates.length - 1]
 }
 
-export function processCompanionEvent(
+export const processCompanionEvent = (
   state: CompanionEngineState,
   event: CompanionEvent,
   options: CompanionEngineOptions,
-): CompanionEngineResult {
+): CompanionEngineResult => {
   const random = options.random ?? Math.random
   const now = options.now ?? Date.now()
   const locale = options.locale ?? 'en'

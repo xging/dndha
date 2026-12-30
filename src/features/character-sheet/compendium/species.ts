@@ -19,6 +19,6 @@ export const SPECIES: readonly SpeciesDefinition[] = compactSpecies.map((species
   traits: species.traits.map((trait) => ({ id: trait.id, name: trait.name, description: '' })),
 }))
 
-export function getSpecies(id: string): SpeciesDefinition | undefined {
+export const getSpecies = (id: string): SpeciesDefinition | undefined => {
   return SPECIES.find((species) => species.id === id)
 }

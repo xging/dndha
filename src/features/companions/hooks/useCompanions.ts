@@ -21,7 +21,7 @@ export type UseCompanionsOptions = {
   storage?: CompanionSettingsStorage
 }
 
-export function useCompanions(options: UseCompanionsOptions = {}) {
+export const useCompanions = (options: UseCompanionsOptions = {}) => {
   const storage = useMemo(
     () => options.storage ?? createLocalCompanionSettingsStorage(),
     [options.storage],

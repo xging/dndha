@@ -35,10 +35,10 @@ export type ResolvedEquipmentRules = {
   mutedWarnings: readonly string[]
 }
 
-export function resolveEquipmentRules(
+export const resolveEquipmentRules = (
   config: EquipmentRulesConfig = DEFAULT_EQUIPMENT_RULES,
   rulesets: readonly EquipmentRuleset[] = EQUIPMENT_RULESETS,
-): ResolvedEquipmentRules {
+): ResolvedEquipmentRules => {
   const ruleset = rulesets.find((entry) => entry.id === config.rulesetId) ?? rulesets[0]
   const available = EQUIPMENT_CHECK_IDS.filter((checkId) => ruleset.checks[checkId])
   if (config.mode === 'free') {

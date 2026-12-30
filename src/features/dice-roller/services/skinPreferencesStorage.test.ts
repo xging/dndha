@@ -6,7 +6,7 @@ import {
 
 const TEST_COOKIE = 'test_dice_skins'
 
-function clearCookie(name: string) {
+const clearCookie = (name: string) => {
   document.cookie = `${name}=; Max-Age=0; Path=/`
 }
 

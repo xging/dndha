@@ -2,13 +2,14 @@ import { useState } from 'react'
 import type { ResolvedCampaignRules } from '../../domain/campaignRules'
 import { ABILITY_IDS, type AbilityScores, type CharacterRecord } from '../../domain/character'
 import { emptyAbilities, standardArrayAbilities, totalPointBuySpent, ABILITY_LABELS } from '../CharacterCreator/creatorModel'
+import { FreeField } from './FreeField'
 
 type Method = 'standard-array' | 'point-buy'
 
-export function AbilityAssignmentTools({ rules, onApply }: {
+export const AbilityAssignmentTools = ({ rules, onApply }: {
   rules: ResolvedCampaignRules
   onApply: (change: (current: CharacterRecord) => CharacterRecord) => void
-}) {
+}) => {
   const methods = rules.abilityMethods.filter((method): method is Method => method !== 'manual')
   const initialScores = (method: Method) => method === 'point-buy'
     ? emptyAbilities(rules.pointBuy.min) : standardArrayAbilities(rules.standardArray)
@@ -27,8 +28,7 @@ export function AbilityAssignmentTools({ rules, onApply }: {
   return (
     <details className="free-card">
       <summary>Assign Ability Scores</summary>
-      <label className="free-field">
-        <span>Method</span>
+      <FreeField label="Method">
         <select value={method} onChange={(event) => {
           const next = event.target.value as Method
           setMethod(next)
@@ -36,17 +36,16 @@ export function AbilityAssignmentTools({ rules, onApply }: {
         }}>
           {methods.map((value) => <option key={value} value={value}>{value === 'point-buy' ? 'Point Buy' : 'Standard Array'}</option>)}
         </select>
-      </label>
+      </FreeField>
       {ABILITY_IDS.map((ability) => (
-        <label key={ability} className="free-field">
-          <span>{ABILITY_LABELS[ability]} Score</span>
+        <FreeField key={ability} label={`${ABILITY_LABELS[ability]} Score`}>
           <select value={scores[ability]} onChange={(event) => {
             const value = Number(event.target.value)
             setScores((current) => ({ ...current, [ability]: value }))
           }}>
             {available.map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
-        </label>
+        </FreeField>
       ))}
       <small>{method === 'point-buy' ? `${spent} / ${rules.pointBuy.budget} points` : 'Use each score once.'}</small>
       <button type="button" className="sheet-btn" disabled={!canApply} onClick={() => onApply((current) => ({

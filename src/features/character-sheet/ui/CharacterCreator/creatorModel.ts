@@ -1,19 +1,19 @@
 import type { ResolvedCampaignRules } from '../../domain/campaignRules'
 import { ABILITY_IDS, type AbilityId, type AbilityScores } from '../../domain/character'
 
-export function pointBuyCost(score: number, rules: ResolvedCampaignRules): number {
+export const pointBuyCost = (score: number, rules: ResolvedCampaignRules): number => {
   return rules.pointBuy.costs[score] ?? Infinity
 }
 
-export function totalPointBuySpent(
+export const totalPointBuySpent = (
   abilities: AbilityScores,
   rules: ResolvedCampaignRules,
-): number {
+): number => {
   return ABILITY_IDS.reduce((sum, id) => sum + pointBuyCost(abilities[id], rules), 0)
 }
 
 /** Assigns a standard array to abilities in the classic priority order (STR, DEX, CON, WIS, INT, CHA). */
-export function standardArrayAbilities(standardArray: readonly number[]): AbilityScores {
+export const standardArrayAbilities = (standardArray: readonly number[]): AbilityScores => {
   const sorted = [...standardArray].sort((a, b) => b - a)
   return {
     str: sorted[0] ?? 15,
@@ -25,11 +25,11 @@ export function standardArrayAbilities(standardArray: readonly number[]): Abilit
   }
 }
 
-export function emptyAbilities(score: number): AbilityScores {
+export const emptyAbilities = (score: number): AbilityScores => {
   return { str: score, dex: score, con: score, int: score, wis: score, cha: score }
 }
 
-export function formatSigned(value: number): string {
+export const formatSigned = (value: number): string => {
   return value >= 0 ? `+${value}` : `${value}`
 }
 

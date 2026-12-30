@@ -25,7 +25,7 @@ const commitNumber = (name: string, value: string) => {
   fireEvent.blur(screen.getByLabelText(name, { exact: true }))
 }
 
-function freeCharacter() {
+const freeCharacter = () => {
   return createCharacterRecord({
     name: 'Vela', ruleset: 'free', speciesId: '', classId: 'class.wizard', backgroundId: '',
     abilities: { str: 14, dex: 0, con: 12, int: 32, wis: -5, cha: 10 }, level: 25, maxHp: 10,

@@ -5,12 +5,12 @@ import type { GameItemDefinition } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
 import { listLibrary, saveToLibrary } from '../../services/elementLibrary'
 
-export function SpellActions({ item, onEdit, onCast, updateCharacter }: {
+export const SpellActions = ({ item, onEdit, onCast, updateCharacter }: {
   item: GameItemDefinition
   onEdit: () => void
   onCast?: () => void
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
-}) {
+}) => {
   const { m } = useI18n()
   const t = m.catalog
   const [confirming, setConfirming] = useState(false)

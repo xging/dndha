@@ -4,7 +4,7 @@ export type CompanionAvatarProps = {
   character: CompanionCharacter
 }
 
-export function CompanionAvatar({ character }: CompanionAvatarProps) {
+export const CompanionAvatar = ({ character }: CompanionAvatarProps) => {
   return (
     <span className="companion-avatar-wrap" aria-hidden="true">
       <img

@@ -2,7 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera'
 
 // this module has dynamically loaded modules so it's been made async
-function createCamera(options) {
+const createCamera = (options) => {
   const { scene } = options
   let camera
   const cameraDistance = 36.5

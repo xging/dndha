@@ -26,15 +26,15 @@ export const DIE_GRADE_RULES: Record<DiceType, DieGradeRule> = {
   d100: { enabled: false, lowMax: 20, highMin: 81, max: 100 },
 }
 
-export function isRollGrade(value: unknown): value is RollGrade {
+export const isRollGrade = (value: unknown): value is RollGrade => {
   return typeof value === 'string' && (ROLL_GRADES as readonly string[]).includes(value)
 }
 
-export function isCriticalGrade(grade: RollGrade | null | undefined): boolean {
+export const isCriticalGrade = (grade: RollGrade | null | undefined): boolean => {
   return grade === 'crit-fail' || grade === 'crit-success'
 }
 
-function gradeDie(value: number, rule: DieGradeRule): RollGrade {
+const gradeDie = (value: number, rule: DieGradeRule): RollGrade => {
   if (value <= 1) return 'crit-fail'
   if (value >= rule.max) return 'crit-success'
   if (value <= rule.lowMax) return 'low'
@@ -50,10 +50,10 @@ function gradeDie(value: number, rule: DieGradeRule): RollGrade {
  * cancel out: whether 1 + 20 is good depends on advantage, which is not known here.
  * 'low' and 'high' describe a single die, so they are not used for several.
  */
-export function gradeRoll(
+export const gradeRoll = (
   results: readonly DiceRollResult[],
   rules: Record<DiceType, DieGradeRule> = DIE_GRADE_RULES,
-): RollGrade | null {
+): RollGrade | null => {
   const grades = results
     .filter(({ type }) => rules[type]?.enabled)
     .map(({ type, value }) => gradeDie(value, rules[type]))

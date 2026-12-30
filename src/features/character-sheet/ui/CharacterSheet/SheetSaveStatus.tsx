@@ -4,7 +4,7 @@ import { useI18n } from '../../i18n/useI18n'
 
 const SAVED_TOAST_MS = 1600
 
-function SaveToast({ status }: { status: 'saving' | 'saved' }) {
+const SaveToast = ({ status }: { status: 'saving' | 'saved' }) => {
   const [visible, setVisible] = useState(true)
   const { m } = useI18n()
 
@@ -22,11 +22,11 @@ function SaveToast({ status }: { status: 'saving' | 'saved' }) {
   )
 }
 
-export function SheetSaveStatus({ status, error, onSave }: {
+export const SheetSaveStatus = ({ status, error, onSave }: {
   status: SaveStatus
   error: string | null
   onSave: () => void
-}) {
+}) => {
   const { m } = useI18n()
   if (status === 'pending' || status === 'error') {
     return (

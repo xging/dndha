@@ -23,7 +23,7 @@ export type DiceSkinPickerProps = {
   extraSettingsSlot?: ReactNode
 }
 
-export function DiceSkinPicker({
+export const DiceSkinPicker = ({
   theme,
   pendingTheme,
   field,
@@ -39,7 +39,7 @@ export function DiceSkinPicker({
   onSoundToggle,
   onShakeToggle,
   extraSettingsSlot,
-}: DiceSkinPickerProps) {
+}: DiceSkinPickerProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const [portalTarget, setPortalTarget] = useState<Element | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)

@@ -75,10 +75,10 @@ export const ITEMS: readonly ItemDefinition[] = [
   { id: 'waterskin', name: 'Waterskin', category: 'Adventuring Gear', type: 'Container', cost: '2 sp', weight: 5, description: 'Holds 4 pints of water when full.' },
 ]
 
-export function getItem(id: string): ItemDefinition | undefined {
+export const getItem = (id: string): ItemDefinition | undefined => {
   return ITEMS.find((item) => item.id === id)
 }
 
-export function getItemsByCategory(category: ItemCategory): ItemDefinition[] {
+export const getItemsByCategory = (category: ItemCategory): ItemDefinition[] => {
   return ITEMS.filter((item) => item.category === category)
 }

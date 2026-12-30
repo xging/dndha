@@ -10,6 +10,7 @@ import {
   type RecoveryEvent,
 } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
+import { FreeField } from './FreeField'
 
 const RESOURCE_IDEAS = ['Mana', 'Energy', 'Rage', 'Focus', 'Charges', 'Stamina']
 type ProgressionDraft = Omit<GameItemProgression, 'level'> & { level: string }
@@ -31,20 +32,20 @@ type Props = {
   onCancel: () => void
 }
 
-function createElementId() {
+const createElementId = () => {
   return `custom-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`
 }
 
-function wholeNumber(value: string, min: number): number | undefined | null {
+const wholeNumber = (value: string, min: number): number | undefined | null => {
   if (!value.trim()) return undefined
   const parsed = Number(value)
   return Number.isSafeInteger(parsed) && parsed >= min ? parsed : null
 }
 
-export function ElementForm({
+export const ElementForm = ({
   item, initialCategory, recoveryEvents, resourceNames,
   classes, species, onSave, onCancel,
-}: Props) {
+}: Props) => {
   const { m } = useI18n()
   const t = m.catalog
   const [category, setCategory] = useState(item?.category ?? initialCategory)
@@ -81,17 +82,15 @@ export function ElementForm({
       : [...current, { name, value }])
 
   const input = (key: keyof typeof text, label: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <label className="free-field">
-      <span>{label}</span>
+    <FreeField label={label}>
       <input {...extra} value={text[key]} onChange={(event) => setText({ ...text, [key]: event.target.value })} />
-    </label>
+    </FreeField>
   )
   const area = (key: 'description' | 'requirements' | 'effects', label: string) => (
-    <label className="free-field">
-      <span>{label}</span>
+    <FreeField label={label}>
       <textarea rows={key === 'description' ? 3 : 2} value={text[key]}
         onChange={(event) => setText({ ...text, [key]: event.target.value })} />
-    </label>
+    </FreeField>
   )
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -157,22 +156,20 @@ export function ElementForm({
   return (
     <form className="free-card catalog-form" onSubmit={submit} noValidate
       aria-label={item ? t.editItem(item.name) : t.create}>
-      {!item && <label className="free-field">
-        <span>{t.kind}</span>
+      {!item && <FreeField label={t.kind}>
         <select value={category} onChange={(event) => {
           setCategory(event.target.value as GameItemCategory)
           setProperties((current) => current.filter((entry) => entry.value))
         }}>
           {GAME_ITEM_CATEGORIES.map((value) => <option key={value} value={value}>{t.categories[value]}</option>)}
         </select>
-      </label>}
+      </FreeField>}
       {input('name', t.name, { 'aria-required': true })}
       {area('description', t.description)}
       {suggested.map((name) => (
-        <label key={name} className="free-field">
-          <span>{t.propertyLabels[name] ?? name}</span>
+        <FreeField key={name} label={t.propertyLabels[name] ?? name}>
           <input value={propertyValue(name)} onChange={(event) => setSuggested(name, event.target.value)} />
-        </label>
+        </FreeField>
       ))}
       <details className="catalog-usage" open={Boolean(item && (
         item.icon || item.type || item.group || item.requirements || item.effects || item.recommendedLevel ||
@@ -192,11 +189,10 @@ export function ElementForm({
         {properties.map((property, index) => suggested.includes(property.name) ? null : (
           <div key={index} className="catalog-pair">
             {(['name', 'value'] as const).map((key) => (
-              <label key={key} className="free-field">
-                <span>{key === 'name' ? t.propertyName : t.propertyValue}</span>
+              <FreeField key={key} label={key === 'name' ? t.propertyName : t.propertyValue}>
                 <input value={property[key]} onChange={(event) => setProperties((current) => current.map(
                   (entry, at) => at === index ? { ...entry, [key]: event.target.value } : entry))} />
-              </label>
+              </FreeField>
             ))}
             <button type="button" className="sheet-btn" onClick={() =>
               setProperties((current) => current.filter((_, at) => at !== index))}>{t.removeProperty}</button>
@@ -261,14 +257,13 @@ export function ElementForm({
             {([
               ['level', levelLabel], ['damage', t.damage], ['range', t.range], ['duration', t.duration],
               ['targets', t.targets], ['effects', t.effects], ['custom', t.customProperties],
-            ] as const).map(([key, label]) => <label key={key} className="free-field">
-              <span>{label}</span>
+            ] as const).map(([key, label]) => <FreeField key={key} label={label}>
               <input value={entry[key] ?? ''} inputMode={key === 'level' ? 'numeric' : undefined}
                 onChange={(event) => {
                   const value = event.target.value
                   set((current) => current.map((row, at) => at === index ? { ...row, [key]: value } : row))
                 }} />
-            </label>)}
+            </FreeField>)}
             <button type="button" className="sheet-btn" onClick={() =>
               set((current) => current.filter((_, at) => at !== index))}>{t.removeProgression}</button>
           </fieldset>)}

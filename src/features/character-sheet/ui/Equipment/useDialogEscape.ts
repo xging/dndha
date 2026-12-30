@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 /** Open dialogs, topmost last: Escape must close only the one the player sees. */
 const openDialogs: symbol[] = []
 
-export function useDialogEscape(onClose: () => void) {
+export const useDialogEscape = (onClose: () => void) => {
   const onCloseRef = useRef(onClose)
   useEffect(() => {
     onCloseRef.current = onClose

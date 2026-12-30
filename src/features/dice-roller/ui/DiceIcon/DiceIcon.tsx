@@ -54,7 +54,7 @@ export type DiceIconProps = {
   className?: string
 }
 
-export function DiceIcon({ type, className }: DiceIconProps) {
+export const DiceIcon = ({ type, className }: DiceIconProps) => {
   return (
     <svg className={className} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       {DICE_SHAPES[type]}

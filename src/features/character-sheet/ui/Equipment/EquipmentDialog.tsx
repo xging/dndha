@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useDialogEscape } from './useDialogEscape'
 
-export function EquipmentDialog({
+export const EquipmentDialog = ({
   title,
   subtitle,
   role = 'dialog',
@@ -13,7 +13,7 @@ export function EquipmentDialog({
   role?: 'dialog' | 'alertdialog'
   onClose: () => void
   children: ReactNode
-}) {
+}) => {
   const panelRef = useRef<HTMLElement | null>(null)
   useDialogEscape(onClose)
 

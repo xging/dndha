@@ -6,18 +6,18 @@ import {
 } from '../domain/character'
 import { pactMagicSlots, updatePactMagic } from '../domain/compactProgression'
 
-export function abilityModifier(score: number): number {
+export const abilityModifier = (score: number): number => {
   return Math.floor((score - 10) / 2)
 }
 
-export function proficiencyBonus(level: number): number {
+export const proficiencyBonus = (level: number): number => {
   const clamped = Math.min(20, Math.max(1, Math.floor(level) || 1))
   return 2 + Math.floor((clamped - 1) / 4)
 }
 
 export type EffectiveAbilityScores = AbilityScores
 
-export function effectiveAbilities(record: CharacterRecord): EffectiveAbilityScores {
+export const effectiveAbilities = (record: CharacterRecord): EffectiveAbilityScores => {
   return {
     str: record.abilityOverrides.str ?? record.abilities.str,
     dex: record.abilityOverrides.dex ?? record.abilities.dex,
@@ -28,12 +28,12 @@ export function effectiveAbilities(record: CharacterRecord): EffectiveAbilitySco
   }
 }
 
-export function savingThrowBonus(input: {
+export const savingThrowBonus = (input: {
   score: number
   proficient: boolean
   level: number
   miscBonus?: number
-}): number {
+}): number => {
   return (
     abilityModifier(input.score) +
     (input.proficient ? proficiencyBonus(input.level) : 0) +
@@ -41,19 +41,19 @@ export function savingThrowBonus(input: {
   )
 }
 
-export function skillBonus(input: {
+export const skillBonus = (input: {
   score: number
   proficiency: 'none' | 'proficient' | 'expertise'
   level: number
   customBonus?: number
-}): number {
+}): number => {
   const pb = proficiencyBonus(input.level)
   const proficiencyPart =
     input.proficiency === 'expertise' ? pb * 2 : input.proficiency === 'proficient' ? pb : 0
   return abilityModifier(input.score) + proficiencyPart + (input.customBonus ?? 0)
 }
 
-export function initiativeBonus(input: { dexScore: number; miscBonus?: number }): number {
+export const initiativeBonus = (input: { dexScore: number; miscBonus?: number }): number => {
   return abilityModifier(input.dexScore) + (input.miscBonus ?? 0)
 }
 
@@ -63,12 +63,12 @@ export type ArmorSpec = {
   maxDexBonus: number | null
 }
 
-export function armorClass(input: {
+export const armorClass = (input: {
   dexScore: number
   armor?: ArmorSpec | null
   shieldBonus?: number
   miscBonus?: number
-}): number {
+}): number => {
   const dexMod = abilityModifier(input.dexScore)
   const base = input.armor
     ? input.armor.base + (input.armor.maxDexBonus === null ? dexMod : Math.min(dexMod, input.armor.maxDexBonus))
@@ -76,17 +76,17 @@ export function armorClass(input: {
   return base + (input.shieldBonus ?? 0) + (input.miscBonus ?? 0)
 }
 
-export function averageHitDie(hitDie: number): number {
+export const averageHitDie = (hitDie: number): number => {
   return Math.floor(hitDie / 2) + 1
 }
 
-export function maxHpForLevel(input: {
+export const maxHpForLevel = (input: {
   hitDie: number
   conScore: number
   level: number
   /** HP gained per level above 1 when a fixed/rolled value was chosen; defaults to average. */
   perLevelGains?: Record<number, number>
-}): number {
+}): number => {
   const level = Math.min(20, Math.max(1, Math.floor(input.level) || 1))
   const conMod = abilityModifier(input.conScore)
   let total = Math.max(1, input.hitDie + conMod)
@@ -97,16 +97,16 @@ export function maxHpForLevel(input: {
   return total
 }
 
-export function hpGainForLevel(input: { hitDie: number; conScore: number; roll?: number }): number {
+export const hpGainForLevel = (input: { hitDie: number; conScore: number; roll?: number }): number => {
   const rolled = input.roll ?? averageHitDie(input.hitDie)
   return Math.max(1, rolled + abilityModifier(input.conScore))
 }
 
-export function spellSaveDc(input: { castingAbilityScore: number; level: number }): number {
+export const spellSaveDc = (input: { castingAbilityScore: number; level: number }): number => {
   return 8 + abilityModifier(input.castingAbilityScore) + proficiencyBonus(input.level)
 }
 
-export function spellAttackBonus(input: { castingAbilityScore: number; level: number }): number {
+export const spellAttackBonus = (input: { castingAbilityScore: number; level: number }): number => {
   return abilityModifier(input.castingAbilityScore) + proficiencyBonus(input.level)
 }
 
@@ -159,10 +159,10 @@ const PACT_SLOTS: readonly (readonly number[])[] = [
 ]
 
 /** Returns available spell slots indexed by spell level (index 0 = 1st-level slots). */
-export function spellSlotsForLevel(
+export const spellSlotsForLevel = (
   level: number,
   progression: SpellcastingProgression,
-): number[] {
+): number[] => {
   const clamped = Math.min(20, Math.max(1, Math.floor(level) || 1))
   if (progression === 'none') return []
   if (progression === 'pact') {
@@ -180,7 +180,7 @@ export function spellSlotsForLevel(
   return [...FULL_CASTER_SLOTS[effectiveLevel - 1]]
 }
 
-export function pactSlotLevel(level: number): number {
+export const pactSlotLevel = (level: number): number => {
   const clamped = Math.min(20, Math.max(1, Math.floor(level) || 1))
   if (clamped >= 9) return 5
   if (clamped >= 7) return 4
@@ -195,7 +195,7 @@ export type HpState = {
   tempHp: number
 }
 
-export function applyDamage(hp: HpState, damage: number): HpState {
+export const applyDamage = (hp: HpState, damage: number): HpState => {
   const amount = Math.max(0, Math.floor(damage) || 0)
   const absorbed = Math.min(hp.tempHp, amount)
   return {
@@ -205,7 +205,7 @@ export function applyDamage(hp: HpState, damage: number): HpState {
   }
 }
 
-export function applyHealing(hp: HpState, healing: number): HpState {
+export const applyHealing = (hp: HpState, healing: number): HpState => {
   const amount = Math.max(0, Math.floor(healing) || 0)
   return {
     currentHp: Math.min(hp.maxHp, hp.currentHp + amount),
@@ -214,7 +214,7 @@ export function applyHealing(hp: HpState, healing: number): HpState {
   }
 }
 
-function restoreFeatureUses(record: CharacterRecord, recharge: 'short' | 'long'): void {
+const restoreFeatureUses = (record: CharacterRecord, recharge: 'short' | 'long'): void => {
   for (const feature of record.features) {
     if (feature.recharge === recharge && feature.maxUses !== null) {
       feature.usesRemaining = feature.maxUses
@@ -222,7 +222,7 @@ function restoreFeatureUses(record: CharacterRecord, recharge: 'short' | 'long')
   }
 }
 
-export function applyLongRest(record: CharacterRecord): CharacterRecord {
+export const applyLongRest = (record: CharacterRecord): CharacterRecord => {
   let next = cloneCharacterRecord(record)
   next.currentHp = next.maxHp
   next.tempHp = 0
@@ -239,10 +239,10 @@ export function applyLongRest(record: CharacterRecord): CharacterRecord {
   return next
 }
 
-export function applyShortRest(
+export const applyShortRest = (
   record: CharacterRecord,
   input: { hitDiceToSpend: number; healingAmount: number },
-): CharacterRecord {
+): CharacterRecord => {
   let next = cloneCharacterRecord(record)
   const available = Math.max(0, next.level - next.hitDiceUsed)
   const spent = Math.min(available, Math.max(0, Math.floor(input.hitDiceToSpend) || 0))
@@ -264,7 +264,7 @@ export const XP_THRESHOLDS_2024: readonly number[] = [
   165000, 195000, 225000, 265000, 305000, 355000,
 ]
 
-export function levelForExperience(experience: number): number {
+export const levelForExperience = (experience: number): number => {
   let level = 1
   for (let index = 0; index < XP_THRESHOLDS_2024.length; index += 1) {
     if (experience >= XP_THRESHOLDS_2024[index]) level = index + 1

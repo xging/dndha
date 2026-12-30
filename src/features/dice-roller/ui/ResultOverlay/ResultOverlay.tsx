@@ -14,7 +14,7 @@ export type ResultOverlayProps = {
   onDismiss?: () => void
 }
 
-export function ResultOverlay({
+export const ResultOverlay = ({
   total,
   values,
   phase,
@@ -23,7 +23,7 @@ export function ResultOverlay({
   grade,
   gradeLabel,
   onDismiss,
-}: ResultOverlayProps) {
+}: ResultOverlayProps) => {
   if (total === null) return null
 
   const breakdown = values && values.length > 1 ? values.join(' + ') : null

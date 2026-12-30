@@ -20,10 +20,10 @@ export type CharacterValidationLimits = {
   maxLevel?: number
 }
 
-export function validateCharacterRecord(
+export const validateCharacterRecord = (
   record: CharacterRecord,
   limits?: CharacterValidationLimits,
-): CharacterValidationError[] {
+): CharacterValidationError[] => {
   const errors = new Set<CharacterValidationError>()
   const isFree = record.ruleset === 'free'
   const maxLevel = limits?.maxLevel ?? 20
@@ -168,9 +168,9 @@ export function validateCharacterRecord(
   return [...errors]
 }
 
-export function isValidCharacterRecord(
+export const isValidCharacterRecord = (
   record: CharacterRecord,
   limits?: CharacterValidationLimits,
-): boolean {
+): boolean => {
   return validateCharacterRecord(record, limits).length === 0
-}
+};

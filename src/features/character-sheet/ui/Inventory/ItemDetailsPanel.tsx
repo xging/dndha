@@ -14,6 +14,7 @@ import {
 import { CustomItemStatsFields } from './CustomItemStatsFields'
 import { ItemVisual } from './ItemVisual'
 import { RPG_ICON_OPTIONS, RpgItemIcon, resolveItemIconId, type RpgIconId } from './RpgIcons'
+import { InventoryField } from './InventoryField'
 
 export type ItemDetailsPanelProps = {
   item: InventoryItemRecord
@@ -26,7 +27,7 @@ export type ItemDetailsPanelProps = {
   onEditCustomItem: (itemId: string, updates: CustomItemInput) => void
 }
 
-export function ItemDetailsPanel({
+export const ItemDetailsPanel = ({
   item,
   equipment,
   onClose,
@@ -35,7 +36,7 @@ export function ItemDetailsPanel({
   onStartMove,
   onRemove,
   onEditCustomItem,
-}: ItemDetailsPanelProps) {
+}: ItemDetailsPanelProps) => {
   const catalogItem = item.catalogItemId ? getItem(item.catalogItemId) ?? null : null
   const name = item.customName ?? catalogItem?.name ?? 'Unknown Item'
   const iconId = resolveItemIconId(item, catalogItem)
@@ -117,8 +118,7 @@ export function ItemDetailsPanel({
 
         {editing ? (
           <form className="inv-custom-form" onSubmit={handleSaveEdit}>
-            <label className="inv-field">
-              <span>Name *</span>
+            <InventoryField label="Name *">
               <input
                 type="text"
                 aria-label="Edit custom item name"
@@ -126,7 +126,7 @@ export function ItemDetailsPanel({
                 onChange={(event) => setEditName(event.target.value)}
                 required
               />
-            </label>
+            </InventoryField>
             <div className="inv-field">
               <span>Icon</span>
               <div className="inv-icon-picker">
@@ -143,8 +143,7 @@ export function ItemDetailsPanel({
                 ))}
               </div>
             </div>
-            <label className="inv-field">
-              <span>Quantity</span>
+            <InventoryField label="Quantity">
               <input
                 type="number"
                 min={1}
@@ -155,22 +154,21 @@ export function ItemDetailsPanel({
                   setEditQty(Number.isNaN(val) ? 1 : Math.max(1, val))
                 }}
               />
-            </label>
+            </InventoryField>
             <CustomItemStatsFields
               labelPrefix="Edit custom item"
               reference={equipment.reference}
               value={editStats}
               onChange={setEditStats}
             />
-            <label className="inv-field">
-              <span>Description</span>
+            <InventoryField label="Description">
               <textarea
                 rows={3}
                 aria-label="Edit custom item description"
                 value={editDesc}
                 onChange={(event) => setEditDesc(event.target.value)}
               />
-            </label>
+            </InventoryField>
             <div className="inv-details-actions">
               <button type="submit" className="sheet-btn">
                 Save Changes

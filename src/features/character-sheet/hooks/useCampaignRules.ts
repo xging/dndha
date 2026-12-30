@@ -25,7 +25,7 @@ export type UseCampaignRulesResult = {
   removePack: (id: string) => void
 }
 
-export function useCampaignRules(): UseCampaignRulesResult {
+export const useCampaignRules = (): UseCampaignRulesResult => {
   const [initialState] = useState(loadCampaignRulesStorage)
   const [customPacks, setCustomPacks] = useState<CampaignRulesPack[]>(initialState.customPacks)
   const [activePackId, setActivePackId] = useState(initialState.activePackId)

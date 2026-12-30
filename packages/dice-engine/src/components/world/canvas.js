@@ -1,6 +1,6 @@
 import './canvas.css'
 
-function createCanvas(options) {
+const createCanvas = (options) => {
   const { selector, id } = options
 
   let container = document.body

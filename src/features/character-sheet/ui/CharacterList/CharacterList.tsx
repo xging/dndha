@@ -19,12 +19,12 @@ export type CharacterListProps = {
   onDelete?: (character: CharacterRecord) => void
 }
 
-function describeCharacter(character: CharacterRecord, levelLine: (level: number, rest: string) => string, freeLabel: string): string {
+const describeCharacter = (character: CharacterRecord, levelLine: (level: number, rest: string) => string, freeLabel: string): string => {
   const identity = levelLine(character.level, [profileLabel(character, 'speciesId'), profileLabel(character, 'classId')].filter(Boolean).join(' '))
   return character.ruleset === 'free' ? `${freeLabel} · ${identity}` : identity
 }
 
-function CharacterRow({
+const CharacterRow = ({
   character,
   onOpen,
   onEdit,
@@ -36,7 +36,7 @@ function CharacterRow({
   onEdit?: (character: CharacterRecord) => void
   onDuplicate?: (character: CharacterRecord) => void
   onRequestDelete?: (character: CharacterRecord) => void
-}) {
+}) => {
   const { m } = useI18n()
   const subclass = profileLabel(character, 'subclassId')
   const photo = characterPhoto(character)
@@ -107,7 +107,7 @@ function CharacterRow({
   )
 }
 
-export function CharacterList({
+export const CharacterList = ({
   characters,
   error,
   headerActions,
@@ -117,7 +117,7 @@ export function CharacterList({
   onEdit,
   onDuplicate,
   onDelete,
-}: CharacterListProps) {
+}: CharacterListProps) => {
   const { m } = useI18n()
   const [pendingDelete, setPendingDelete] = useState<CharacterRecord | null>(null)
 

@@ -17,7 +17,7 @@ const CUSTOM_PACK: CampaignRulesPack = {
   creation: { startingLevel: 3, startingGold: 150 },
 }
 
-function renderPanel(overrides: Partial<Parameters<typeof CampaignRulesPanel>[0]> = {}) {
+const renderPanel = (overrides: Partial<Parameters<typeof CampaignRulesPanel>[0]> = {}) => {
   const props = {
     packs: [BASE_CAMPAIGN_PACK, HEROIC_START_PACK, CUSTOM_PACK],
     activePackId: 'base-5e-2024',

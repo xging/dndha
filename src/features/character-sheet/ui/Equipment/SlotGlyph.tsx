@@ -17,7 +17,7 @@ const GLYPHS: Record<PrimarySlotId, string> = {
   'ring-2': 'M12 9a5.500 5.500 0 100 11 5.500 5.500 0 000-11zM9.500 4h5L12 9z',
 }
 
-export function SlotGlyph({ slotId }: { slotId: EquipmentSlotId }) {
+export const SlotGlyph = ({ slotId }: { slotId: EquipmentSlotId }) => {
   return (
     <svg viewBox="0 0 24 24" className="equip-glyph" aria-hidden="true">
       <path d={isExtraSlot(slotId) ? 'M12 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z' : GLYPHS[slotId]} />

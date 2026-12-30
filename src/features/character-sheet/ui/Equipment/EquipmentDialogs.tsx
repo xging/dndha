@@ -16,6 +16,7 @@ import {
   type EquipmentCheckId,
 } from '../../rules/equipment/types'
 import { itemStatDetails } from '../Inventory/customItem'
+import { InventoryField } from '../Inventory/InventoryField'
 import { ItemVisual } from '../Inventory/ItemVisual'
 import { EquipmentDialog } from './EquipmentDialog'
 import { ExtraSlots } from './EquipmentDoll'
@@ -28,7 +29,7 @@ const MODES: readonly { id: EquipmentRulesMode; label: string; description: stri
   { id: 'free', label: 'Free', description: 'No rule checks and no warnings.' },
 ]
 
-function SlotDialog({ slotId, equipment }: { slotId: EquipmentSlotId; equipment: EquipmentController }) {
+const SlotDialog = ({ slotId, equipment }: { slotId: EquipmentSlotId; equipment: EquipmentController }) => {
   const { character } = equipment
   const fits = (item: InventoryItemRecord) => {
     const { slots } = resolveItemProfile(item)
@@ -75,13 +76,13 @@ function SlotDialog({ slotId, equipment }: { slotId: EquipmentSlotId; equipment:
   )
 }
 
-function ChooseSlotDialog({
+const ChooseSlotDialog = ({
   item,
   equipment,
 }: {
   item: InventoryItemRecord
   equipment: EquipmentController
-}) {
+}) => {
   const { character } = equipment
   const { slots: fitting } = resolveItemProfile(item)
   const renderSlot = (slotId: EquipmentSlotId) => {
@@ -120,7 +121,7 @@ function ChooseSlotDialog({
   )
 }
 
-function ItemDialog({ item, equipment }: { item: InventoryItemRecord; equipment: EquipmentController }) {
+const ItemDialog = ({ item, equipment }: { item: InventoryItemRecord; equipment: EquipmentController }) => {
   const catalogItem = item.catalogItemId ? (getItem(item.catalogItemId) ?? null) : null
   const slotId = findEquippedSlot(equipment.character.equipment, item.id)
   const stats = itemStatDetails(item, catalogItem)
@@ -157,7 +158,7 @@ function ItemDialog({ item, equipment }: { item: InventoryItemRecord; equipment:
   )
 }
 
-function WarningsDialog({ item, equipment }: { item: InventoryItemRecord; equipment: EquipmentController }) {
+const WarningsDialog = ({ item, equipment }: { item: InventoryItemRecord; equipment: EquipmentController }) => {
   const violations = equipment.violationsFor(item.id)
   return (
     <EquipmentDialog title={`Warnings: ${itemName(item)}`} onClose={equipment.closeDialog}>
@@ -176,7 +177,7 @@ function WarningsDialog({ item, equipment }: { item: InventoryItemRecord; equipm
   )
 }
 
-function SettingsDialog({ equipment }: { equipment: EquipmentController }) {
+const SettingsDialog = ({ equipment }: { equipment: EquipmentController }) => {
   const { config, rules, character } = equipment
   const { homebrew } = config
   const patchHomebrew = (changes: Partial<typeof homebrew>) =>
@@ -217,8 +218,7 @@ function SettingsDialog({ equipment }: { equipment: EquipmentController }) {
 
       {config.mode === 'homebrew' && (
         <>
-          <label className="inv-field">
-            <span>Attunement limit</span>
+          <InventoryField label="Attunement limit">
             <input
               type="number"
               min={0}
@@ -230,7 +230,7 @@ function SettingsDialog({ equipment }: { equipment: EquipmentController }) {
                 patchHomebrew({ attunementLimit: Number.isNaN(value) ? null : Math.max(0, value) })
               }}
             />
-          </label>
+          </InventoryField>
           <fieldset className="inv-checklist">
             <legend>Checks</legend>
             {EQUIPMENT_CHECK_IDS.filter((checkId) => rules.ruleset.checks[checkId]).map((checkId) => (
@@ -280,7 +280,7 @@ function SettingsDialog({ equipment }: { equipment: EquipmentController }) {
   )
 }
 
-function ActiveDialog({ equipment }: { equipment: EquipmentController }) {
+const ActiveDialog = ({ equipment }: { equipment: EquipmentController }) => {
   const { dialog, character } = equipment
   if (!dialog) return null
   if (dialog.type === 'settings') return <SettingsDialog equipment={equipment} />
@@ -300,7 +300,7 @@ function ActiveDialog({ equipment }: { equipment: EquipmentController }) {
 }
 
 /** Rendered once at the root of the sheet, above the bag's own dialogs. */
-export function EquipmentDialogs({ equipment }: { equipment: EquipmentController }) {
+export const EquipmentDialogs = ({ equipment }: { equipment: EquipmentController }) => {
   const { pending, dialog } = equipment
   return (
     <>

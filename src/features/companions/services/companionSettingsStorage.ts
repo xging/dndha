@@ -16,13 +16,13 @@ export type CompanionSettingsStorage = {
   save: (settings: CompanionSettings) => void
 }
 
-function isFrequency(value: unknown): value is CompanionFrequency {
+const isFrequency = (value: unknown): value is CompanionFrequency => {
   return typeof value === 'string' && (COMPANION_FREQUENCIES as readonly string[]).includes(value)
 }
 
-export function createLocalCompanionSettingsStorage(
+export const createLocalCompanionSettingsStorage = (
   storageKey = STORAGE_KEY,
-): CompanionSettingsStorage {
+): CompanionSettingsStorage => {
   return {
     load(): CompanionSettings {
       if (typeof window === 'undefined' || !window.localStorage) return DEFAULT_COMPANION_SETTINGS
