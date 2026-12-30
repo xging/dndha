@@ -44,6 +44,9 @@ export const DND_5E_2024_EQUIPMENT: EquipmentRuleset = {
     'weapon-proficiency': ({ item }, context) => {
       if (item.kind !== 'weapon' || !item.weaponTraining || !context.weaponProficiencies) return null
       if (hasWeaponProficiency(item, context.weaponProficiencies)) return null
+      // Conditional proficiencies require weapon properties that the item model does not yet track.
+      if (context.weaponProficiencies.some((value) =>
+        value.toLowerCase().startsWith(`${item.weaponTraining} (`))) return null
       return {
         reason: `${context.className} has no proficiency with this ${item.weaponTraining} weapon.`,
         consequence: 'You do not add your Proficiency Bonus to attack rolls made with it.',

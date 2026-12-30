@@ -33,7 +33,7 @@ import { InventoryGrid } from '../Inventory/InventoryGrid'
 import { ShortTabIcon } from '../Inventory/RpgIcons'
 import type { FreeSheetSelection } from './FreeSheetPanel'
 import { useI18n } from '../../i18n/useI18n'
-import { DND_2024_PRESET } from '../../compendium/dnd2024Preset'
+import { DND_2024_PRESET, dnd2024CharacterItems } from '../../compendium/dnd2024Preset'
 import { itemSpellLevel, type GameItemCategory, type GameItemDefinition } from '../../domain/gameContent'
 import { SettingsButton } from '../Settings/SettingsButton'
 import { buildCatalog } from '../../domain/characterElements'
@@ -169,7 +169,8 @@ export function SheetLayout({
     ...elementSpells,
   ]
   const concentrating = concentrationSpells.find(spell => spell.id === character.concentrationSpellId)
-  const selectedContent = buildCatalog(character, DND_2024_PRESET, [], []).filter(({ onCharacter }) => onCharacter)
+  const selectedContent = buildCatalog(character, DND_2024_PRESET, dnd2024CharacterItems(character, cls, species), [])
+    .filter(({ onCharacter }) => onCharacter)
   const spellDefinitions = selectedContent
     .filter(({ definition }) => definition.category === 'spell')
     .map(({ definition }) => definition)
@@ -404,7 +405,8 @@ export function SheetLayout({
               <h3>{level === null ? m.unleveled : level === 0 ? m.cantrips : m.spellLevel(level)}</h3>
               <ul className="content-list">
                 {spells.map((item) => {
-                  const prepared = character.spells.find((entry) => entry.spellId === item.id)?.prepared ??
+                  const known = character.spells.find((entry) => entry.spellId === item.id)
+                  const prepared = known ? known.alwaysPrepared || known.prepared :
                     character.elements?.find(({ definition }) => definition.id === item.id)?.prepared
                   const range = item.properties?.find(({ name }) => name === 'Range')?.value
                   return <ContentRow key={item.id} item={item} metadata={[item.type, range].filter(Boolean).join(' · ')}

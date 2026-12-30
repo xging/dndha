@@ -23,66 +23,92 @@ describe('Character profile to sheet flow', () => {
   it('uses an available higher-level slot without changing the learned spell level', async () => {
     const repository = new InMemoryCharacterRepository()
     const hero = await repository.save({
-      ...createCharacterRecord({ name: 'Mira', speciesId: 'elf', classId: 'wizard', backgroundId: 'sage',
+      ...createCharacterRecord({ name: 'Mira', speciesId: 'species.elf', classId: 'class.wizard', backgroundId: 'background.sage',
         abilities: { str: 10, dex: 10, con: 10, int: 16, wis: 12, cha: 10 }, maxHp: 20 }),
       spellSlotCapacity: [1, 1],
-      spells: [{ spellId: 'magic-missile', prepared: true }],
+      spells: [{ spellId: 'spell.spell-025', prepared: true }],
     })
 
     render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
-    click(/^Magic Missile/)
-    click('Cast Magic Missile')
-    const dialog = within(screen.getByRole('dialog', { name: 'Cast Magic Missile' }))
-    expect(dialog.getByText('One additional dart for each slot level above 1st.')).toBeInTheDocument()
-    fireEvent.change(dialog.getByLabelText('Spell slot'), { target: { value: '1' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Cast Magic Missile' }))
+    click(/^Волшебная стрела/)
+    click('Cast Волшебная стрела')
+    const dialog = within(screen.getByRole('dialog', { name: 'Cast Волшебная стрела' }))
+    expect(dialog.getByText(/ещё один дротик/)).toBeInTheDocument()
+    fireEvent.change(dialog.getByLabelText('Spell slot'), { target: { value: 'standard-1' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Cast Волшебная стрела' }))
     await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
-      spellSlotOverrides: { '1': 1 }, spells: [{ spellId: 'magic-missile', prepared: true }],
+      spellSlotOverrides: { '1': 1 }, spells: [{ spellId: 'spell.spell-025', prepared: true }],
     }))
-    expect(dialog.getByLabelText('Spell slot')).toHaveValue('0')
-    fireEvent.click(dialog.getByRole('button', { name: 'Cast Magic Missile' }))
+    expect(dialog.getByLabelText('Spell slot')).toHaveValue('standard-0')
+    fireEvent.click(dialog.getByRole('button', { name: 'Cast Волшебная стрела' }))
     expect(dialog.getByText(/No suitable spell slots remain/)).toBeInTheDocument()
     await waitFor(async () => expect((await repository.get(hero.id))?.spellSlotOverrides).toEqual({ '0': 1, '1': 1 }))
   })
 
-  it('uses the pact slot level while preserving existing spent-slot storage', async () => {
-    const repository = new InMemoryCharacterRepository()
+  it('tracks pact slots separately from manually configured ordinary slots', async () => {
+    const database = `pact-slots-${crypto.randomUUID()}`
+    const repository = new IndexedDbCharacterRepository(database)
     const hero = await repository.save({
-      ...createCharacterRecord({ name: 'Iris', speciesId: 'elf', classId: 'warlock', backgroundId: 'sage',
+      ...createCharacterRecord({ name: 'Iris', speciesId: 'species.elf', classId: 'class.warlock', backgroundId: 'background.sage',
         level: 5, abilities: { str: 10, dex: 10, con: 10, int: 12, wis: 12, cha: 16 }, maxHp: 20 }),
-      spells: [{ spellId: 'hold-person', prepared: true }],
+      automationMode: 'automatic' as const,
+      spells: [{ spellId: 'spell.spell-319', prepared: true }],
     })
-    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    const view = render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     click('Spell mechanics')
-    expect(screen.getByRole('button', { name: 'Use 3-level spell slot, 2 of 2 left' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use Pact Magic level 3 slot, 2 of 2 left' })).toBeInTheDocument()
     click('Close details')
-    click(/^Hold Person/)
-    click('Cast Hold Person')
-    const dialog = within(screen.getByRole('dialog', { name: 'Cast Hold Person' }))
-    expect(dialog.getByRole('option', { name: 'Level 3 (2 of 2 left)' })).toBeInTheDocument()
-    fireEvent.click(dialog.getByRole('button', { name: 'Cast Hold Person' }))
-    await waitFor(async () => expect((await repository.get(hero.id))?.spellSlotOverrides).toEqual({ '0': 1 }))
+    click(/^Удержание личности/)
+    click('Cast Удержание личности')
+    const dialog = within(screen.getByRole('dialog', { name: 'Cast Удержание личности' }))
+    expect(dialog.getByRole('option', { name: 'Level 3 (2 of 2 left) (Pact Magic)' })).toBeInTheDocument()
+    fireEvent.click(dialog.getByRole('button', { name: 'Cast Удержание личности' }))
+    await waitFor(async () => expect((await repository.get(hero.id))?.pactMagic).toEqual({ spent: 1 }))
     click('Close details')
     click('Spell mechanics')
     click('Manage Spell Slots')
-    expect(screen.getByLabelText('Level 3 Slots')).toHaveValue(2)
-    change('Level 1 Slots', '1')
+    expect(screen.getByLabelText('Pact slot level')).toHaveValue(3)
+    expect(screen.getByLabelText('Pact slot maximum')).toHaveValue(2)
+    change('Pact slot level', '4')
+    change('Pact slot maximum', '3')
+    change('Level 3 Slots', '1')
     click('Close details')
     await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
-      spellSlotCapacity: [1, 0, 2, 0, 0, 0, 0, 0, 0], spellSlotOverrides: { '0': 0, '2': 1 },
+      spellSlotCapacity: [0, 0, 1, 0, 0, 0, 0, 0, 0], spellSlotOverrides: { '2': 0 },
+      pactMagic: { spent: 1, slotLevelOverride: 4, capacityOverride: 3 },
     }))
     click('Spell mechanics')
-    expect(screen.getByRole('button', { name: 'Use 3-level spell slot, 1 of 2 left' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use Pact Magic level 4 slot, 2 of 3 left' })).toBeInTheDocument()
+    click('Close details')
+    click(/^Удержание личности/)
+    click('Cast Удержание личности')
+    const mixed = within(screen.getByRole('dialog', { name: 'Cast Удержание личности' }))
+    expect(mixed.getByRole('option', { name: 'Level 4 (2 of 3 left) (Pact Magic)' })).toBeInTheDocument()
+    fireEvent.change(mixed.getByLabelText('Spell slot'), { target: { value: 'standard-2' } })
+    fireEvent.click(mixed.getByRole('button', { name: 'Cast Удержание личности' }))
+    await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
+      spellSlotOverrides: { '2': 1 }, pactMagic: { spent: 1, slotLevelOverride: 4, capacityOverride: 3 },
+    }))
+    view.unmount()
+    const reopened = new IndexedDbCharacterRepository(database)
+    const saved = (await reopened.get(hero.id))!
+    render(<CharacterSheet character={saved} repository={reopened} onBack={vi.fn()} />)
+    click('Rest')
+    click('Short Rest')
+    click('Take Short Rest')
+    await waitFor(async () => expect(await reopened.get(hero.id)).toMatchObject({
+      spellSlotOverrides: { '2': 1 }, pactMagic: { spent: 0, slotLevelOverride: 4, capacityOverride: 3 },
+    }))
   })
 
-  it('updates the structured Fire Bolt scaling when character level changes', async () => {
+  it('shows the supplied Fire Bolt mechanics without inventing scaling at a higher level', async () => {
     const repository = new InMemoryCharacterRepository()
     const hero = await repository.save({
-      ...createCharacterRecord({ name: 'Mira', speciesId: 'elf', classId: 'wizard', backgroundId: 'sage',
+      ...createCharacterRecord({ name: 'Mira', speciesId: 'species.elf', classId: 'class.wizard', backgroundId: 'background.sage',
         level: 4, abilities: { str: 10, dex: 10, con: 10, int: 16, wis: 12, cha: 10 }, maxHp: 20 }),
-      spells: [{ spellId: 'fire-bolt', prepared: false }],
+      spells: [{ spellId: 'spell.spell-156', prepared: false }],
     })
     render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
@@ -90,10 +116,11 @@ describe('Character profile to sheet flow', () => {
     click('Level and experience')
     change('Level', '5')
     click('Close details')
-    click(/^Fire Bolt/)
-    expect(screen.getByText('2d10 fire')).toBeInTheDocument()
+    click(/^Огненный снаряд/)
+    expect(screen.getByText('1к10 Огнём')).toBeInTheDocument()
+    expect(screen.queryByText('2d10 fire')).toBeNull()
     await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
-      level: 5, spells: [{ spellId: 'fire-bolt', prepared: false }],
+      level: 5, spells: [{ spellId: 'spell.spell-156', prepared: false }],
     }))
   })
 
@@ -101,22 +128,22 @@ describe('Character profile to sheet flow', () => {
     const database = `spell-copy-${crypto.randomUUID()}`
     const repository = new IndexedDbCharacterRepository(database)
     const hero = await repository.save({
-      ...createCharacterRecord({ name: 'Mira', speciesId: 'elf', classId: 'wizard', backgroundId: 'sage',
+      ...createCharacterRecord({ name: 'Mira', speciesId: 'species.elf', classId: 'class.wizard', backgroundId: 'background.sage',
         abilities: { str: 10, dex: 10, con: 10, int: 16, wis: 12, cha: 10 }, maxHp: 20 }),
-      spells: [{ spellId: 'magic-missile', prepared: true }],
-      concentrationSpellId: 'magic-missile',
+      spells: [{ spellId: 'spell.spell-025', prepared: true }],
+      concentrationSpellId: 'spell.spell-025',
     })
     const view = render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
-    click(/^Magic Missile/)
-    click('Edit Magic Missile')
+    click(/^Волшебная стрела/)
+    click('Edit Волшебная стрела')
     change('Name', 'Silver Missile')
     change('Description', 'A personal version.')
     change('Range', '500 feet')
     click('Save item')
     await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
-      concentrationSpellId: 'magic-missile',
-      spells: [{ spellId: 'magic-missile', prepared: true, definition: {
+      concentrationSpellId: 'spell.spell-025',
+      spells: [{ spellId: 'spell.spell-025', prepared: true, definition: {
         name: 'Silver Missile', properties: expect.arrayContaining([
           { name: 'Level', value: '1' }, { name: 'Range', value: '500 feet' },
         ]),
@@ -134,10 +161,10 @@ describe('Character profile to sheet flow', () => {
     expect(screen.queryByRole('button', { name: /^Silver Missile/ })).toBeNull()
     click('+ Add spell')
     const catalog = within(screen.getByRole('dialog', { name: 'Manage Spells' }))
-    expect(catalog.getByRole('button', { name: 'Add Magic Missile' })).toBeInTheDocument()
-    fireEvent.click(catalog.getByRole('button', { name: 'Add Magic Missile' }))
+    expect(catalog.getByRole('button', { name: 'Add Волшебная стрела' })).toBeInTheDocument()
+    fireEvent.click(catalog.getByRole('button', { name: 'Add Волшебная стрела' }))
     await waitFor(async () => expect(await reopened.get(hero.id)).toMatchObject({
-      concentrationSpellId: null, spells: [{ spellId: 'magic-missile', prepared: false }],
+      concentrationSpellId: null, spells: [{ spellId: 'spell.spell-025', prepared: false }],
     }))
   })
 
@@ -145,10 +172,10 @@ describe('Character profile to sheet flow', () => {
     const db = 'legacy-session-' + crypto.randomUUID()
     const repository = new IndexedDbCharacterRepository(db)
     const hero = await repository.save({
-      ...createCharacterRecord({ name: 'Mira', speciesId: 'elf', classId: 'wizard', backgroundId: 'sage',
+      ...createCharacterRecord({ name: 'Mira', speciesId: 'species.elf', classId: 'class.wizard', backgroundId: 'background.sage',
         abilities: { str: 10, dex: 10, con: 10, int: 16, wis: 12, cha: 10 }, maxHp: 20 }),
       tempHp: 4, initiativeBonusOverride: -2,
-      spells: [{ spellId: 'bless', prepared: true }, { spellId: 'guidance', prepared: false }],
+      spells: [{ spellId: 'spell.spell-009', prepared: true }, { spellId: 'spell.spell-136', prepared: false }],
     })
     const back = vi.fn()
     const view = render(<CharacterSheet character={hero} repository={repository} onBack={back} />)
@@ -164,11 +191,11 @@ describe('Character profile to sheet flow', () => {
     const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
     tab('Spells')
     click('Spell mechanics')
-    change('Concentration', 'guidance')
-    change('Concentration', 'bless')
+    change('Concentration', 'spell.spell-136')
+    change('Concentration', 'spell.spell-009')
     click('Close details')
     tab('Character')
-    expect(screen.getByRole('button', { name: /Effects.*Poisoned.*Bless/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Effects.*Poisoned.*Благословение/ })).toBeInTheDocument()
     click('Level and experience')
     fireEvent.click(screen.getByLabelText('Apply HP increases'))
     click('Close details')
@@ -178,14 +205,14 @@ describe('Character profile to sheet flow', () => {
     const reopened = new IndexedDbCharacterRepository(db)
     const saved = await reopened.get(hero.id)
     expect(saved).toMatchObject({ currentHp: 15, tempHp: 0, deathSavesFailures: 1, initiativeBonusOverride: -2,
-      concentrationSpellId: 'bless', activeEffects: ['Poisoned'], autoLevelHp: false })
+      concentrationSpellId: 'spell.spell-009', activeEffects: ['Poisoned'], autoLevelHp: false })
     if (!saved) throw new Error('Missing saved character')
     render(<CharacterSheet character={saved} repository={reopened} onBack={back} />)
     tab('Spells')
     click('+ Add spell')
     const catalog = within(screen.getByRole('dialog', { name: 'Manage Spells' }))
-    fireEvent.click(catalog.getByRole('button', { name: 'Remove Bless' }))
-    fireEvent.click(catalog.getByRole('button', { name: 'Confirm removing Bless' }))
+    fireEvent.click(catalog.getByRole('button', { name: 'Remove Благословение' }))
+    fireEvent.click(catalog.getByRole('button', { name: 'Confirm removing Благословение' }))
     click('Close details')
     click('Spell mechanics')
     expect(screen.getByLabelText('Concentration')).toHaveValue('')
@@ -230,21 +257,21 @@ describe('Character profile to sheet flow', () => {
     change('Base Strength', '14')
     click('Close details')
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
-    expect(screen.queryByRole('button', { name: /Athletics/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Атлетика/ })).not.toBeInTheDocument()
     click('+ Add skill')
-    click('Add Athletics')
+    click('Add Атлетика')
     click('Close details')
     if (mode === 'free') {
-      click(/^Athletics/)
-      change('Athletics Bonus', '3')
+      click(/^Атлетика/)
+      change('Атлетика Bonus', '3')
       click('Close details')
     }
-    expect(screen.getByRole('button', { name: /^Athletics/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Атлетика/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     click('+ Add spell')
-    click('Add Magic Missile')
+    click('Add Волшебная стрела')
     click('Close details')
-    expect(screen.getByRole('button', { name: /^Magic Missile/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Волшебная стрела/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Character' }))
     fireEvent.change(screen.getByLabelText('Character photo file', { exact: true }), {
       target: { files: [new File(['portrait'], 'portrait.webp', { type: 'image/webp' })] },
@@ -257,7 +284,7 @@ describe('Character profile to sheet flow', () => {
     click('Close details')
     click('Edit character')
     const profile = screen.getByRole('dialog', { name: 'Basic Information' })
-    fireEvent.change(within(profile).getByLabelText('Class', { exact: true }), { target: { value: 'fighter' } })
+    fireEvent.change(within(profile).getByLabelText('Class', { exact: true }), { target: { value: 'class.fighter' } })
     click('Save Changes')
     expect(screen.getByRole('button', { name: /STR 15/ })).toBeInTheDocument()
     click('Back to characters')
@@ -267,8 +294,8 @@ describe('Character profile to sheet flow', () => {
     const reopened = await repository.get(hero.id)
     const duplicate = await repository.duplicate(hero.id)
     expect(reopened).toMatchObject({
-      classId: 'fighter', ruleset: mode, currentHp: 0, maxHp: 10, portraitDataUrl: portrait,
-      spells: [{ spellId: 'magic-missile', prepared: false }],
+      classId: 'class.fighter', ruleset: mode, currentHp: 0, maxHp: 10, portraitDataUrl: portrait,
+      spells: [{ spellId: 'spell.spell-025', prepared: false }],
       abilities: { str: 15 }, setup: { unassignedAbilities: ['dex', 'con', 'int', 'wis', 'cha'], hpUnset: false },
     })
     expect(duplicate).toMatchObject({ abilities: reopened?.abilities, setup: reopened?.setup, portraitDataUrl: portrait })

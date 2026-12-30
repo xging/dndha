@@ -1,0 +1,4754 @@
+{
+  "release": "1.3.4",
+  "basis": "Direct extraction and matching against the uploaded Russian Player’s Handbook 2024 PDF. This verifies listed class skill options and spell-name locations only; it does not certify full spell/feature rules descriptions.",
+  "counts": {
+    "spells": 321,
+    "spellNamesLocated": 321,
+    "spellNamesNotLocated": 0,
+    "classes": 12,
+    "classSkillListsVerified": 12,
+    "subclassFeatures": 241,
+    "subclassFeatureHeadingsLocatedNearCitedPage": 226,
+    "subclassFeatureHeadingsNotLocatedNearCitedPage": 15
+  },
+  "spellSourcePages": [
+    {
+      "id": "spell.spell-001",
+      "name": "Адское возмездие",
+      "printed_page": 239,
+      "pdf_page": 240,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-002",
+      "name": "Антипатия/симпатия",
+      "printed_page": 239,
+      "pdf_page": 240,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-003",
+      "name": "Аура живучести",
+      "printed_page": 239,
+      "pdf_page": 240,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-004",
+      "name": "Аура жизни",
+      "printed_page": 239,
+      "pdf_page": 240,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-005",
+      "name": "Аура очищения",
+      "printed_page": 240,
+      "pdf_page": 241,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-006",
+      "name": "Аура святости",
+      "printed_page": 240,
+      "pdf_page": 241,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-007",
+      "name": "Безмолвный образ",
+      "printed_page": 239,
+      "pdf_page": 240,
+      "additional_hits": [
+        240
+      ]
+    },
+    {
+      "id": "spell.spell-008",
+      "name": "Бесследное передвижение",
+      "printed_page": 241,
+      "pdf_page": 242,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-009",
+      "name": "Благословение",
+      "printed_page": 241,
+      "pdf_page": 242,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-010",
+      "name": "Божественная кара",
+      "printed_page": 241,
+      "pdf_page": 242,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-011",
+      "name": "Божественное благоволение",
+      "printed_page": 241,
+      "pdf_page": 242,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-012",
+      "name": "Божественное слово",
+      "printed_page": 242,
+      "pdf_page": 243,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-013",
+      "name": "Брызги кислоты",
+      "printed_page": 242,
+      "pdf_page": 243,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-014",
+      "name": "Бурлящий котёл Таши",
+      "printed_page": 241,
+      "pdf_page": 242,
+      "additional_hits": [
+        242
+      ]
+    },
+    {
+      "id": "spell.spell-015",
+      "name": "Быстрый колчан",
+      "printed_page": 243,
+      "pdf_page": 244,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-016",
+      "name": "Ведьмин снаряд",
+      "printed_page": 243,
+      "pdf_page": 244,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-017",
+      "name": "Великолепный особняк Морденкайнена",
+      "printed_page": 243,
+      "pdf_page": 244,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-018",
+      "name": "Верный пёс Морденкайнена",
+      "printed_page": 243,
+      "pdf_page": 244,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-019",
+      "name": "Вечный огонь",
+      "printed_page": 244,
+      "pdf_page": 245,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-020",
+      "name": "Видение невидимого",
+      "printed_page": 244,
+      "pdf_page": 245,
+      "additional_hits": [
+        308
+      ]
+    },
+    {
+      "id": "spell.spell-021",
+      "name": "Власть над водами",
+      "printed_page": 244,
+      "pdf_page": 245,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-022",
+      "name": "Власть над погодой",
+      "printed_page": 245,
+      "pdf_page": 246,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-023",
+      "name": "Волшебная аура Нистула",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-024",
+      "name": "Волшебная рука",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-025",
+      "name": "Волшебная стрела",
+      "printed_page": 247,
+      "pdf_page": 248,
+      "additional_hits": [
+        344
+      ]
+    },
+    {
+      "id": "spell.spell-026",
+      "name": "Волшебные уста",
+      "printed_page": 247,
+      "pdf_page": 248,
+      "additional_hits": [
+        334
+      ]
+    },
+    {
+      "id": "spell.spell-027",
+      "name": "Волшебный замок",
+      "printed_page": 247,
+      "pdf_page": 248,
+      "additional_hits": [
+        301,
+        334
+      ]
+    },
+    {
+      "id": "spell.spell-028",
+      "name": "Волшебный сосуд",
+      "printed_page": 247,
+      "pdf_page": 248,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-029",
+      "name": "Воображаемая сила",
+      "printed_page": 248,
+      "pdf_page": 249,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-030",
+      "name": "Воображаемый убийца",
+      "printed_page": 248,
+      "pdf_page": 249,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-031",
+      "name": "Воскрешение",
+      "printed_page": 248,
+      "pdf_page": 249,
+      "additional_hits": [
+        276,
+        323
+      ]
+    },
+    {
+      "id": "spell.spell-032",
+      "name": "Воспламеняющаяся туча",
+      "printed_page": 248,
+      "pdf_page": 249,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-033",
+      "name": "Вызов Аберрации",
+      "printed_page": 250,
+      "pdf_page": 251,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-034",
+      "name": "Вызов Дракона",
+      "printed_page": 250,
+      "pdf_page": 251,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-035",
+      "name": "Вызов Зверя",
+      "printed_page": 251,
+      "pdf_page": 252,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-036",
+      "name": "Вызов Исчадия",
+      "printed_page": 252,
+      "pdf_page": 253,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-037",
+      "name": "Вызов Конструкта",
+      "printed_page": 253,
+      "pdf_page": 254,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-038",
+      "name": "Вызов на дуэль",
+      "printed_page": 254,
+      "pdf_page": 255,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-039",
+      "name": "Вызов Небожителя",
+      "printed_page": 254,
+      "pdf_page": 255,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-040",
+      "name": "Вызов Нежити",
+      "printed_page": 255,
+      "pdf_page": 256,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-041",
+      "name": "Вызов Элементаля",
+      "printed_page": 257,
+      "pdf_page": 258,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-042",
+      "name": "Высшая невидимость",
+      "printed_page": 257,
+      "pdf_page": 258,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-043",
+      "name": "Гадание",
+      "printed_page": 257,
+      "pdf_page": 258,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-044",
+      "name": "Героизм",
+      "printed_page": 258,
+      "pdf_page": 259,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-045",
+      "name": "Гигантское насекомое",
+      "printed_page": 258,
+      "pdf_page": 259,
+      "additional_hits": [
+        259
+      ]
+    },
+    {
+      "id": "spell.spell-046",
+      "name": "Гневная кара",
+      "printed_page": 259,
+      "pdf_page": 260,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-047",
+      "name": "Голод Хадара",
+      "printed_page": 259,
+      "pdf_page": 260,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-048",
+      "name": "Горящий клинок",
+      "printed_page": 260,
+      "pdf_page": 261,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-049",
+      "name": "Град",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": [
+        260,
+        261,
+        281,
+        304,
+        306,
+        312
+      ]
+    },
+    {
+      "id": "spell.spell-050",
+      "name": "Град шипов",
+      "printed_page": 260,
+      "pdf_page": 261,
+      "additional_hits": [
+        261
+      ]
+    },
+    {
+      "id": "spell.spell-051",
+      "name": "Грёзы",
+      "printed_page": 261,
+      "pdf_page": 262,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-052",
+      "name": "Гроза гнева",
+      "printed_page": 261,
+      "pdf_page": 262,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-053",
+      "name": "Громовая кара",
+      "printed_page": 261,
+      "pdf_page": 262,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-054",
+      "name": "Диссонирующий шёпот",
+      "printed_page": 262,
+      "pdf_page": 263,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-055",
+      "name": "Длань Бигби",
+      "printed_page": 262,
+      "pdf_page": 263,
+      "additional_hits": [
+        263
+      ]
+    },
+    {
+      "id": "spell.spell-056",
+      "name": "Добряника",
+      "printed_page": 264,
+      "pdf_page": 265,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-057",
+      "name": "Доспех Агатиса",
+      "printed_page": 264,
+      "pdf_page": 265,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-058",
+      "name": "Доспехи мага",
+      "printed_page": 264,
+      "pdf_page": 265,
+      "additional_hits": [
+        265
+      ]
+    },
+    {
+      "id": "spell.spell-059",
+      "name": "Дребезги",
+      "printed_page": 265,
+      "pdf_page": 266,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-060",
+      "name": "Древесный путь",
+      "printed_page": 265,
+      "pdf_page": 266,
+      "additional_hits": [
+        319
+      ]
+    },
+    {
+      "id": "spell.spell-061",
+      "name": "Дружба с животными",
+      "printed_page": 266,
+      "pdf_page": 267,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-062",
+      "name": "Дубинка",
+      "printed_page": 266,
+      "pdf_page": 267,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-063",
+      "name": "Дубовая кожа",
+      "printed_page": 266,
+      "pdf_page": 267,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-064",
+      "name": "Духовное оружие",
+      "printed_page": 266,
+      "pdf_page": 267,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-065",
+      "name": "Духовные стражи",
+      "printed_page": 267,
+      "pdf_page": 268,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-066",
+      "name": "Дыхание дракона",
+      "printed_page": 267,
+      "pdf_page": 268,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-067",
+      "name": "Едкий шар",
+      "printed_page": 267,
+      "pdf_page": 268,
+      "additional_hits": [
+        268
+      ]
+    },
+    {
+      "id": "spell.spell-068",
+      "name": "Желание",
+      "printed_page": 242,
+      "pdf_page": 243,
+      "additional_hits": [
+        258,
+        268,
+        270,
+        323,
+        330
+      ]
+    },
+    {
+      "id": "spell.spell-069",
+      "name": "Животные чувства",
+      "printed_page": 269,
+      "pdf_page": 270,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-070",
+      "name": "Жуткий смех Таши",
+      "printed_page": 269,
+      "pdf_page": 270,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-071",
+      "name": "Завеса стрел",
+      "printed_page": 269,
+      "pdf_page": 270,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-072",
+      "name": "Заданная иллюзия",
+      "printed_page": 269,
+      "pdf_page": 270,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-073",
+      "name": "Замедленный огненный шар",
+      "printed_page": 270,
+      "pdf_page": 271,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-074",
+      "name": "Запрет",
+      "printed_page": 270,
+      "pdf_page": 271,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-075",
+      "name": "Заражение",
+      "printed_page": 271,
+      "pdf_page": 272,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-076",
+      "name": "Заточение",
+      "printed_page": 271,
+      "pdf_page": 272,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-077",
+      "name": "Защита от смерти",
+      "printed_page": 272,
+      "pdf_page": 273,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-078",
+      "name": "Звёздный светлячок",
+      "printed_page": 272,
+      "pdf_page": 273,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-079",
+      "name": "Землетрясение",
+      "printed_page": 272,
+      "pdf_page": 273,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-080",
+      "name": "Злая насмешка",
+      "printed_page": 272,
+      "pdf_page": 273,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-081",
+      "name": "Зловонное облако",
+      "printed_page": 273,
+      "pdf_page": 274,
+      "additional_hits": [
+        334
+      ]
+    },
+    {
+      "id": "spell.spell-082",
+      "name": "Знание легенд",
+      "printed_page": 274,
+      "pdf_page": 275,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-083",
+      "name": "Изгоняющая кара",
+      "printed_page": 274,
+      "pdf_page": 275,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-084",
+      "name": "Изготовление",
+      "printed_page": 274,
+      "pdf_page": 275,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-085",
+      "name": "Изменение памяти",
+      "printed_page": 275,
+      "pdf_page": 276,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-086",
+      "name": "Изменение формы камня",
+      "printed_page": 275,
+      "pdf_page": 276,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-087",
+      "name": "Изоляция",
+      "printed_page": 276,
+      "pdf_page": 277,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-088",
+      "name": "Иллюзорные письмена",
+      "printed_page": 276,
+      "pdf_page": 277,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-089",
+      "name": "Искусство друидов",
+      "printed_page": 276,
+      "pdf_page": 277,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-090",
+      "name": "Истинное воскрешение",
+      "printed_page": 276,
+      "pdf_page": 277,
+      "additional_hits": [
+        323
+      ]
+    },
+    {
+      "id": "spell.spell-091",
+      "name": "Истинное превращение",
+      "printed_page": 277,
+      "pdf_page": 278,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-092",
+      "name": "Источник лунного света",
+      "printed_page": 277,
+      "pdf_page": 278,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-093",
+      "name": "Исцеление",
+      "printed_page": 270,
+      "pdf_page": 271,
+      "additional_hits": [
+        277,
+        288,
+        329
+      ]
+    },
+    {
+      "id": "spell.spell-094",
+      "name": "Кабинет Морденкайнена",
+      "printed_page": 278,
+      "pdf_page": 279,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-095",
+      "name": "Каменная стена",
+      "printed_page": 278,
+      "pdf_page": 279,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-096",
+      "name": "Кислотная стрела Мельфа",
+      "printed_page": 278,
+      "pdf_page": 279,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-097",
+      "name": "Клон",
+      "printed_page": 250,
+      "pdf_page": 251,
+      "additional_hits": [
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258,
+        275,
+        278,
+        279,
+        292,
+        298,
+        303,
+        307,
+        318,
+        327,
+        332,
+        333,
+        335
+      ]
+    },
+    {
+      "id": "spell.spell-098",
+      "name": "Контрзаклинание",
+      "printed_page": 279,
+      "pdf_page": 280,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-099",
+      "name": "Конус холода",
+      "printed_page": 280,
+      "pdf_page": 281,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-100",
+      "name": "Круг силы",
+      "printed_page": 280,
+      "pdf_page": 281,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-101",
+      "name": "Лабиринт",
+      "printed_page": 271,
+      "pdf_page": 272,
+      "additional_hits": [
+        281,
+        346
+      ]
+    },
+    {
+      "id": "spell.spell-102",
+      "name": "Левитация",
+      "printed_page": 281,
+      "pdf_page": 282,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-103",
+      "name": "Леденящее прикосновение",
+      "printed_page": 282,
+      "pdf_page": 283,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-104",
+      "name": "Ледяная стена",
+      "printed_page": 282,
+      "pdf_page": 283,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-105",
+      "name": "Ледяной кинжал",
+      "printed_page": 282,
+      "pdf_page": 283,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-106",
+      "name": "Ледяной шар Отилюка",
+      "printed_page": 282,
+      "pdf_page": 283,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-107",
+      "name": "Лечащее слово",
+      "printed_page": 283,
+      "pdf_page": 284,
+      "additional_hits": [
+        288
+      ]
+    },
+    {
+      "id": "spell.spell-108",
+      "name": "Лунный луч",
+      "printed_page": 283,
+      "pdf_page": 284,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-109",
+      "name": "Луч болезни",
+      "printed_page": 283,
+      "pdf_page": 284,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-110",
+      "name": "Луч слабости",
+      "printed_page": 283,
+      "pdf_page": 284,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-111",
+      "name": "Луч холода",
+      "printed_page": 284,
+      "pdf_page": 285,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-112",
+      "name": "Магические врата",
+      "printed_page": 284,
+      "pdf_page": 285,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-113",
+      "name": "Магический глаз",
+      "printed_page": 284,
+      "pdf_page": 285,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-114",
+      "name": "Мантия крестоносца",
+      "printed_page": 285,
+      "pdf_page": 286,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-115",
+      "name": "Маскировка",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": [
+        285
+      ]
+    },
+    {
+      "id": "spell.spell-116",
+      "name": "Маяк надежды",
+      "printed_page": 286,
+      "pdf_page": 287,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-117",
+      "name": "Мгновенные вызовы Дромиджа",
+      "printed_page": 286,
+      "pdf_page": 287,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-118",
+      "name": "Ментальная связь Рэри",
+      "printed_page": 286,
+      "pdf_page": 287,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-119",
+      "name": "Мерцание",
+      "printed_page": 286,
+      "pdf_page": 287,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-120",
+      "name": "Метель",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": [
+        286
+      ]
+    },
+    {
+      "id": "spell.spell-121",
+      "name": "Метеоритный дождь",
+      "printed_page": 287,
+      "pdf_page": 288,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-122",
+      "name": "Метка охотника",
+      "printed_page": 287,
+      "pdf_page": 288,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-123",
+      "name": "Меч Морденкайнена",
+      "printed_page": 287,
+      "pdf_page": 288,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-124",
+      "name": "Мираж",
+      "printed_page": 287,
+      "pdf_page": 288,
+      "additional_hits": [
+        335
+      ]
+    },
+    {
+      "id": "spell.spell-125",
+      "name": "Мистическая бодрость",
+      "printed_page": 288,
+      "pdf_page": 289,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-126",
+      "name": "Мистический заряд",
+      "printed_page": 288,
+      "pdf_page": 289,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-127",
+      "name": "Множественное внушение",
+      "printed_page": 288,
+      "pdf_page": 289,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-128",
+      "name": "Множественное исцеление",
+      "printed_page": 288,
+      "pdf_page": 289,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-129",
+      "name": "Множественное лечащее слово",
+      "printed_page": 288,
+      "pdf_page": 289,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-130",
+      "name": "Множественное лечение ран",
+      "printed_page": 289,
+      "pdf_page": 290,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-131",
+      "name": "Молебен лечения",
+      "printed_page": 289,
+      "pdf_page": 290,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-132",
+      "name": "Молниевая стрела",
+      "printed_page": 289,
+      "pdf_page": 290,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-133",
+      "name": "Молния",
+      "printed_page": 243,
+      "pdf_page": 244,
+      "additional_hits": [
+        289,
+        315,
+        343,
+        345
+      ]
+    },
+    {
+      "id": "spell.spell-134",
+      "name": "Нанесение ран",
+      "printed_page": 290,
+      "pdf_page": 291,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-135",
+      "name": "Направляющий снаряд",
+      "printed_page": 290,
+      "pdf_page": 291,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-136",
+      "name": "Наставление",
+      "printed_page": 290,
+      "pdf_page": 291,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-137",
+      "name": "Находчивость",
+      "printed_page": 290,
+      "pdf_page": 291,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-138",
+      "name": "Нашествие насекомых",
+      "printed_page": 291,
+      "pdf_page": 292,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-139",
+      "name": "Небесный огонь",
+      "printed_page": 291,
+      "pdf_page": 292,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-140",
+      "name": "Невидимый слуга",
+      "printed_page": 291,
+      "pdf_page": 292,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-141",
+      "name": "Необнаружимость",
+      "printed_page": 291,
+      "pdf_page": 292,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-142",
+      "name": "Нетленные останки",
+      "printed_page": 291,
+      "pdf_page": 292,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-143",
+      "name": "Неудержимая пляска Отто",
+      "printed_page": 292,
+      "pdf_page": 293,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-144",
+      "name": "Облако смерти",
+      "printed_page": 292,
+      "pdf_page": 293,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-145",
+      "name": "Область истины",
+      "printed_page": 292,
+      "pdf_page": 293,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-146",
+      "name": "Обнаружение добра и зла",
+      "printed_page": 293,
+      "pdf_page": 294,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-147",
+      "name": "Обнаружение мыслей",
+      "printed_page": 293,
+      "pdf_page": 294,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-148",
+      "name": "Обретение скакуна",
+      "printed_page": 294,
+      "pdf_page": 295,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-149",
+      "name": "Обретение фамильяра",
+      "printed_page": 294,
+      "pdf_page": 295,
+      "additional_hits": [
+        295
+      ]
+    },
+    {
+      "id": "spell.spell-150",
+      "name": "Общение",
+      "printed_page": 247,
+      "pdf_page": 248,
+      "additional_hits": [
+        286,
+        295,
+        311,
+        312,
+        331
+      ]
+    },
+    {
+      "id": "spell.spell-151",
+      "name": "Общение с природой",
+      "printed_page": 295,
+      "pdf_page": 296,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-152",
+      "name": "Оглушающая кара",
+      "printed_page": 296,
+      "pdf_page": 297,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-153",
+      "name": "Огненная буря",
+      "printed_page": 296,
+      "pdf_page": 297,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-154",
+      "name": "Огненная стена",
+      "printed_page": 296,
+      "pdf_page": 297,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-155",
+      "name": "Огненные ладони",
+      "printed_page": 297,
+      "pdf_page": 298,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-156",
+      "name": "Огненный снаряд",
+      "printed_page": 297,
+      "pdf_page": 298,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-157",
+      "name": "Огненный шар",
+      "printed_page": 270,
+      "pdf_page": 271,
+      "additional_hits": [
+        296,
+        297
+      ]
+    },
+    {
+      "id": "spell.spell-158",
+      "name": "Огненный щит",
+      "printed_page": 298,
+      "pdf_page": 299,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-159",
+      "name": "Огонь фей",
+      "printed_page": 298,
+      "pdf_page": 299,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-160",
+      "name": "Оживление",
+      "printed_page": 292,
+      "pdf_page": 293,
+      "additional_hits": [
+        297,
+        298,
+        299
+      ]
+    },
+    {
+      "id": "spell.spell-161",
+      "name": "Опознание",
+      "printed_page": 299,
+      "pdf_page": 300,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-162",
+      "name": "Опутывание",
+      "printed_page": 299,
+      "pdf_page": 300,
+      "additional_hits": [
+        300
+      ]
+    },
+    {
+      "id": "spell.spell-163",
+      "name": "Опутывающий удар",
+      "printed_page": 300,
+      "pdf_page": 301,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-164",
+      "name": "Ослепляющая кара",
+      "printed_page": 300,
+      "pdf_page": 301,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-165",
+      "name": "Остановка времени",
+      "printed_page": 300,
+      "pdf_page": 301,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-166",
+      "name": "Охранная руна",
+      "printed_page": 301,
+      "pdf_page": 302,
+      "additional_hits": [
+        302,
+        309
+      ]
+    },
+    {
+      "id": "spell.spell-167",
+      "name": "Охраняющая связь",
+      "printed_page": 302,
+      "pdf_page": 303,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-168",
+      "name": "Очищение пищи и питья",
+      "printed_page": 302,
+      "pdf_page": 303,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-169",
+      "name": "Падение пёрышком",
+      "printed_page": 302,
+      "pdf_page": 303,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-170",
+      "name": "Палящая кара",
+      "printed_page": 302,
+      "pdf_page": 303,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-171",
+      "name": "Палящий луч",
+      "printed_page": 303,
+      "pdf_page": 304,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-172",
+      "name": "Парящий диск Тензера",
+      "printed_page": 303,
+      "pdf_page": 304,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-173",
+      "name": "Паутина",
+      "printed_page": 304,
+      "pdf_page": 305,
+      "additional_hits": [
+        334,
+        351
+      ]
+    },
+    {
+      "id": "spell.spell-174",
+      "name": "Пир героев",
+      "printed_page": 304,
+      "pdf_page": 305,
+      "additional_hits": [
+        305
+      ]
+    },
+    {
+      "id": "spell.spell-175",
+      "name": "Планарный союзник",
+      "printed_page": 306,
+      "pdf_page": 307,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-176",
+      "name": "Пляшущие огоньки",
+      "printed_page": 306,
+      "pdf_page": 307,
+      "additional_hits": [
+        334
+      ]
+    },
+    {
+      "id": "spell.spell-177",
+      "name": "Погребальный звон",
+      "printed_page": 306,
+      "pdf_page": 307,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-178",
+      "name": "Поднятие мертвеца",
+      "printed_page": 307,
+      "pdf_page": 308,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-179",
+      "name": "Подобие",
+      "printed_page": 307,
+      "pdf_page": 308,
+      "additional_hits": [
+        321
+      ]
+    },
+    {
+      "id": "spell.spell-180",
+      "name": "Подчинение зверя",
+      "printed_page": 308,
+      "pdf_page": 309,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-181",
+      "name": "Подчинение личности",
+      "printed_page": 308,
+      "pdf_page": 309,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-182",
+      "name": "Поиск животных или растений",
+      "printed_page": 309,
+      "pdf_page": 310,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-183",
+      "name": "Поиск ловушек",
+      "printed_page": 309,
+      "pdf_page": 310,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-184",
+      "name": "Поиск пути",
+      "printed_page": 309,
+      "pdf_page": 310,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-185",
+      "name": "Поле антимагии",
+      "printed_page": 310,
+      "pdf_page": 311,
+      "additional_hits": [
+        320
+      ]
+    },
+    {
+      "id": "spell.spell-186",
+      "name": "Поражение",
+      "printed_page": 310,
+      "pdf_page": 311,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-187",
+      "name": "Поросль шипов",
+      "printed_page": 310,
+      "pdf_page": 311,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-188",
+      "name": "Порча",
+      "printed_page": 310,
+      "pdf_page": 311,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-189",
+      "name": "Послание",
+      "printed_page": 247,
+      "pdf_page": 248,
+      "additional_hits": [
+        261,
+        276,
+        305,
+        311,
+        331
+      ]
+    },
+    {
+      "id": "spell.spell-190",
+      "name": "Поспешное отступление",
+      "printed_page": 311,
+      "pdf_page": 312,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-191",
+      "name": "Потайной сундук Леомунда",
+      "printed_page": 311,
+      "pdf_page": 312,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-192",
+      "name": "Почтовое животное",
+      "printed_page": 312,
+      "pdf_page": 313,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-193",
+      "name": "Превращение в животных",
+      "printed_page": 312,
+      "pdf_page": 313,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-194",
+      "name": "Преграда жизни",
+      "printed_page": 312,
+      "pdf_page": 313,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-195",
+      "name": "Предосторожность",
+      "printed_page": 313,
+      "pdf_page": 314,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-196",
+      "name": "Предсказание",
+      "printed_page": 313,
+      "pdf_page": 314,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-197",
+      "name": "Преображение",
+      "printed_page": 313,
+      "pdf_page": 314,
+      "additional_hits": [
+        314
+      ]
+    },
+    {
+      "id": "spell.spell-198",
+      "name": "Призрачный скакун",
+      "printed_page": 314,
+      "pdf_page": 315,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-199",
+      "name": "Призыв Животных",
+      "printed_page": 314,
+      "pdf_page": 315,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-200",
+      "name": "Призыв залпа",
+      "printed_page": 314,
+      "pdf_page": 315,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-201",
+      "name": "Призыв лесных обитателей",
+      "printed_page": 315,
+      "pdf_page": 316,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-202",
+      "name": "Призыв малых Элементалей",
+      "printed_page": 315,
+      "pdf_page": 316,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-203",
+      "name": "Призыв молнии",
+      "printed_page": 315,
+      "pdf_page": 316,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-204",
+      "name": "Призыв Небожителя",
+      "printed_page": 315,
+      "pdf_page": 316,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-205",
+      "name": "Призыв Феи",
+      "printed_page": 316,
+      "pdf_page": 317,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-206",
+      "name": "Призыв шквала снарядов",
+      "printed_page": 316,
+      "pdf_page": 317,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-207",
+      "name": "Призыв Элементаля",
+      "printed_page": 316,
+      "pdf_page": 317,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-208",
+      "name": "Приказ",
+      "printed_page": 243,
+      "pdf_page": 244,
+      "additional_hits": [
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258,
+        263,
+        277,
+        291,
+        298,
+        303,
+        304,
+        305,
+        307,
+        308,
+        309,
+        316,
+        332
+      ]
+    },
+    {
+      "id": "spell.spell-209",
+      "name": "Принуждение",
+      "printed_page": 317,
+      "pdf_page": 318,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-210",
+      "name": "Притворство",
+      "printed_page": 317,
+      "pdf_page": 318,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-211",
+      "name": "Пробуждение разума",
+      "printed_page": 317,
+      "pdf_page": 318,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-212",
+      "name": "Проекция",
+      "printed_page": 318,
+      "pdf_page": 319,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-213",
+      "name": "Проекция в астрал",
+      "printed_page": 318,
+      "pdf_page": 319,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-214",
+      "name": "Проклятие",
+      "printed_page": 257,
+      "pdf_page": 258,
+      "additional_hits": [
+        318,
+        330
+      ]
+    },
+    {
+      "id": "spell.spell-215",
+      "name": "Пронзание разума",
+      "printed_page": 318,
+      "pdf_page": 319,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-216",
+      "name": "Псевдожизнь",
+      "printed_page": 319,
+      "pdf_page": 320,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-217",
+      "name": "Путешествие через растения",
+      "printed_page": 319,
+      "pdf_page": 320,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-218",
+      "name": "Пылающий шар",
+      "printed_page": 319,
+      "pdf_page": 320,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-219",
+      "name": "Радужная стена",
+      "printed_page": 320,
+      "pdf_page": 321,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-220",
+      "name": "Радужные брызги",
+      "printed_page": 320,
+      "pdf_page": 321,
+      "additional_hits": [
+        321
+      ]
+    },
+    {
+      "id": "spell.spell-221",
+      "name": "Разговор с мёртвыми",
+      "printed_page": 321,
+      "pdf_page": 322,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-222",
+      "name": "Разговор с растениями",
+      "printed_page": 321,
+      "pdf_page": 322,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-223",
+      "name": "Размытый образ",
+      "printed_page": 322,
+      "pdf_page": 323,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-224",
+      "name": "Разрушительная волна",
+      "printed_page": 322,
+      "pdf_page": 323,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-225",
+      "name": "Раскалённый металл",
+      "printed_page": 322,
+      "pdf_page": 323,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-226",
+      "name": "Распад",
+      "printed_page": 243,
+      "pdf_page": 244,
+      "additional_hits": [
+        323,
+        327,
+        340
+      ]
+    },
+    {
+      "id": "spell.spell-227",
+      "name": "Рассеивание добра и зла",
+      "printed_page": 323,
+      "pdf_page": 324,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-228",
+      "name": "Расщепление разума",
+      "printed_page": 324,
+      "pdf_page": 325,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-229",
+      "name": "Регенерация",
+      "printed_page": 250,
+      "pdf_page": 251,
+      "additional_hits": [
+        324
+      ]
+    },
+    {
+      "id": "spell.spell-230",
+      "name": "Реинкарнация",
+      "printed_page": 324,
+      "pdf_page": 325,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-231",
+      "name": "Речь златоуста",
+      "printed_page": 324,
+      "pdf_page": 325,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-232",
+      "name": "Рост растений",
+      "printed_page": 324,
+      "pdf_page": 325,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-233",
+      "name": "Руки Хадара",
+      "printed_page": 264,
+      "pdf_page": 265,
+      "additional_hits": [
+        325
+      ]
+    },
+    {
+      "id": "spell.spell-234",
+      "name": "Сверкающие брызги",
+      "printed_page": 325,
+      "pdf_page": 326,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-235",
+      "name": "Связь с иным планом",
+      "printed_page": 325,
+      "pdf_page": 326,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-236",
+      "name": "Святилище",
+      "printed_page": 293,
+      "pdf_page": 294,
+      "additional_hits": [
+        326,
+        328
+      ]
+    },
+    {
+      "id": "spell.spell-237",
+      "name": "Священное пламя",
+      "printed_page": 326,
+      "pdf_page": 327,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-238",
+      "name": "Сглаз",
+      "printed_page": 284,
+      "pdf_page": 285,
+      "additional_hits": [
+        326
+      ]
+    },
+    {
+      "id": "spell.spell-239",
+      "name": "Сигнал тревоги",
+      "printed_page": 309,
+      "pdf_page": 310,
+      "additional_hits": [
+        326,
+        327
+      ]
+    },
+    {
+      "id": "spell.spell-240",
+      "name": "Силовая стена",
+      "printed_page": 323,
+      "pdf_page": 324,
+      "additional_hits": [
+        327
+      ]
+    },
+    {
+      "id": "spell.spell-241",
+      "name": "Сияющая буря Джалларзи",
+      "printed_page": 327,
+      "pdf_page": 328,
+      "additional_hits": [
+        328
+      ]
+    },
+    {
+      "id": "spell.spell-242",
+      "name": "Сияющая кара",
+      "printed_page": 328,
+      "pdf_page": 329,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-243",
+      "name": "Слияние с камнем",
+      "printed_page": 328,
+      "pdf_page": 329,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-244",
+      "name": "Слово возврата",
+      "printed_page": 328,
+      "pdf_page": 329,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-245",
+      "name": "Слово силы: исцеление",
+      "printed_page": 329,
+      "pdf_page": 330,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-246",
+      "name": "Слово силы: укрепление",
+      "printed_page": 329,
+      "pdf_page": 330,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-247",
+      "name": "Слово сияния",
+      "printed_page": 329,
+      "pdf_page": 330,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-248",
+      "name": "Смазка",
+      "printed_page": 329,
+      "pdf_page": 330,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-249",
+      "name": "Смена обличья",
+      "printed_page": 329,
+      "pdf_page": 330,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-250",
+      "name": "Смертный ужас",
+      "printed_page": 330,
+      "pdf_page": 331,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-251",
+      "name": "Создание прохода",
+      "printed_page": 320,
+      "pdf_page": 321,
+      "additional_hits": [
+        330
+      ]
+    },
+    {
+      "id": "spell.spell-252",
+      "name": "Сокрытие разума",
+      "printed_page": 330,
+      "pdf_page": 331,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-253",
+      "name": "Сопротивление",
+      "printed_page": 239,
+      "pdf_page": 240,
+      "additional_hits": [
+        240,
+        251,
+        252,
+        258,
+        268,
+        272,
+        277,
+        278,
+        298,
+        302,
+        304,
+        317,
+        326,
+        331,
+        341,
+        348,
+        352
+      ]
+    },
+    {
+      "id": "spell.spell-254",
+      "name": "Сотворение",
+      "printed_page": 258,
+      "pdf_page": 259,
+      "additional_hits": [
+        278,
+        295,
+        313,
+        314,
+        331,
+        332,
+        341,
+        343
+      ]
+    },
+    {
+      "id": "spell.spell-255",
+      "name": "Сотворение или уничтожение воды",
+      "printed_page": 332,
+      "pdf_page": 333,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-256",
+      "name": "Сотворение нежити",
+      "printed_page": 332,
+      "pdf_page": 333,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-257",
+      "name": "Сотворение пищи и воды",
+      "printed_page": 332,
+      "pdf_page": 333,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-258",
+      "name": "Сотворение пламени",
+      "printed_page": 332,
+      "pdf_page": 333,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-259",
+      "name": "Стена ветров",
+      "printed_page": 332,
+      "pdf_page": 333,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-260",
+      "name": "Стена клинков",
+      "printed_page": 333,
+      "pdf_page": 334,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-261",
+      "name": "Страж веры",
+      "printed_page": 333,
+      "pdf_page": 334,
+      "additional_hits": [
+        334
+      ]
+    },
+    {
+      "id": "spell.spell-262",
+      "name": "Стражи и обереги",
+      "printed_page": 334,
+      "pdf_page": 335,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-263",
+      "name": "Сфера неуязвимости",
+      "printed_page": 335,
+      "pdf_page": 336,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-264",
+      "name": "Таинственный мираж",
+      "printed_page": 335,
+      "pdf_page": 336,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-265",
+      "name": "Телекинез",
+      "printed_page": 335,
+      "pdf_page": 336,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-266",
+      "name": "Телепатия",
+      "printed_page": 252,
+      "pdf_page": 253,
+      "additional_hits": [
+        294,
+        336
+      ]
+    },
+    {
+      "id": "spell.spell-267",
+      "name": "Телепортация",
+      "printed_page": 336,
+      "pdf_page": 337,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-268",
+      "name": "Терновая стена",
+      "printed_page": 337,
+      "pdf_page": 338,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-269",
+      "name": "Терновый кнут",
+      "printed_page": 337,
+      "pdf_page": 338,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-270",
+      "name": "Тишина",
+      "printed_page": 326,
+      "pdf_page": 327,
+      "additional_hits": [
+        331,
+        337
+      ]
+    },
+    {
+      "id": "spell.spell-271",
+      "name": "Трюк с верёвкой",
+      "printed_page": 337,
+      "pdf_page": 338,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-272",
+      "name": "Туманный шаг",
+      "printed_page": 337,
+      "pdf_page": 338,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-273",
+      "name": "Тьма",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": [
+        247,
+        252,
+        256,
+        291,
+        310,
+        311,
+        324,
+        326,
+        338,
+        348
+      ]
+    },
+    {
+      "id": "spell.spell-274",
+      "name": "Убежище",
+      "printed_page": 336,
+      "pdf_page": 337,
+      "additional_hits": [
+        338
+      ]
+    },
+    {
+      "id": "spell.spell-275",
+      "name": "Удар стального ветра",
+      "printed_page": 338,
+      "pdf_page": 339,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-276",
+      "name": "Узилище",
+      "printed_page": 339,
+      "pdf_page": 340,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-277",
+      "name": "Умиротворение",
+      "printed_page": 339,
+      "pdf_page": 340,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-278",
+      "name": "Упругий шар Отилюка",
+      "printed_page": 340,
+      "pdf_page": 341,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-279",
+      "name": "Ускорение",
+      "printed_page": 340,
+      "pdf_page": 341,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-280",
+      "name": "Усыпление",
+      "printed_page": 340,
+      "pdf_page": 341,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-281",
+      "name": "Уход за умирающим",
+      "printed_page": 340,
+      "pdf_page": 341,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-282",
+      "name": "Фальшивый двойник",
+      "printed_page": 341,
+      "pdf_page": 342,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-283",
+      "name": "Хижина Леомунда",
+      "printed_page": 341,
+      "pdf_page": 342,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-284",
+      "name": "Хождение по ветру",
+      "printed_page": 341,
+      "pdf_page": 342,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-285",
+      "name": "Царственное величие Йоланды",
+      "printed_page": 342,
+      "pdf_page": 343,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-286",
+      "name": "Цветной шарик",
+      "printed_page": 342,
+      "pdf_page": 343,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-287",
+      "name": "Цепкая лоза",
+      "printed_page": 343,
+      "pdf_page": 344,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-288",
+      "name": "Цепная молния",
+      "printed_page": 343,
+      "pdf_page": 344,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-289",
+      "name": "Цунами",
+      "printed_page": 343,
+      "pdf_page": 344,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-290",
+      "name": "Чародейский выброс",
+      "printed_page": 343,
+      "pdf_page": 344,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-291",
+      "name": "Чёрные щупальца Эварда",
+      "printed_page": 344,
+      "pdf_page": 345,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-292",
+      "name": "Чудотворство",
+      "printed_page": 344,
+      "pdf_page": 345,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-293",
+      "name": "Щит",
+      "printed_page": 247,
+      "pdf_page": 248,
+      "additional_hits": [
+        254,
+        259,
+        264,
+        266,
+        267,
+        270,
+        271,
+        272,
+        294,
+        298,
+        305,
+        306,
+        308,
+        309,
+        321,
+        334,
+        344,
+        345
+      ]
+    },
+    {
+      "id": "spell.spell-294",
+      "name": "Щит веры",
+      "printed_page": 345,
+      "pdf_page": 346,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-295",
+      "name": "Электрошок",
+      "printed_page": 345,
+      "pdf_page": 346,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-296",
+      "name": "Волна грома",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-297",
+      "name": "Защита от добра и зла",
+      "printed_page": 247,
+      "pdf_page": 248,
+      "additional_hits": [
+        271
+      ]
+    },
+    {
+      "id": "spell.spell-298",
+      "name": "Полёт",
+      "printed_page": 250,
+      "pdf_page": 251,
+      "additional_hits": [
+        251,
+        252,
+        254,
+        255,
+        256,
+        257,
+        258,
+        259,
+        294,
+        310,
+        341,
+        348,
+        349,
+        352,
+        354
+      ]
+    },
+    {
+      "id": "spell.spell-299",
+      "name": "Страх",
+      "printed_page": 248,
+      "pdf_page": 249,
+      "additional_hits": [
+        273,
+        274,
+        326,
+        335
+      ]
+    },
+    {
+      "id": "spell.spell-300",
+      "name": "Защита от энергии",
+      "printed_page": 272,
+      "pdf_page": 273,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-301",
+      "name": "Рассеивание магии",
+      "printed_page": 271,
+      "pdf_page": 272,
+      "additional_hits": [
+        310,
+        320,
+        324,
+        327,
+        334,
+        339
+      ]
+    },
+    {
+      "id": "spell.spell-302",
+      "name": "Очарование чудовища",
+      "printed_page": 302,
+      "pdf_page": 303,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-303",
+      "name": "Свобода перемещения",
+      "printed_page": 325,
+      "pdf_page": 326,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-304",
+      "name": "Высшее восстановление",
+      "printed_page": 257,
+      "pdf_page": 258,
+      "additional_hits": [
+        258,
+        268,
+        270,
+        275,
+        299,
+        320,
+        321,
+        325
+      ]
+    },
+    {
+      "id": "spell.spell-305",
+      "name": "Порыв ветра",
+      "printed_page": 249,
+      "pdf_page": 250,
+      "additional_hits": [
+        273,
+        276,
+        292,
+        311,
+        320,
+        334,
+        337,
+        341
+      ]
+    },
+    {
+      "id": "spell.spell-306",
+      "name": "Туманное облако",
+      "printed_page": 258,
+      "pdf_page": 259,
+      "additional_hits": [
+        337
+      ]
+    },
+    {
+      "id": "spell.spell-307",
+      "name": "Подводное дыхание",
+      "printed_page": 251,
+      "pdf_page": 252,
+      "additional_hits": [
+        306,
+        307,
+        313,
+        350
+      ]
+    },
+    {
+      "id": "spell.spell-308",
+      "name": "Подсматривание",
+      "printed_page": 308,
+      "pdf_page": 309,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-309",
+      "name": "Смятение",
+      "printed_page": 330,
+      "pdf_page": 331,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-310",
+      "name": "Внушение",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": [
+        288,
+        335
+      ]
+    },
+    {
+      "id": "spell.spell-311",
+      "name": "Гейс",
+      "printed_page": 258,
+      "pdf_page": 259,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-312",
+      "name": "Лечение ран",
+      "printed_page": 283,
+      "pdf_page": 284,
+      "additional_hits": [
+        289
+      ]
+    },
+    {
+      "id": "spell.spell-313",
+      "name": "Малое восстановление",
+      "printed_page": 285,
+      "pdf_page": 286,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-314",
+      "name": "Подмога",
+      "printed_page": 307,
+      "pdf_page": 308,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-315",
+      "name": "Свет",
+      "printed_page": 244,
+      "pdf_page": 245,
+      "additional_hits": [
+        247,
+        259,
+        260,
+        263,
+        264,
+        268,
+        270,
+        271,
+        272,
+        274,
+        277,
+        283,
+        284,
+        285,
+        289,
+        290,
+        298,
+        306,
+        308,
+        315,
+        320,
+        321,
+        325,
+        326,
+        328,
+        331,
+        332,
+        338,
+        344
+      ]
+    },
+    {
+      "id": "spell.spell-316",
+      "name": "Возрождение",
+      "printed_page": 246,
+      "pdf_page": 247,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-317",
+      "name": "Дневной свет",
+      "printed_page": 263,
+      "pdf_page": 264,
+      "additional_hits": [
+        320,
+        326
+      ]
+    },
+    {
+      "id": "spell.spell-318",
+      "name": "Усыхание",
+      "printed_page": 340,
+      "pdf_page": 341,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-319",
+      "name": "Удержание личности",
+      "printed_page": 338,
+      "pdf_page": 339,
+      "additional_hits": []
+    },
+    {
+      "id": "spell.spell-320",
+      "name": "Превращение",
+      "printed_page": 277,
+      "pdf_page": 278,
+      "additional_hits": [
+        283,
+        309,
+        312,
+        328
+      ]
+    },
+    {
+      "id": "spell.spell-321",
+      "name": "Удержание чудовища",
+      "printed_page": 339,
+      "pdf_page": 340,
+      "additional_hits": []
+    }
+  ],
+  "spellNamesMissing": [],
+  "classSkillProficiencyVerification": [
+    {
+      "classId": "class.barbarian",
+      "printedPage": 62,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 6,
+      "actualOptions": 6,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.bard",
+      "printedPage": 52,
+      "choiceCountExpected": 3,
+      "choiceCountActual": 3,
+      "expectedOptions": 18,
+      "actualOptions": 18,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.cleric",
+      "printedPage": 104,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 5,
+      "actualOptions": 5,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.druid",
+      "printedPage": 92,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 8,
+      "actualOptions": 8,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.fighter",
+      "printedPage": 70,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 9,
+      "actualOptions": 9,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.monk",
+      "printedPage": 126,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 6,
+      "actualOptions": 6,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.paladin",
+      "printedPage": 134,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 6,
+      "actualOptions": 6,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.ranger",
+      "printedPage": 154,
+      "choiceCountExpected": 3,
+      "choiceCountActual": 3,
+      "expectedOptions": 8,
+      "actualOptions": 8,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.rogue",
+      "printedPage": 144,
+      "choiceCountExpected": 4,
+      "choiceCountActual": 4,
+      "expectedOptions": 10,
+      "actualOptions": 10,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.sorcerer",
+      "printedPage": 164,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 6,
+      "actualOptions": 6,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.warlock",
+      "printedPage": 114,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 7,
+      "actualOptions": 7,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    },
+    {
+      "classId": "class.wizard",
+      "printedPage": 80,
+      "choiceCountExpected": 2,
+      "choiceCountActual": 2,
+      "expectedOptions": 7,
+      "actualOptions": 7,
+      "matchesSource": true,
+      "missingRefs": [],
+      "unexpectedRefs": []
+    }
+  ],
+  "subclassFeatureHeadingMatch": {
+    "matched": [
+      {
+        "id": "subclass.barbarian.1.feature.1",
+        "name": "Бешенство",
+        "sourcePage": 64,
+        "matchedPdfPages": [
+          65
+        ]
+      },
+      {
+        "id": "subclass.barbarian.1.feature.2",
+        "name": "Бездумная ярость",
+        "sourcePage": 64,
+        "matchedPdfPages": [
+          65
+        ]
+      },
+      {
+        "id": "subclass.barbarian.1.feature.3",
+        "name": "Ответный удар",
+        "sourcePage": 64,
+        "matchedPdfPages": [
+          65
+        ]
+      },
+      {
+        "id": "subclass.barbarian.1.feature.4",
+        "name": "Пугающее присутствие",
+        "sourcePage": 64,
+        "matchedPdfPages": [
+          65
+        ]
+      },
+      {
+        "id": "subclass.barbarian.2.feature.1",
+        "name": "Говорящий с животными",
+        "sourcePage": 65,
+        "matchedPdfPages": [
+          66
+        ]
+      },
+      {
+        "id": "subclass.barbarian.2.feature.2",
+        "name": "Ярость дикой природы",
+        "sourcePage": 65,
+        "matchedPdfPages": [
+          66
+        ]
+      },
+      {
+        "id": "subclass.barbarian.2.feature.3",
+        "name": "Аспект дикой природы",
+        "sourcePage": 65,
+        "matchedPdfPages": [
+          66
+        ]
+      },
+      {
+        "id": "subclass.barbarian.2.feature.4",
+        "name": "Говорящий с природой",
+        "sourcePage": 65,
+        "matchedPdfPages": [
+          66
+        ]
+      },
+      {
+        "id": "subclass.barbarian.2.feature.5",
+        "name": "Сила дикой природы",
+        "sourcePage": [
+          65,
+          66
+        ],
+        "matchedPdfPages": [
+          66
+        ]
+      },
+      {
+        "id": "subclass.barbarian.3.feature.1",
+        "name": "Жизненная сила Древа",
+        "sourcePage": 66,
+        "matchedPdfPages": [
+          67
+        ]
+      },
+      {
+        "id": "subclass.barbarian.3.feature.2",
+        "name": "Ветви Древа",
+        "sourcePage": 66,
+        "matchedPdfPages": [
+          67
+        ]
+      },
+      {
+        "id": "subclass.barbarian.3.feature.3",
+        "name": "Колотящие корни",
+        "sourcePage": 66,
+        "matchedPdfPages": [
+          67
+        ]
+      },
+      {
+        "id": "subclass.barbarian.3.feature.4",
+        "name": "Путешествие по Древу",
+        "sourcePage": [
+          66,
+          67
+        ],
+        "matchedPdfPages": [
+          67
+        ]
+      },
+      {
+        "id": "subclass.barbarian.4.feature.1",
+        "name": "Божественный гнев",
+        "sourcePage": 67,
+        "matchedPdfPages": [
+          68
+        ]
+      },
+      {
+        "id": "subclass.barbarian.4.feature.2",
+        "name": "Воин богов",
+        "sourcePage": 67,
+        "matchedPdfPages": [
+          68
+        ]
+      },
+      {
+        "id": "subclass.barbarian.4.feature.3",
+        "name": "Концентрация фанатика",
+        "sourcePage": 67,
+        "matchedPdfPages": [
+          68
+        ]
+      },
+      {
+        "id": "subclass.barbarian.4.feature.4",
+        "name": "Фанатичное присутствие",
+        "sourcePage": 67,
+        "matchedPdfPages": [
+          68
+        ]
+      },
+      {
+        "id": "subclass.barbarian.4.feature.5",
+        "name": "Ярость богов",
+        "sourcePage": 67,
+        "matchedPdfPages": [
+          68
+        ]
+      },
+      {
+        "id": "subclass.bard.1.feature.1",
+        "name": "Боевое вдохновение",
+        "sourcePage": 56,
+        "matchedPdfPages": [
+          57
+        ]
+      },
+      {
+        "id": "subclass.bard.1.feature.2",
+        "name": "Дополнительная атака",
+        "sourcePage": 56,
+        "matchedPdfPages": [
+          57
+        ]
+      },
+      {
+        "id": "subclass.bard.1.feature.3",
+        "name": "Боевая магия",
+        "sourcePage": 56,
+        "matchedPdfPages": [
+          57
+        ]
+      },
+      {
+        "id": "subclass.bard.1.feature.combat_training",
+        "name": "Боевая подготовка",
+        "sourcePage": 56,
+        "matchedPdfPages": [
+          57
+        ]
+      },
+      {
+        "id": "subclass.bard.2.feature.1",
+        "name": "Бонусные владения",
+        "sourcePage": 57,
+        "matchedPdfPages": [
+          58
+        ]
+      },
+      {
+        "id": "subclass.bard.2.feature.2",
+        "name": "Острое словцо",
+        "sourcePage": 57,
+        "matchedPdfPages": [
+          58
+        ]
+      },
+      {
+        "id": "subclass.bard.2.feature.3",
+        "name": "Магические открытия",
+        "sourcePage": 57,
+        "matchedPdfPages": [
+          58
+        ]
+      },
+      {
+        "id": "subclass.bard.2.feature.4",
+        "name": "Непревзойдённый навык",
+        "sourcePage": 57,
+        "matchedPdfPages": [
+          58
+        ]
+      },
+      {
+        "id": "subclass.bard.3.feature.1",
+        "name": "Чарующая магия",
+        "sourcePage": 58,
+        "matchedPdfPages": [
+          59
+        ]
+      },
+      {
+        "id": "subclass.bard.3.feature.2",
+        "name": "Мантия вдохновения",
+        "sourcePage": 58,
+        "matchedPdfPages": [
+          59
+        ]
+      },
+      {
+        "id": "subclass.bard.3.feature.3",
+        "name": "Мантия величия",
+        "sourcePage": 58,
+        "matchedPdfPages": [
+          59
+        ]
+      },
+      {
+        "id": "subclass.bard.3.feature.4",
+        "name": "Несокрушимое величие",
+        "sourcePage": 58,
+        "matchedPdfPages": [
+          59
+        ],
+        "matchType": "canonical_name_corrected",
+        "manualReview": true,
+        "previousName": "Непревзойдённое великолепие"
+      },
+      {
+        "id": "subclass.bard.4.feature.1",
+        "name": "Ослепительные фуэте",
+        "sourcePage": 59,
+        "matchedPdfPages": [
+          60
+        ]
+      },
+      {
+        "id": "subclass.bard.4.feature.2",
+        "name": "Вдохновляющее перемещение",
+        "sourcePage": 59,
+        "matchedPdfPages": [
+          60
+        ],
+        "matchType": "canonical_name_corrected",
+        "manualReview": true,
+        "previousName": "Вдохновляющее движение"
+      },
+      {
+        "id": "subclass.bard.4.feature.3",
+        "name": "Совместный танец",
+        "sourcePage": 59,
+        "matchedPdfPages": [
+          60
+        ]
+      },
+      {
+        "id": "subclass.bard.4.feature.4",
+        "name": "Ведущее уклонение",
+        "sourcePage": 59,
+        "matchedPdfPages": [
+          60
+        ]
+      },
+      {
+        "id": "subclass.cleric.1.feature.1",
+        "name": "Боевой священник",
+        "sourcePage": 107,
+        "matchedPdfPages": [
+          108
+        ]
+      },
+      {
+        "id": "subclass.cleric.1.feature.2",
+        "name": "Направленный удар",
+        "sourcePage": 107,
+        "matchedPdfPages": [
+          108
+        ]
+      },
+      {
+        "id": "subclass.cleric.1.feature.3",
+        "name": "Заклинания Домена войны",
+        "sourcePage": 107,
+        "matchedPdfPages": [
+          108
+        ]
+      },
+      {
+        "id": "subclass.cleric.1.feature.4",
+        "name": "Благословение бога войны",
+        "sourcePage": 107,
+        "matchedPdfPages": [
+          108
+        ]
+      },
+      {
+        "id": "subclass.cleric.1.feature.5",
+        "name": "Воплощение битвы",
+        "sourcePage": 107,
+        "matchedPdfPages": [
+          109
+        ]
+      },
+      {
+        "id": "subclass.cleric.2.feature.1",
+        "name": "Поборник жизни",
+        "sourcePage": 108,
+        "matchedPdfPages": [
+          109
+        ]
+      },
+      {
+        "id": "subclass.cleric.2.feature.2",
+        "name": "Заклинания Домена жизни",
+        "sourcePage": 108,
+        "matchedPdfPages": [
+          109
+        ]
+      },
+      {
+        "id": "subclass.cleric.2.feature.3",
+        "name": "Сохранение жизни",
+        "sourcePage": 108,
+        "matchedPdfPages": [
+          109
+        ]
+      },
+      {
+        "id": "subclass.cleric.2.feature.4",
+        "name": "Благословенный целитель",
+        "sourcePage": 108,
+        "matchedPdfPages": [
+          109
+        ]
+      },
+      {
+        "id": "subclass.cleric.2.feature.5",
+        "name": "Высшее исцеление",
+        "sourcePage": 108,
+        "matchedPdfPages": [
+          110
+        ]
+      },
+      {
+        "id": "subclass.cleric.3.feature.1",
+        "name": "Благословение обманщика",
+        "sourcePage": 109,
+        "matchedPdfPages": [
+          110
+        ]
+      },
+      {
+        "id": "subclass.cleric.3.feature.2",
+        "name": "Двуличность",
+        "sourcePage": 109,
+        "matchedPdfPages": [
+          110,
+          111
+        ]
+      },
+      {
+        "id": "subclass.cleric.3.feature.3",
+        "name": "Заклинания Домена обмана",
+        "sourcePage": 109,
+        "matchedPdfPages": [
+          111
+        ]
+      },
+      {
+        "id": "subclass.cleric.3.feature.4",
+        "name": "Обманная рокировка",
+        "sourcePage": 109,
+        "matchedPdfPages": [
+          111
+        ]
+      },
+      {
+        "id": "subclass.cleric.3.feature.5",
+        "name": "Улучшенная двуличность",
+        "sourcePage": 109,
+        "matchedPdfPages": [
+          111
+        ]
+      },
+      {
+        "id": "subclass.cleric.4.feature.1",
+        "name": "Заклинания Домена света",
+        "sourcePage": 110,
+        "matchedPdfPages": [
+          111,
+          112
+        ]
+      },
+      {
+        "id": "subclass.cleric.4.feature.2",
+        "name": "Сияние рассвета",
+        "sourcePage": 110,
+        "matchedPdfPages": [
+          112
+        ]
+      },
+      {
+        "id": "subclass.cleric.4.feature.3",
+        "name": "Защищающая вспышка",
+        "sourcePage": 110,
+        "matchedPdfPages": [
+          112
+        ]
+      },
+      {
+        "id": "subclass.cleric.4.feature.4",
+        "name": "Улучшенная защищающая вспышка",
+        "sourcePage": 110,
+        "matchedPdfPages": [
+          112
+        ]
+      },
+      {
+        "id": "subclass.cleric.4.feature.5",
+        "name": "Корона света",
+        "sourcePage": 110,
+        "matchedPdfPages": [
+          112
+        ]
+      },
+      {
+        "id": "subclass.druid.1.feature.1",
+        "name": "Звёздная карта",
+        "sourcePage": 96,
+        "matchedPdfPages": [
+          97
+        ]
+      },
+      {
+        "id": "subclass.druid.1.feature.2",
+        "name": "Звёздный облик",
+        "sourcePage": 96,
+        "matchedPdfPages": [
+          97,
+          98
+        ]
+      },
+      {
+        "id": "subclass.druid.1.feature.3",
+        "name": "Космическое знамение",
+        "sourcePage": 96,
+        "matchedPdfPages": [
+          98
+        ]
+      },
+      {
+        "id": "subclass.druid.1.feature.4",
+        "name": "Мерцающие созвездия",
+        "sourcePage": 96,
+        "matchedPdfPages": [
+          98
+        ]
+      },
+      {
+        "id": "subclass.druid.1.feature.5",
+        "name": "Состоящий из звёзд",
+        "sourcePage": 98,
+        "matchedPdfPages": [
+          99
+        ],
+        "matchType": "exact_heading_confirmed",
+        "manualReview": true,
+        "previousName": null
+      },
+      {
+        "id": "subclass.druid.2.feature.1",
+        "name": "Заклинания Круга земли",
+        "sourcePage": 98,
+        "matchedPdfPages": [
+          99,
+          100
+        ]
+      },
+      {
+        "id": "subclass.druid.2.feature.2",
+        "name": "Помощь земли",
+        "sourcePage": 98,
+        "matchedPdfPages": [
+          100
+        ]
+      },
+      {
+        "id": "subclass.druid.2.feature.3",
+        "name": "Природное восстановление",
+        "sourcePage": 98,
+        "matchedPdfPages": [
+          100
+        ]
+      },
+      {
+        "id": "subclass.druid.2.feature.4",
+        "name": "Природный оберег",
+        "sourcePage": 98,
+        "matchedPdfPages": [
+          100
+        ]
+      },
+      {
+        "id": "subclass.druid.2.feature.5",
+        "name": "Природное убежище",
+        "sourcePage": 98,
+        "matchedPdfPages": [
+          100
+        ]
+      },
+      {
+        "id": "subclass.druid.3.feature.1",
+        "name": "Облики круга",
+        "sourcePage": 99,
+        "matchedPdfPages": [
+          100,
+          101
+        ]
+      },
+      {
+        "id": "subclass.druid.3.feature.2",
+        "name": "Заклинания Круга луны",
+        "sourcePage": 99,
+        "matchedPdfPages": [
+          100,
+          101
+        ]
+      },
+      {
+        "id": "subclass.druid.3.feature.3",
+        "name": "Улучшенные облики круга",
+        "sourcePage": 99,
+        "matchedPdfPages": [
+          101
+        ]
+      },
+      {
+        "id": "subclass.druid.3.feature.4",
+        "name": "Шаг в лунный свет",
+        "sourcePage": 99,
+        "matchedPdfPages": [
+          101
+        ]
+      },
+      {
+        "id": "subclass.druid.3.feature.5",
+        "name": "Лунный облик",
+        "sourcePage": 99,
+        "matchedPdfPages": [
+          101
+        ]
+      },
+      {
+        "id": "subclass.druid.4.feature.1",
+        "name": "Заклинания Круга моря",
+        "sourcePage": 100,
+        "matchedPdfPages": [
+          102
+        ]
+      },
+      {
+        "id": "subclass.druid.4.feature.2",
+        "name": "Гнев моря",
+        "sourcePage": 100,
+        "matchedPdfPages": [
+          102
+        ]
+      },
+      {
+        "id": "subclass.druid.4.feature.3",
+        "name": "Родство с морями",
+        "sourcePage": 100,
+        "matchedPdfPages": [
+          102
+        ]
+      },
+      {
+        "id": "subclass.druid.4.feature.4",
+        "name": "Бурерождённый",
+        "sourcePage": 100,
+        "matchedPdfPages": [
+          102
+        ]
+      },
+      {
+        "id": "subclass.druid.4.feature.5",
+        "name": "Дар океана",
+        "sourcePage": 100,
+        "matchedPdfPages": [
+          102
+        ]
+      },
+      {
+        "id": "subclass.fighter.1.feature.1",
+        "name": "Ученик войны",
+        "sourcePage": 71,
+        "matchedPdfPages": [
+          72
+        ]
+      },
+      {
+        "id": "subclass.fighter.1.feature.2",
+        "name": "Боевое превосходство",
+        "sourcePage": 71,
+        "matchedPdfPages": [
+          72,
+          73
+        ]
+      },
+      {
+        "id": "subclass.fighter.1.feature.3",
+        "name": "Познай своего врага",
+        "sourcePage": 71,
+        "matchedPdfPages": [
+          72
+        ]
+      },
+      {
+        "id": "subclass.fighter.1.feature.4",
+        "name": "Улучшенное Боевое превосходство",
+        "sourcePage": 71,
+        "matchedPdfPages": [
+          73
+        ]
+      },
+      {
+        "id": "subclass.fighter.1.feature.5",
+        "name": "Неослабевающий",
+        "sourcePage": 71,
+        "matchedPdfPages": [
+          73
+        ]
+      },
+      {
+        "id": "subclass.fighter.1.feature.6",
+        "name": "Абсолютное Боевое превосходство",
+        "sourcePage": 71,
+        "matchedPdfPages": [
+          73
+        ]
+      },
+      {
+        "id": "subclass.fighter.2.feature.1",
+        "name": "Сотворение заклинаний",
+        "sourcePage": 73,
+        "matchedPdfPages": [
+          75
+        ]
+      },
+      {
+        "id": "subclass.fighter.2.feature.2",
+        "name": "Связь с оружием",
+        "sourcePage": 75,
+        "matchedPdfPages": [
+          76
+        ],
+        "matchType": "exact_heading_confirmed",
+        "manualReview": true,
+        "previousName": null
+      },
+      {
+        "id": "subclass.fighter.2.feature.3",
+        "name": "Боевая магия",
+        "sourcePage": 75,
+        "matchedPdfPages": [
+          76
+        ],
+        "matchType": "exact_heading_confirmed",
+        "manualReview": true,
+        "previousName": null
+      },
+      {
+        "id": "subclass.fighter.2.feature.4",
+        "name": "Мистический удар",
+        "sourcePage": 75,
+        "matchedPdfPages": [
+          76
+        ],
+        "matchType": "exact_heading_confirmed",
+        "manualReview": true,
+        "previousName": null
+      },
+      {
+        "id": "subclass.fighter.2.feature.5",
+        "name": "Волшебный рывок",
+        "sourcePage": 75,
+        "matchedPdfPages": [
+          76
+        ],
+        "matchType": "exact_heading_confirmed",
+        "manualReview": true,
+        "previousName": null
+      },
+      {
+        "id": "subclass.fighter.2.feature.6",
+        "name": "Улучшенная Боевая магия",
+        "sourcePage": 76,
+        "matchedPdfPages": [
+          77
+        ],
+        "matchType": "exact_heading_confirmed",
+        "manualReview": true,
+        "previousName": null
+      },
+      {
+        "id": "subclass.fighter.3.feature.1",
+        "name": "Псионическая сила",
+        "sourcePage": 76,
+        "matchedPdfPages": [
+          77
+        ]
+      },
+      {
+        "id": "subclass.fighter.3.feature.2",
+        "name": "Адепт-телекинетик",
+        "sourcePage": 76,
+        "matchedPdfPages": [
+          77
+        ]
+      },
+      {
+        "id": "subclass.fighter.3.feature.3",
+        "name": "Защищённый разум",
+        "sourcePage": 76,
+        "matchedPdfPages": [
+          77
+        ]
+      },
+      {
+        "id": "subclass.fighter.3.feature.4",
+        "name": "Оплот силы",
+        "sourcePage": 76,
+        "matchedPdfPages": [
+          77
+        ]
+      },
+      {
+        "id": "subclass.fighter.3.feature.5",
+        "name": "Мастер телекинеза",
+        "sourcePage": 76,
+        "matchedPdfPages": [
+          77
+        ]
+      },
+      {
+        "id": "subclass.fighter.4.feature.1",
+        "name": "Улучшенные критические попадания",
+        "sourcePage": 77,
+        "matchedPdfPages": [
+          78
+        ]
+      },
+      {
+        "id": "subclass.fighter.4.feature.2",
+        "name": "Выдающийся атлет",
+        "sourcePage": 77,
+        "matchedPdfPages": [
+          78
+        ]
+      },
+      {
+        "id": "subclass.fighter.4.feature.3",
+        "name": "Дополнительный Боевой стиль",
+        "sourcePage": 77,
+        "matchedPdfPages": [
+          78
+        ]
+      },
+      {
+        "id": "subclass.fighter.4.feature.4",
+        "name": "Героический воин",
+        "sourcePage": 77,
+        "matchedPdfPages": [
+          78
+        ]
+      },
+      {
+        "id": "subclass.fighter.4.feature.5",
+        "name": "Превосходные критические попадания",
+        "sourcePage": 77,
+        "matchedPdfPages": [
+          78
+        ]
+      },
+      {
+        "id": "subclass.fighter.4.feature.6",
+        "name": "Уцелевший",
+        "sourcePage": 77,
+        "matchedPdfPages": [
+          78
+        ]
+      },
+      {
+        "id": "subclass.monk.1.feature.1",
+        "name": "Орудия милосердия",
+        "sourcePage": 128,
+        "matchedPdfPages": [
+          129
+        ],
+        "matchType": "canonical_name_corrected",
+        "manualReview": true,
+        "previousName": "Инструменты милосердия"
+      },
+      {
+        "id": "subclass.monk.1.feature.2",
+        "name": "Исцеляющая рука",
+        "sourcePage": 128,
+        "matchedPdfPages": [
+          129
+        ],
+        "matchType": "canonical_name_corrected",
+        "manualReview": true,
+        "previousName": "Рука исцеления"
+      },
+      {
+        "id": "subclass.monk.1.feature.3",
+        "name": "Калечащая рука",
+        "sourcePage": 128,
+        "matchedPdfPages": [
+          129
+        ],
+        "matchType": "canonical_name_corrected",
+        "manualReview": true,
+        "previousName": "Рука вреда"
+      },
+      {
+        "id": "subclass.monk.1.feature.4",
+        "name": "Прикосновение целителя",
+        "sourcePage": 128,
+        "matchedPdfPages": [
+          129
+        ],
+        "matchType": "canonical_name_corrected",
+        "manualReview": true,
+        "previousName": "Средство исцеления"
+      },
+      {
+        "id": "subclass.monk.1.feature.5",
+        "name": "Шквал исцеления и боли",
+        "sourcePage": 128,
+        "matchedPdfPages": [
+          129
+        ],
+        "matchType": "exact_heading_confirmed",
+        "manualReview": true,
+        "previousName": "Шквал исцеления и вреда"
+      },
+      {
+        "id": "subclass.monk.1.feature.6",
+        "name": "Рука абсолютного милосердия",
+        "sourcePage": 128,
+        "matchedPdfPages": [
+          130
+        ]
+      },
+      {
+        "id": "subclass.monk.2.feature.1",
+        "name": "Техника открытой ладони",
+        "sourcePage": 129,
+        "matchedPdfPages": [
+          130
+        ]
+      },
+      {
+        "id": "subclass.monk.2.feature.2",
+        "name": "Здоровое тело",
+        "sourcePage": 129,
+        "matchedPdfPages": [
+          130
+        ]
+      },
+      {
+        "id": "subclass.monk.2.feature.3",
+        "name": "Проворный шаг",
+        "sourcePage": 129,
+        "matchedPdfPages": [
+          130
+        ]
+      },
+      {
+        "id": "subclass.monk.2.feature.4",
+        "name": "Дрожащая ладонь",
+        "sourcePage": 129,
+        "matchedPdfPages": [
+          130
+        ]
+      },
+      {
+        "id": "subclass.monk.3.feature.1",
+        "name": "Родство со стихиями",
+        "sourcePage": 130,
+        "matchedPdfPages": [
+          131
+        ]
+      },
+      {
+        "id": "subclass.monk.3.feature.2",
+        "name": "Управление стихиями",
+        "sourcePage": 130,
+        "matchedPdfPages": [
+          131
+        ]
+      },
+      {
+        "id": "subclass.monk.3.feature.3",
+        "name": "Стихийный выброс",
+        "sourcePage": 130,
+        "matchedPdfPages": [
+          131
+        ]
+      },
+      {
+        "id": "subclass.monk.3.feature.4",
+        "name": "Поступь стихий",
+        "sourcePage": 130,
+        "matchedPdfPages": [
+          131
+        ]
+      },
+      {
+        "id": "subclass.monk.3.feature.5",
+        "name": "Воплощение стихий",
+        "sourcePage": 130,
+        "matchedPdfPages": [
+          131
+        ]
+      },
+      {
+        "id": "subclass.monk.4.feature.1",
+        "name": "Теневые искусства",
+        "sourcePage": 131,
+        "matchedPdfPages": [
+          132
+        ]
+      },
+      {
+        "id": "subclass.monk.4.feature.2",
+        "name": "Шаг в тень",
+        "sourcePage": 131,
+        "matchedPdfPages": [
+          132
+        ]
+      },
+      {
+        "id": "subclass.monk.4.feature.3",
+        "name": "Улучшенный шаг в тень",
+        "sourcePage": 131,
+        "matchedPdfPages": [
+          132
+        ]
+      },
+      {
+        "id": "subclass.monk.4.feature.4",
+        "name": "Покров теней",
+        "sourcePage": 131,
+        "matchedPdfPages": [
+          132
+        ]
+      },
+      {
+        "id": "subclass.paladin.1.feature.1",
+        "name": "Обет вражды",
+        "sourcePage": 137,
+        "matchedPdfPages": [
+          138
+        ]
+      },
+      {
+        "id": "subclass.paladin.1.feature.2",
+        "name": "Заклинания Клятвы возмездия",
+        "sourcePage": 137,
+        "matchedPdfPages": [
+          138
+        ]
+      },
+      {
+        "id": "subclass.paladin.1.feature.3",
+        "name": "Неумолимый мститель",
+        "sourcePage": 138,
+        "matchedPdfPages": [
+          139
+        ]
+      },
+      {
+        "id": "subclass.paladin.1.feature.4",
+        "name": "Мстительная душа",
+        "sourcePage": 138,
+        "matchedPdfPages": [
+          139
+        ]
+      },
+      {
+        "id": "subclass.paladin.1.feature.5",
+        "name": "Ангел возмездия",
+        "sourcePage": 138,
+        "matchedPdfPages": [
+          139
+        ]
+      },
+      {
+        "id": "subclass.paladin.2.feature.1",
+        "name": "Гнев природы",
+        "sourcePage": 138,
+        "matchedPdfPages": [
+          139
+        ]
+      },
+      {
+        "id": "subclass.paladin.2.feature.2",
+        "name": "Заклинания Клятвы древних",
+        "sourcePage": 139,
+        "matchedPdfPages": [
+          140
+        ]
+      },
+      {
+        "id": "subclass.paladin.2.feature.3",
+        "name": "Аура опеки",
+        "sourcePage": 139,
+        "matchedPdfPages": [
+          140
+        ]
+      },
+      {
+        "id": "subclass.paladin.2.feature.4",
+        "name": "Бессмертный страж",
+        "sourcePage": 139,
+        "matchedPdfPages": [
+          140
+        ]
+      },
+      {
+        "id": "subclass.paladin.2.feature.5",
+        "name": "Древний чемпион",
+        "sourcePage": 139,
+        "matchedPdfPages": [
+          140
+        ]
+      },
+      {
+        "id": "subclass.paladin.3.feature.1",
+        "name": "Священное оружие",
+        "sourcePage": 139,
+        "matchedPdfPages": [
+          140
+        ]
+      },
+      {
+        "id": "subclass.paladin.3.feature.2",
+        "name": "Заклинания Клятвы преданности",
+        "sourcePage": 139,
+        "matchedPdfPages": [
+          140
+        ]
+      },
+      {
+        "id": "subclass.paladin.3.feature.3",
+        "name": "Аура преданности",
+        "sourcePage": 139,
+        "matchedPdfPages": [
+          140
+        ]
+      },
+      {
+        "id": "subclass.paladin.3.feature.4",
+        "name": "Кара защиты",
+        "sourcePage": 140,
+        "matchedPdfPages": [
+          141
+        ]
+      },
+      {
+        "id": "subclass.paladin.3.feature.5",
+        "name": "Священный ореол",
+        "sourcePage": 140,
+        "matchedPdfPages": [
+          141
+        ]
+      },
+      {
+        "id": "subclass.paladin.4.feature.1",
+        "name": "Воодушевляющая кара",
+        "sourcePage": 140,
+        "matchedPdfPages": [
+          141
+        ]
+      },
+      {
+        "id": "subclass.paladin.4.feature.2",
+        "name": "Несравненный атлет",
+        "sourcePage": 140,
+        "matchedPdfPages": [
+          141
+        ]
+      },
+      {
+        "id": "subclass.paladin.4.feature.3",
+        "name": "Заклинания Клятвы славы",
+        "sourcePage": 141,
+        "matchedPdfPages": [
+          141,
+          142
+        ]
+      },
+      {
+        "id": "subclass.paladin.4.feature.4",
+        "name": "Аура рвения",
+        "sourcePage": 141,
+        "matchedPdfPages": [
+          142
+        ]
+      },
+      {
+        "id": "subclass.paladin.4.feature.5",
+        "name": "Блестящая оборона",
+        "sourcePage": 141,
+        "matchedPdfPages": [
+          142
+        ]
+      },
+      {
+        "id": "subclass.paladin.4.feature.6",
+        "name": "Живая легенда",
+        "sourcePage": 141,
+        "matchedPdfPages": [
+          142
+        ]
+      },
+      {
+        "id": "subclass.ranger.1.feature.1",
+        "name": "Знания охотника",
+        "sourcePage": 156,
+        "matchedPdfPages": [
+          157
+        ]
+      },
+      {
+        "id": "subclass.ranger.1.feature.2",
+        "name": "Добыча охотника",
+        "sourcePage": 156,
+        "matchedPdfPages": [
+          157
+        ]
+      },
+      {
+        "id": "subclass.ranger.1.feature.3",
+        "name": "Оборонительная тактика",
+        "sourcePage": 156,
+        "matchedPdfPages": [
+          157
+        ]
+      },
+      {
+        "id": "subclass.ranger.1.feature.4",
+        "name": "Добыча опытного охотника",
+        "sourcePage": 157,
+        "matchedPdfPages": [
+          158
+        ]
+      },
+      {
+        "id": "subclass.ranger.1.feature.5",
+        "name": "Защита опытного охотника",
+        "sourcePage": 157,
+        "matchedPdfPages": [
+          158
+        ]
+      },
+      {
+        "id": "subclass.ranger.2.feature.1",
+        "name": "Первичный спутник",
+        "sourcePage": 157,
+        "matchedPdfPages": [
+          158
+        ]
+      },
+      {
+        "id": "subclass.ranger.2.feature.2",
+        "name": "Исключительная дрессировка",
+        "sourcePage": 158,
+        "matchedPdfPages": [
+          160
+        ]
+      },
+      {
+        "id": "subclass.ranger.2.feature.3",
+        "name": "Звериная ярость",
+        "sourcePage": 158,
+        "matchedPdfPages": [
+          160
+        ]
+      },
+      {
+        "id": "subclass.ranger.2.feature.4",
+        "name": "Общие заклинания",
+        "sourcePage": 158,
+        "matchedPdfPages": [
+          160
+        ]
+      },
+      {
+        "id": "subclass.ranger.3.feature.1",
+        "name": "Ужасающие удары",
+        "sourcePage": 159,
+        "matchedPdfPages": [
+          160
+        ]
+      },
+      {
+        "id": "subclass.ranger.3.feature.2",
+        "name": "Заклинания Странника фей",
+        "sourcePage": 159,
+        "matchedPdfPages": [
+          161
+        ]
+      },
+      {
+        "id": "subclass.ranger.3.feature.3",
+        "name": "Потустороннее очарование",
+        "sourcePage": 160,
+        "matchedPdfPages": [
+          161
+        ]
+      },
+      {
+        "id": "subclass.ranger.3.feature.4",
+        "name": "Заманивающий трюк",
+        "sourcePage": 160,
+        "matchedPdfPages": [
+          161
+        ]
+      },
+      {
+        "id": "subclass.ranger.3.feature.5",
+        "name": "Фейское подкрепление",
+        "sourcePage": 161,
+        "matchedPdfPages": [
+          161
+        ]
+      },
+      {
+        "id": "subclass.ranger.3.feature.6",
+        "name": "Странствующий в туманах",
+        "sourcePage": 161,
+        "matchedPdfPages": [
+          161
+        ]
+      },
+      {
+        "id": "subclass.ranger.4.feature.1",
+        "name": "Грозный налётчик",
+        "sourcePage": 160,
+        "matchedPdfPages": [
+          161,
+          162
+        ]
+      },
+      {
+        "id": "subclass.ranger.4.feature.2",
+        "name": "Заклинания Сумрачного охотника",
+        "sourcePage": 161,
+        "matchedPdfPages": [
+          162
+        ]
+      },
+      {
+        "id": "subclass.ranger.4.feature.3",
+        "name": "Теневой взор",
+        "sourcePage": 161,
+        "matchedPdfPages": [
+          162
+        ]
+      },
+      {
+        "id": "subclass.ranger.4.feature.4",
+        "name": "Железный разум",
+        "sourcePage": 161,
+        "matchedPdfPages": [
+          162
+        ]
+      },
+      {
+        "id": "subclass.ranger.4.feature.5",
+        "name": "Охотничья ярость",
+        "sourcePage": 161,
+        "matchedPdfPages": [
+          162
+        ]
+      },
+      {
+        "id": "subclass.ranger.4.feature.6",
+        "name": "Теневое уклонение",
+        "sourcePage": 161,
+        "matchedPdfPages": [
+          162
+        ]
+      },
+      {
+        "id": "subclass.rogue.1.feature.1",
+        "name": "Быстрые руки",
+        "sourcePage": 146,
+        "matchedPdfPages": [
+          147
+        ]
+      },
+      {
+        "id": "subclass.rogue.1.feature.2",
+        "name": "Форточник",
+        "sourcePage": 146,
+        "matchedPdfPages": [
+          147
+        ]
+      },
+      {
+        "id": "subclass.rogue.1.feature.3",
+        "name": "Высокая скрытность",
+        "sourcePage": 146,
+        "matchedPdfPages": [
+          147
+        ]
+      },
+      {
+        "id": "subclass.rogue.1.feature.4",
+        "name": "Использование магических предметов",
+        "sourcePage": 146,
+        "matchedPdfPages": [
+          147
+        ]
+      },
+      {
+        "id": "subclass.rogue.1.feature.5",
+        "name": "Воровские рефлексы",
+        "sourcePage": 147,
+        "matchedPdfPages": [
+          148
+        ]
+      },
+      {
+        "id": "subclass.rogue.2.feature.1",
+        "name": "Псионическая сила",
+        "sourcePage": 147,
+        "matchedPdfPages": [
+          148
+        ]
+      },
+      {
+        "id": "subclass.rogue.2.feature.2",
+        "name": "Психические клинки",
+        "sourcePage": 147,
+        "matchedPdfPages": [
+          149
+        ]
+      },
+      {
+        "id": "subclass.rogue.2.feature.3",
+        "name": "Клинки души",
+        "sourcePage": 148,
+        "matchedPdfPages": [
+          149
+        ]
+      },
+      {
+        "id": "subclass.rogue.2.feature.4",
+        "name": "Психическая завеса",
+        "sourcePage": 148,
+        "matchedPdfPages": [
+          149
+        ]
+      },
+      {
+        "id": "subclass.rogue.2.feature.5",
+        "name": "Раздирание разума",
+        "sourcePage": 148,
+        "matchedPdfPages": [
+          150
+        ]
+      },
+      {
+        "id": "subclass.rogue.3.feature.1",
+        "name": "Сотворение заклинаний",
+        "sourcePage": 149,
+        "matchedPdfPages": [
+          150
+        ]
+      },
+      {
+        "id": "subclass.rogue.3.feature.2",
+        "name": "Улучшенная Волшебная рука",
+        "sourcePage": 150,
+        "matchedPdfPages": [
+          151
+        ]
+      },
+      {
+        "id": "subclass.rogue.3.feature.3",
+        "name": "Магическая засада",
+        "sourcePage": 150,
+        "matchedPdfPages": [
+          151
+        ]
+      },
+      {
+        "id": "subclass.rogue.3.feature.4",
+        "name": "Многогранный ловкач",
+        "sourcePage": 150,
+        "matchedPdfPages": [
+          151
+        ]
+      },
+      {
+        "id": "subclass.rogue.3.feature.5",
+        "name": "Вор заклинаний",
+        "sourcePage": 150,
+        "matchedPdfPages": [
+          151
+        ]
+      },
+      {
+        "id": "subclass.rogue.4.feature.1",
+        "name": "Ликвидация",
+        "sourcePage": 151,
+        "matchedPdfPages": [
+          152
+        ]
+      },
+      {
+        "id": "subclass.rogue.4.feature.2",
+        "name": "Инструменты Убийцы",
+        "sourcePage": 151,
+        "matchedPdfPages": [
+          152
+        ]
+      },
+      {
+        "id": "subclass.rogue.4.feature.3",
+        "name": "Мастерство проникновения",
+        "sourcePage": 151,
+        "matchedPdfPages": [
+          152
+        ]
+      },
+      {
+        "id": "subclass.rogue.4.feature.4",
+        "name": "Покрытое ядом оружие",
+        "sourcePage": 151,
+        "matchedPdfPages": [
+          152
+        ]
+      },
+      {
+        "id": "subclass.rogue.4.feature.5",
+        "name": "Смертельный удар",
+        "sourcePage": 151,
+        "matchedPdfPages": [
+          152
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.1.feature.1",
+        "name": "Псионические заклинания",
+        "sourcePage": 169,
+        "matchedPdfPages": [
+          170,
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.1.feature.2",
+        "name": "Телепатическая речь",
+        "sourcePage": 169,
+        "matchedPdfPages": [
+          170
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.1.feature.3",
+        "name": "Псионическое чародейство",
+        "sourcePage": 170,
+        "matchedPdfPages": [
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.1.feature.4",
+        "name": "Психическая защита",
+        "sourcePage": 170,
+        "matchedPdfPages": [
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.1.feature.5",
+        "name": "Откровение во плоти",
+        "sourcePage": 170,
+        "matchedPdfPages": [
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.1.feature.6",
+        "name": "Искажающее схлопывание",
+        "sourcePage": 171,
+        "matchedPdfPages": [
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.2.feature.1",
+        "name": "Драконья устойчивость",
+        "sourcePage": 170,
+        "matchedPdfPages": [
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.2.feature.2",
+        "name": "Драконьи заклинания",
+        "sourcePage": 170,
+        "matchedPdfPages": [
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.2.feature.3",
+        "name": "Родство со стихией",
+        "sourcePage": 170,
+        "matchedPdfPages": [
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.2.feature.4",
+        "name": "Крылья дракона",
+        "sourcePage": 171,
+        "matchedPdfPages": [
+          171
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.2.feature.5",
+        "name": "Дракон-спутник",
+        "sourcePage": 171,
+        "matchedPdfPages": [
+          172
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.3.feature.1",
+        "name": "Заводные заклинания",
+        "sourcePage": 171,
+        "matchedPdfPages": [
+          172
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.3.feature.2",
+        "name": "Восстановление баланса",
+        "sourcePage": 172,
+        "matchedPdfPages": [
+          173
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.3.feature.3",
+        "name": "Бастион закона",
+        "sourcePage": 172,
+        "matchedPdfPages": [
+          173
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.3.feature.4",
+        "name": "Медитация порядка",
+        "sourcePage": 172,
+        "matchedPdfPages": [
+          173
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.3.feature.5",
+        "name": "Заводная кавалькада",
+        "sourcePage": 172,
+        "matchedPdfPages": [
+          173
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.4.feature.1",
+        "name": "Волна дикой магии",
+        "sourcePage": 173,
+        "matchedPdfPages": [
+          174,
+          175
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.4.feature.2",
+        "name": "Поток хаоса",
+        "sourcePage": 173,
+        "matchedPdfPages": [
+          174
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.4.feature.3",
+        "name": "Подчинение удачи",
+        "sourcePage": 173,
+        "matchedPdfPages": [
+          174
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.4.feature.4",
+        "name": "Контролируемый хаос",
+        "sourcePage": 173,
+        "matchedPdfPages": [
+          174
+        ]
+      },
+      {
+        "id": "subclass.sorcerer.4.feature.5",
+        "name": "Укрощённая волна",
+        "sourcePage": 174,
+        "matchedPdfPages": [
+          175
+        ]
+      },
+      {
+        "id": "subclass.warlock.1.feature.1",
+        "name": "Заклинания Архифеи",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          120
+        ]
+      },
+      {
+        "id": "subclass.warlock.1.feature.2",
+        "name": "Шаги феи",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          120
+        ]
+      },
+      {
+        "id": "subclass.warlock.1.feature.3",
+        "name": "Туманное исчезновение",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          120
+        ]
+      },
+      {
+        "id": "subclass.warlock.1.feature.4",
+        "name": "Чарующая защита",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          120
+        ]
+      },
+      {
+        "id": "subclass.warlock.1.feature.5",
+        "name": "Завораживающая магия",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          120
+        ]
+      },
+      {
+        "id": "subclass.warlock.2.feature.1",
+        "name": "Пробуждённый разум",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          121
+        ]
+      },
+      {
+        "id": "subclass.warlock.2.feature.2",
+        "name": "Заклинания Великого Древнего",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          121
+        ]
+      },
+      {
+        "id": "subclass.warlock.2.feature.3",
+        "name": "Психические заклинания",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          121
+        ]
+      },
+      {
+        "id": "subclass.warlock.2.feature.4",
+        "name": "Прозорливый боец",
+        "sourcePage": 120,
+        "matchedPdfPages": [
+          121
+        ]
+      },
+      {
+        "id": "subclass.warlock.2.feature.5",
+        "name": "Мистический сглаз",
+        "sourcePage": 121,
+        "matchedPdfPages": [
+          122
+        ]
+      },
+      {
+        "id": "subclass.warlock.2.feature.6",
+        "name": "Ментальный щит",
+        "sourcePage": 121,
+        "matchedPdfPages": [
+          122
+        ]
+      },
+      {
+        "id": "subclass.warlock.2.feature.7",
+        "name": "Создание раба",
+        "sourcePage": 121,
+        "matchedPdfPages": [
+          122
+        ]
+      },
+      {
+        "id": "subclass.warlock.3.feature.1",
+        "name": "Благословение Темнейшего",
+        "sourcePage": 121,
+        "matchedPdfPages": [
+          122
+        ]
+      },
+      {
+        "id": "subclass.warlock.3.feature.2",
+        "name": "Заклинания Исчадия",
+        "sourcePage": 121,
+        "matchedPdfPages": [
+          122
+        ]
+      },
+      {
+        "id": "subclass.warlock.3.feature.3",
+        "name": "Удача Темнейшего",
+        "sourcePage": 122,
+        "matchedPdfPages": [
+          123
+        ]
+      },
+      {
+        "id": "subclass.warlock.3.feature.4",
+        "name": "Устойчивость Исчадия",
+        "sourcePage": 122,
+        "matchedPdfPages": [
+          123
+        ]
+      },
+      {
+        "id": "subclass.warlock.3.feature.5",
+        "name": "Бросок сквозь ад",
+        "sourcePage": 122,
+        "matchedPdfPages": [
+          123
+        ]
+      },
+      {
+        "id": "subclass.warlock.4.feature.1",
+        "name": "Заклинания Небожителя",
+        "sourcePage": 122,
+        "matchedPdfPages": [
+          123,
+          124
+        ]
+      },
+      {
+        "id": "subclass.warlock.4.feature.2",
+        "name": "Лечащий свет",
+        "sourcePage": 122,
+        "matchedPdfPages": [
+          124
+        ]
+      },
+      {
+        "id": "subclass.warlock.4.feature.3",
+        "name": "Сияющая душа",
+        "sourcePage": 122,
+        "matchedPdfPages": [
+          124
+        ]
+      },
+      {
+        "id": "subclass.warlock.4.feature.4",
+        "name": "Небесное сопротивление",
+        "sourcePage": 123,
+        "matchedPdfPages": [
+          124
+        ]
+      },
+      {
+        "id": "subclass.warlock.4.feature.5",
+        "name": "Жгучее возмездие",
+        "sourcePage": 123,
+        "matchedPdfPages": [
+          124
+        ]
+      },
+      {
+        "id": "subclass.wizard.1.feature.1",
+        "name": "Специалист школы Воплощения",
+        "sourcePage": 85,
+        "matchedPdfPages": [
+          86
+        ]
+      },
+      {
+        "id": "subclass.wizard.1.feature.2",
+        "name": "Могущественный заговор",
+        "sourcePage": 85,
+        "matchedPdfPages": [
+          86
+        ],
+        "matchType": "canonical_name_corrected",
+        "manualReview": true,
+        "previousName": "Искусный воплотитель"
+      },
+      {
+        "id": "subclass.wizard.1.feature.3",
+        "name": "Построение заклинаний",
+        "sourcePage": 85,
+        "matchedPdfPages": [
+          86
+        ]
+      },
+      {
+        "id": "subclass.wizard.1.feature.4",
+        "name": "Усиленное воплощение",
+        "sourcePage": 85,
+        "matchedPdfPages": [
+          86
+        ]
+      },
+      {
+        "id": "subclass.wizard.1.feature.5",
+        "name": "Перегрузка",
+        "sourcePage": 85,
+        "matchedPdfPages": [
+          87
+        ]
+      },
+      {
+        "id": "subclass.wizard.2.feature.1",
+        "name": "Специалист школы Иллюзии",
+        "sourcePage": 86,
+        "matchedPdfPages": [
+          87
+        ]
+      },
+      {
+        "id": "subclass.wizard.2.feature.2",
+        "name": "Улучшенные иллюзии",
+        "sourcePage": 86,
+        "matchedPdfPages": [
+          87
+        ]
+      },
+      {
+        "id": "subclass.wizard.2.feature.3",
+        "name": "Иллюзорные существа",
+        "sourcePage": 86,
+        "matchedPdfPages": [
+          88
+        ]
+      },
+      {
+        "id": "subclass.wizard.2.feature.4",
+        "name": "Собственная иллюзорность",
+        "sourcePage": 86,
+        "matchedPdfPages": [
+          88
+        ]
+      },
+      {
+        "id": "subclass.wizard.2.feature.5",
+        "name": "Иллюзорная реальность",
+        "sourcePage": 86,
+        "matchedPdfPages": [
+          88
+        ]
+      },
+      {
+        "id": "subclass.wizard.3.feature.1",
+        "name": "Специалист школы Ограждения",
+        "sourcePage": 87,
+        "matchedPdfPages": [
+          89
+        ]
+      },
+      {
+        "id": "subclass.wizard.3.feature.2",
+        "name": "Волшебный оберег",
+        "sourcePage": 87,
+        "matchedPdfPages": [
+          89
+        ]
+      },
+      {
+        "id": "subclass.wizard.3.feature.3",
+        "name": "Подготовленный оберег",
+        "sourcePage": 87,
+        "matchedPdfPages": [
+          89
+        ]
+      },
+      {
+        "id": "subclass.wizard.3.feature.4",
+        "name": "Разрушитель",
+        "sourcePage": 87,
+        "matchedPdfPages": [
+          89
+        ]
+      },
+      {
+        "id": "subclass.wizard.3.feature.5",
+        "name": "Сопротивление заклинаниям",
+        "sourcePage": 89,
+        "matchedPdfPages": [
+          90
+        ],
+        "matchType": "exact_heading_confirmed",
+        "manualReview": true,
+        "previousName": null
+      },
+      {
+        "id": "subclass.wizard.4.feature.1",
+        "name": "Специалист школы Прорицания",
+        "sourcePage": 89,
+        "matchedPdfPages": [
+          90
+        ]
+      },
+      {
+        "id": "subclass.wizard.4.feature.2",
+        "name": "Знамение",
+        "sourcePage": 89,
+        "matchedPdfPages": [
+          90
+        ]
+      },
+      {
+        "id": "subclass.wizard.4.feature.3",
+        "name": "Эксперт школы",
+        "sourcePage": 89,
+        "matchedPdfPages": [
+          90
+        ]
+      },
+      {
+        "id": "subclass.wizard.4.feature.4",
+        "name": "Третий глаз",
+        "sourcePage": 89,
+        "matchedPdfPages": [
+          90
+        ]
+      },
+      {
+        "id": "subclass.wizard.4.feature.5",
+        "name": "Великое знамение",
+        "sourcePage": 89,
+        "matchedPdfPages": [
+          90
+        ]
+      }
+    ],
+    "notMatched": [],
+    "note": "All 15 prior automatic-search misses were manually checked against their listed PHB 2024 RUS pages. Five display names were normalized to the book heading; former labels are retained as aliases. Heading verification does not imply full semantic verification of all 241 descriptions."
+  },
+  "jsonSyntaxErrors": [],
+  "limitations": [
+    "Spell source pages were mapped by locating the Russian spell heading in the spell chapter. This does not verify the full description or all mechanics.",
+    "Class skill option lists and choice counts were directly compared to the class proficiency blocks in the uploaded PHB. Other proficiencies (saving throws, armor, weapons, tools) were not fully re-audited in this pass.",
+    "Subclass feature name matching is a page-local heading check only; 15 headings need manual review due to translation/name mismatch or PDF extraction layout.",
+    "No automatic combat execution or frontend integration was tested."
+  ],
+  "releasePolicy": {
+    "automaticExecutionEnabled": false,
+    "integrationTested": false,
+    "spellDescriptionSemanticVerification": false,
+    "subclassDescriptionSemanticVerification": false
+  },
+  "manualResolutionSummary": {
+    "previouslyUnmatched": 15,
+    "manuallyResolved": 15,
+    "canonicalDisplayNamesCorrected": 8,
+    "remainingUnmatched": 0,
+    "semanticDescriptionsFullyVerified": false
+  }
+}

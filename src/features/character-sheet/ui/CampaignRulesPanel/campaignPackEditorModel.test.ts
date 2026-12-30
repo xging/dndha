@@ -23,7 +23,7 @@ const RICH_PACK: CampaignRulesPack = {
   progression: { maxLevel: 12, hpPerLevel: 'maximum' },
   content: {
     species: {
-      disable: ['orc'],
+      disable: ['species.orc'],
       add: [
         {
           id: 'frostborn',
@@ -35,8 +35,8 @@ const RICH_PACK: CampaignRulesPack = {
         },
       ],
     },
-    classes: { disable: ['sorcerer'], override: { fighter: { hitDie: 12 } } },
-    backgrounds: { disable: ['criminal'] },
+    classes: { disable: ['class.sorcerer'], override: { 'class.fighter': { hitDie: 12 } } },
+    backgrounds: { disable: ['background.criminal'] },
   },
 }
 
@@ -57,9 +57,9 @@ describe('campaignPackEditorModel', () => {
     const built = buildCampaignPackFromDraft(draftFromPack(RICH_PACK))
     expect(validateCampaignPack(built).errors).toEqual([])
     expect(built.content).toMatchObject({
-      species: { disable: ['orc'], add: [{ id: 'frostborn', languages: ['Common', 'Elvish'] }] },
-      classes: { disable: ['sorcerer'], override: { fighter: { hitDie: 12 } } },
-      backgrounds: { disable: ['criminal'] },
+      species: { disable: ['species.orc'], add: [{ id: 'frostborn', languages: ['Common', 'Elvish'] }] },
+      classes: { disable: ['class.sorcerer'], override: { 'class.fighter': { hitDie: 12 } } },
+      backgrounds: { disable: ['background.criminal'] },
     })
     expect(built.progression).toMatchObject({ maxLevel: 12, hpPerLevel: 'maximum' })
   })

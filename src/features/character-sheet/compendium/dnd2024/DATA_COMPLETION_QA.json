@@ -1,0 +1,16 @@
+{
+  "release": "1.3.6",
+  "jsonFiles": 19,
+  "jsonSyntaxErrors": [],
+  "spells": 321,
+  "spellDescriptionsPresent": 321,
+  "spellDescriptionsUnder100Chars": 119,
+  "subclassFeatures": 241,
+  "subclassDescriptionsPresent": 241,
+  "subclassDescriptionsUnder100Chars": 2,
+  "classSkillListsSourceVerified": 12,
+  "fullSemanticVerification": false,
+  "frontendIntegrationTested": false,
+  "subclassFeatureHeadingsNotLocated": 0,
+  "subclassFeatureSourcePageCorrections": 7
+}

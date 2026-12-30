@@ -3,7 +3,7 @@ import { CLASSES, SPECIES, getClass, SKILLS, type ClassDefinition } from '../../
 import { DND_2024_PRESET, dnd2024CharacterItems, dnd2024SuggestedSpellIds } from '../../compendium/dnd2024Preset'
 import { getSpecies } from '../../compendium'
 import { createFreeCharacterData, type AbilityId, type CharacterRecord, type ItemBonuses, type SkillProficiencyLevel } from '../../domain/character'
-import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned } from '../../domain/characterProfile'
+import { characterResources, hasConfiguredHp, hasSavingThrowProficiency, isAbilityAssigned, subclassAvailable } from '../../domain/characterProfile'
 import { equipmentBonusSources, equipmentStats, freeStatBreakdown } from '../../domain/equipmentStats'
 import { resolveCampaignRules, type ResolvedCampaignRules } from '../../domain/campaignRules'
 import { useI18n } from '../../i18n/useI18n'
@@ -21,7 +21,7 @@ import { SpellCasting } from './SpellCasting'
 import { SpellDetails } from './SpellDetails'
 import { ElementDetails } from './ElementDetails'
 import { ElementUsage } from './ElementUsage'
-import { pactSlotLevel } from '../../rules/engine'
+import { pactMagicSlots, updatePactMagic } from '../../domain/compactProgression'
 
 const COMBAT_FIELDS = {
   armorClassOverride: { label: 'Armor Class', itemKey: 'ac' },
@@ -64,7 +64,7 @@ export function FreeSheetPanel({
   extraControls, selection, character, characterClass, campaignRules, spellSlots = [], spellSaveDC, spellAttack, spellAbility,
   flushSave, saveError, updateCharacter, onClose, onNavigate, onAdjustSpellSlot, onAdjustFeatureUses,
 }: Props) {
-  const { m } = useI18n()
+  const { m, locale } = useI18n()
   const controlsRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
   const save = async () => {
@@ -84,6 +84,7 @@ export function FreeSheetPanel({
   const isFree = character.ruleset === 'free'
   const data = character.free ?? createFreeCharacterData()
   const cls = characterClass ?? getClass(character.classId)
+  const pactSlots = pactMagicSlots(character)
   const sources = equipmentBonusSources(character)
   const closeable = (title: string, controls: ReactNode, details?: InfoPanelContent['details']) =>
     <InfoPanel content={{ title, description: '', details }} onClose={onClose}>
@@ -146,27 +147,30 @@ export function FreeSheetPanel({
   }
 
   if (selection.kind === 'spellSlots') {
-    const pactIndex = !isFree && !character.spellSlotCapacity && cls?.spellcasting === 'pact'
-      ? pactSlotLevel(character.level) - 1 : undefined
-    const visibleSlots = pactIndex === undefined ? spellSlots
-      : Array.from({ length: 9 }, (_, index) => index === pactIndex ? spellSlots[0] ?? 0 : 0)
     return closeable('Spell Slots', <>
+      {pactSlots && <fieldset><legend>{locale === 'ru' ? 'Ячейки Магии договора' : 'Pact Magic slots'}</legend>
+        {field(locale === 'ru' ? 'Уровень ячеек договора' : 'Pact slot level', pactSlots.level, (current, value) =>
+          value === null ? current : updatePactMagic(current, (state) => ({ ...state, slotLevelOverride: value })),
+        { required: true, min: 1, max: 9 })}
+        {field(locale === 'ru' ? 'Количество ячеек договора' : 'Pact slot maximum', pactSlots.capacity, (current, value) =>
+          value === null ? current : updatePactMagic(current, (state) => ({ ...state, capacityOverride: value })),
+        { required: true, min: 0 })}
+        {(character.pactMagic?.slotLevelOverride !== undefined || character.pactMagic?.capacityOverride !== undefined) &&
+          <button type="button" className="sheet-btn" onClick={() => updateCharacter((current) =>
+            updatePactMagic(current, (state) => ({ spent: state.spent })))}>
+            {locale === 'ru' ? 'Использовать расчётные ячейки договора' : 'Use calculated Pact Magic slots'}
+          </button>}
+      </fieldset>}
+      {pactSlots && <h3>{locale === 'ru' ? 'Другие ячейки заклинаний' : 'Other spell slots'}</h3>}
       {Array.from({ length: 9 }, (_, index) => (
-        <div key={index}>{field(`Level ${index + 1} Slots`, visibleSlots[index] ?? null, (current, value) => {
-          const capacity = Array.from({ length: 9 }, (_, slot) => (current.spellSlotCapacity ?? visibleSlots)[slot] ?? 0)
-          const overrides = { ...current.spellSlotOverrides }
-          if (!current.spellSlotCapacity && pactIndex !== undefined && pactIndex !== 0) {
-            const previousPact = overrides['0']
-            const previousTarget = overrides[String(pactIndex)]
-            if (previousTarget === undefined) delete overrides['0']
-            else overrides['0'] = previousTarget
-            if (previousPact === undefined) delete overrides[String(pactIndex)]
-            else overrides[String(pactIndex)] = previousPact
-          }
+        <div key={index}>{field(`Level ${index + 1} Slots`, spellSlots[index] ?? null, (current, value) => {
+          const normalized = pactMagicSlots(current) ? updatePactMagic(current, (state) => state) : current
+          const capacity = Array.from({ length: 9 }, (_, slot) => (normalized.spellSlotCapacity ?? spellSlots)[slot] ?? 0)
+          const overrides = { ...normalized.spellSlotOverrides }
           capacity[index] = value ?? 0
           const spent = Math.min(capacity[index], overrides[String(index)] ?? 0)
           return {
-            ...current, spellSlotCapacity: capacity,
+            ...normalized, spellSlotCapacity: capacity,
             spellSlotOverrides: { ...overrides, [String(index)]: spent },
           }
         }, { min: 0 })}</div>
@@ -188,15 +192,20 @@ export function FreeSheetPanel({
     return closeable(title, <>
       {kind === 'ability' && field(`Base ${label}`, assigned ? character.abilities[ability] : null, (current, value) => {
         if (value === null) return current
-        const overrides = { ...current.abilityOverrides }
-        delete overrides[ability]
         return {
-          ...current, abilities: { ...current.abilities, [ability]: value }, abilityOverrides: overrides,
+          ...current, abilities: { ...current.abilities, [ability]: value },
           ...(current.setup && { setup: {
             ...current.setup, unassignedAbilities: current.setup.unassignedAbilities.filter((id) => id !== ability),
           } }),
         }
       }, { required: true, min: isFree ? undefined : 1, max: isFree ? undefined : 30 })}
+      {!isFree && kind === 'ability' && assigned && field(locale === 'ru' ? `${label}: своё значение` : `${label} Override`, character.abilityOverrides[ability] ?? null,
+        (current, value) => {
+          const overrides = { ...current.abilityOverrides }
+          if (value === null) delete overrides[ability]
+          else overrides[ability] = value
+          return { ...current, abilityOverrides: overrides }
+        }, { min: 1, max: 30 })}
       {isFree && field(kind === 'ability' ? `${label} Modifier` : `Base ${title}`, base, (current, value) => {
         const free = current.free ?? createFreeCharacterData()
         const values = { ...free[map] }
@@ -305,8 +314,19 @@ export function FreeSheetPanel({
       {field('Maximum HP', ready ? character.maxHp : null, (current, value) =>
         value === null ? current : {
           ...current, maxHp: value, currentHp: ready ? Math.min(current.currentHp, value) : value,
+          ...(!isFree && ready && {
+            maxHpOverride: value, calculatedMaxHp: current.calculatedMaxHp ?? current.maxHp,
+          }),
           ...(current.setup && { setup: { ...current.setup, hpUnset: false } }),
         }, { required: true, min: isFree ? 0 : 1 })}
+      {!isFree && character.maxHpOverride !== undefined && <>
+        <small>{locale === 'ru' ? 'Расчётный максимум' : 'Calculated maximum'}: {character.calculatedMaxHp}</small>
+        <button type="button" className="sheet-btn" onClick={() => updateCharacter((current) => {
+          if (current.calculatedMaxHp === undefined) throw new Error('Missing calculated maximum HP')
+          const { maxHpOverride: _override, calculatedMaxHp, ...rest } = current
+          return { ...rest, maxHp: calculatedMaxHp, currentHp: Math.min(current.currentHp, calculatedMaxHp) }
+        })}>{locale === 'ru' ? 'Использовать расчётный максимум ОЗ' : 'Use calculated HP maximum'}</button>
+      </>}
       {ready && field('Current HP', character.currentHp, (current, value) =>
         value === null ? current : { ...current, currentHp: Math.min(current.maxHp, value) },
       { required: true, min: 0, max: character.maxHp })}
@@ -318,6 +338,15 @@ export function FreeSheetPanel({
   if (selection.kind === 'progress') {
     return closeable('Level & Experience', <>
       {!isFree && <fieldset><legend>Level-up rules</legend>
+        <label className="free-field">Automation
+          <select value={character.automationMode ?? 'automatic'} onChange={(event) => {
+            const automationMode = event.target.value === 'manual' ? 'manual' : 'automatic'
+            updateCharacter((current) => ({ ...current, automationMode }))
+          }}>
+            <option value="manual">Manual</option>
+            <option value="automatic">Automatic (with confirmation)</option>
+          </select>
+        </label>
         {([['autoLevelHp', 'Apply HP increases'], ['autoLevelAbilities', 'Apply ability increases']] as const).map(([key, label]) =>
           <label key={key} className="free-check"><input type="checkbox" checked={character[key] !== false}
             onChange={event => {
@@ -328,7 +357,7 @@ export function FreeSheetPanel({
       {field('Level', character.level, (current, value) =>
         value === null ? current : {
           ...current, level: value, hitDiceUsed: Math.min(current.hitDiceUsed, value),
-          ...(value < 3 && value !== current.level && { subclassId: null, ...(current.free && {
+          ...(current.subclassId && !subclassAvailable(current.classId, value) && value !== current.level && { subclassId: null, ...(current.free && {
             free: { ...current.free, customProfile: { ...current.free.customProfile, subclassId: undefined } },
           }) }),
         }, { required: true, min: 1, max: isFree ? undefined : Math.max(campaignRules?.maxLevel ?? 20, character.level) })}
@@ -341,8 +370,6 @@ export function FreeSheetPanel({
     const knownSpells = buildCatalog(character, DND_2024_PRESET, [], listLibrary())
       .filter(({ onCharacter, definition }) => onCharacter && definition.category === 'spell')
       .map(({ definition }) => definition)
-    const pactLevel = !isFree && !character.spellSlotCapacity && cls?.spellcasting === 'pact'
-      ? pactSlotLevel(character.level) : undefined
     const freeSaveDc = breakdown(data.spellSaveDc, 'spellSaveDc')
     const freeAttack = breakdown(data.spellAttack, 'spellAttack')
     const saveDc = isFree ? freeSaveDc.assigned ? freeSaveDc.total : null : spellSaveDC
@@ -354,7 +381,7 @@ export function FreeSheetPanel({
           if (maximum <= 0) return null
           const spent = character.spellSlotOverrides?.[String(index)] ?? 0
           const remaining = Math.max(0, maximum - spent)
-          const level = pactLevel ?? index + 1
+          const level = index + 1
           return <div className="short-slot-cell" key={index}>
             <button type="button" className="short-slot-use" aria-label={m.useSlot(level, remaining, maximum)}
               disabled={remaining <= 0} onClick={() => onAdjustSpellSlot(index, 1)}>
@@ -368,6 +395,29 @@ export function FreeSheetPanel({
               disabled={spent <= 0} onClick={() => onAdjustSpellSlot(index, -1)}>+</button>
           </div>
         })}
+      </div>}
+      {pactSlots && <div className="short-slots" role="group" aria-label={locale === 'ru' ? 'Ячейки Магии договора' : 'Pact Magic slots'}>
+        <div className="short-slot-cell">
+          <button type="button" className="short-slot-use"
+            aria-label={locale === 'ru'
+              ? `Потратить ячейку договора ${pactSlots.level} уровня, осталось ${Math.max(0, pactSlots.capacity - pactSlots.spent)} из ${pactSlots.capacity}`
+              : `Use Pact Magic level ${pactSlots.level} slot, ${Math.max(0, pactSlots.capacity - pactSlots.spent)} of ${pactSlots.capacity} left`}
+            disabled={pactSlots.spent >= pactSlots.capacity}
+            onClick={() => updateCharacter((current) => {
+              const slots = pactMagicSlots(current)
+              if (!slots) throw new Error('Pact Magic slots are unavailable')
+              return updatePactMagic(current, (state) => ({ ...state, spent: Math.min(slots.capacity, state.spent + 1) }))
+            })}>
+            <span>{locale === 'ru' ? 'Договор' : 'Pact'} {m.lvl(pactSlots.level)}</span>
+            <span className="short-slot-count">{Math.max(0, pactSlots.capacity - pactSlots.spent)}/{pactSlots.capacity}</span>
+          </button>
+          <button type="button" className="short-slot-restore" aria-label={locale === 'ru'
+            ? `Вернуть ячейку договора ${pactSlots.level} уровня` : `Restore Pact Magic level ${pactSlots.level} slot`}
+            disabled={pactSlots.spent <= 0}
+            onClick={() => updateCharacter((current) => updatePactMagic(current, (state) => ({
+              ...state, spent: Math.max(0, state.spent - 1),
+            })))}>+</button>
+        </div>
       </div>}
       {knownSpells.length > 0 && <label className="free-field">{m.concentration}
         <select value={character.concentrationSpellId ?? ''} onChange={(event) => {
@@ -427,13 +477,10 @@ export function FreeSheetPanel({
       : selection.kind === 'editSpell' ? m.catalog.editItem(item.name) : m.catalog.castSpell(item.name) : m.manageSpells, item
       ? selection.kind === 'spellDetails'
         ? <SpellDetails character={character} item={item} recoveryEvents={DND_2024_PRESET.recoveryEvents}
-          hasSlots={spellSlots.some(Boolean)} onEdit={() => onNavigate({ kind: 'editSpell', id: item.id })}
+          hasSlots={spellSlots.some(Boolean) || Boolean(pactSlots?.capacity)} onEdit={() => onNavigate({ kind: 'editSpell', id: item.id })}
           onCast={() => onNavigate({ kind: 'castSpell', id: item.id })} updateCharacter={updateCharacter} />
         : selection.kind === 'castSpell'
-        ? <SpellCasting character={character} item={item} spellSlots={spellSlots}
-          pactLevel={!isFree && !character.spellSlotCapacity && cls?.spellcasting === 'pact'
-            ? pactSlotLevel(character.level) : undefined}
-          updateCharacter={updateCharacter} />
+        ? <SpellCasting character={character} item={item} spellSlots={spellSlots} updateCharacter={updateCharacter} />
         : <ElementForm item={item} initialCategory="spell" recoveryEvents={DND_2024_PRESET.recoveryEvents}
         resourceNames={characterResources(character).map((resource) => resource.name)}
         classes={campaignRules?.classes ?? CLASSES} species={campaignRules?.species ?? SPECIES} onCancel={onClose}

@@ -8,6 +8,8 @@ import {
   type InventoryItemRecord,
 } from '../../domain/character'
 import { DEFAULT_EQUIPMENT_RULES, resolveEquipmentRules, type EquipmentRulesConfig } from './config'
+import { resolveItemProfile } from '../../domain/items'
+import { hasArmorTraining } from './dnd5e2024'
 import { buildEquipmentContext, evaluateEquipment, introducedViolations } from './engine'
 import type { EquipmentRuleset } from './types'
 
@@ -64,26 +66,31 @@ const checks = (record: CharacterRecord, config?: Partial<EquipmentRulesConfig>)
 
 describe('proficiency', () => {
   it('recognizes weapons named individually, ignoring case', () => {
-    expect(checks(hero('rogue', { 'main-hand': 'rapier' }))).toEqual([])
-    expect(checks(hero('monk', { 'main-hand': 'shortsword' }))).toEqual([])
-    expect(checks(hero('wizard', { 'main-hand': 'light-crossbow' }))).toEqual([])
-    expect(checks(hero('wizard', { 'main-hand': 'longsword' }))).toEqual(['weapon-proficiency'])
-    expect(checks(hero('rogue', { 'main-hand': 'greatsword' }))).toEqual(['weapon-proficiency'])
+    expect(checks(hero('class.rogue', { 'main-hand': 'rapier' }))).toEqual([])
+    expect(checks(hero('class.monk', { 'main-hand': 'shortsword' }))).toEqual([])
+    expect(checks(hero('class.wizard', { 'main-hand': 'light-crossbow' }))).toEqual([])
+    expect(checks(hero('class.wizard', { 'main-hand': 'longsword' }))).toEqual(['weapon-proficiency'])
   })
 
   it('checks armor and shield training, including nonmetal limits', () => {
-    expect(checks(hero('fighter', { chest: 'plate-armor', 'off-hand': 'shield' }))).toEqual([])
-    expect(checks(hero('wizard', { chest: 'leather-armor', 'off-hand': 'shield' }))).toEqual([
+    expect(checks(hero('class.fighter', { chest: 'plate-armor', 'off-hand': 'shield' }))).toEqual([])
+    expect(checks(hero('class.wizard', { chest: 'leather-armor', 'off-hand': 'shield' }))).toEqual([
       'armor-proficiency',
       'shield-proficiency',
     ])
-    expect(checks(hero('druid', { chest: 'hide-armor', 'off-hand': 'shield' }))).toEqual([])
-    expect(evaluate(hero('druid', { chest: 'scale-mail' }))[0].reason).toContain('nonmetal')
+    expect(checks(hero('class.druid', { chest: 'hide-armor', 'off-hand': 'shield' }))).toEqual(['armor-proficiency'])
+    expect(hasArmorTraining(resolveItemProfile(catalog('scale-mail')), ['medium armor (nonmetal)'])).toBe('nonmetal-only')
   })
 
   it('does not judge what it does not know', () => {
     expect(checks(hero('homebrew-class', { 'main-hand': 'longsword' }))).toEqual([])
     expect(checks(hero('wizard', { 'main-hand': custom('Blade', {}, 'weapon') }))).toEqual([])
+  })
+
+  it('does not claim conditional martial proficiency is absent without weapon properties', () => {
+    expect(checks(hero('class.rogue', { 'main-hand': 'rapier' }))).toEqual([])
+    expect(checks(hero('class.monk', { 'main-hand': 'shortsword' }))).toEqual([])
+    expect(checks(hero('class.wizard', { 'main-hand': 'longsword' }))).toEqual(['weapon-proficiency'])
   })
 })
 
@@ -166,7 +173,7 @@ describe('other checks', () => {
 })
 
 describe('rules configuration', () => {
-  const record = hero('wizard', { 'main-hand': 'greatsword', 'off-hand': 'shield' })
+  const record = hero('class.wizard', { 'main-hand': 'greatsword', 'off-hand': 'shield' })
 
   it('disables every check in Free mode', () => {
     expect(checks(record).length).toBeGreaterThan(0)

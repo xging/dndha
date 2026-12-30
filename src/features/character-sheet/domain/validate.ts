@@ -53,6 +53,10 @@ export function validateCharacterRecord(
     record.currentHp > record.maxHp ||
     !Number.isFinite(record.tempHp) ||
     record.tempHp < 0 ||
+    (record.maxHpOverride !== undefined &&
+      (!Number.isSafeInteger(record.maxHpOverride) || record.maxHpOverride !== record.maxHp ||
+       !Number.isSafeInteger(record.calculatedMaxHp) || (record.calculatedMaxHp ?? 0) <= 0)) ||
+    (record.maxHpOverride === undefined && record.calculatedMaxHp !== undefined) ||
     (isFree && ![record.maxHp, record.currentHp, record.tempHp].every(Number.isSafeInteger))
   ) {
     errors.add('hp-out-of-range')
@@ -102,6 +106,14 @@ export function validateCharacterRecord(
   const resources = characterResources(record)
   if (
     record.spellSlotCapacity?.some((value) => !Number.isSafeInteger(value) || value < 0) ||
+    (record.pactMagic !== undefined && (
+      !Number.isSafeInteger(record.pactMagic.spent) || record.pactMagic.spent < 0 ||
+      (record.pactMagic.capacityOverride !== undefined &&
+        (!Number.isSafeInteger(record.pactMagic.capacityOverride) || record.pactMagic.capacityOverride < 0)) ||
+      (record.pactMagic.slotLevelOverride !== undefined &&
+        (!Number.isSafeInteger(record.pactMagic.slotLevelOverride) ||
+          record.pactMagic.slotLevelOverride < 1 || record.pactMagic.slotLevelOverride > 9))
+    )) ||
     new Set(resources.map(({ id }) => id)).size !== resources.length ||
     resources.some(({ name, current, max }) => !name.trim() ||
       !Number.isSafeInteger(current) || !Number.isSafeInteger(max) || current < 0 || current > max)

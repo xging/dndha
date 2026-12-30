@@ -10,6 +10,7 @@ import {
   profileLabel,
   profileLevelCap,
   profileOptions,
+  subclassAvailable,
   type CharacterProfileInput,
   type ProfileCatalogField,
 } from '../../domain/characterProfile'
@@ -27,6 +28,7 @@ const CUSTOM = ':custom'
 export function CharacterProfileForm({ existing, campaignRules, onSave, onCancel }: CharacterCreatorProps) {
   const rules = campaignRules ?? resolveCampaignRules(null)
   const [mode, setMode] = useState<RulesetId>(existing?.ruleset ?? 'dnd-5e-2024')
+  const [automationMode, setAutomationMode] = useState(existing?.automationMode ?? 'manual')
   const [name, setName] = useState(existing?.name ?? '')
   const [level, setLevel] = useState(String(existing?.level ?? initialProfileLevel(mode, rules)))
   const [editedLevel, setEditedLevel] = useState(false)
@@ -72,7 +74,7 @@ export function CharacterProfileForm({ existing, campaignRules, onSave, onCancel
     setSaving(true)
     try {
       await onSave(applyCharacterProfile({
-        name, ruleset: mode, level: givenLevel, choices: catalogChoices, custom: customChoices,
+        name, ruleset: mode, level: givenLevel, choices: catalogChoices, custom: customChoices, automationMode,
         details: {
           ...details,
           ...Object.fromEntries(PROFILE_TEXT_FIELDS.map(([field]) => [field, details[field].trim()])),
@@ -106,6 +108,14 @@ export function CharacterProfileForm({ existing, campaignRules, onSave, onCancel
           <option value="free">Free</option>
         </select>
       </label>}
+      {mode !== 'free' && <label className="creator-field">
+        <span className="creator-label">Automation</span>
+        <select className="creator-select" value={automationMode}
+          onChange={(event) => setAutomationMode(event.target.value === 'automatic' ? 'automatic' : 'manual')}>
+          <option value="manual">Manual</option>
+          <option value="automatic">Automatic (with confirmation)</option>
+        </select>
+      </label>}
       <label className="creator-field">
         <span className="creator-label">Character Name</span>
         <input className="creator-input" required value={name} onChange={(event) => setName(event.target.value)} />
@@ -119,7 +129,8 @@ export function CharacterProfileForm({ existing, campaignRules, onSave, onCancel
           }} />
       </label>
       {PROFILE_CATALOG_FIELDS.map(([field, label]) => {
-        if (field === 'subclassId' && givenLevel < 3) return null
+        if (field === 'subclassId' && classId && !subclassAvailable(classId, givenLevel)) return null
+        if (field === 'subclassId' && !classId && (!free || givenLevel < 3)) return null
         const options = profileOptions(field, classId, rules)
         const selected = choices[field]
         const missingOption = selected && selected !== CUSTOM && !options.some(({ id }) => id === selected)

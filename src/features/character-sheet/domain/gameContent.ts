@@ -29,7 +29,7 @@ export type GameItemDefinition = {
   id: string
   name: string
   category: GameItemCategory
-  source: { kind: 'preset' | 'custom'; id: string; name: string }
+  source: { kind: 'preset' | 'custom'; id: string; name: string; reviewStatus?: 'needs_source_review' }
   type?: string
   icon?: string
   description?: string

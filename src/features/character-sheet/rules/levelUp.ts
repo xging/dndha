@@ -1,13 +1,15 @@
-import { ABILITY_IDS, type AbilityId, type CharacterRecord } from '../domain/character'
+import { type AbilityId, type CharacterRecord } from '../domain/character'
+import { compactHasFeatChoice, grantCompactFeatures } from '../domain/compactProgression'
+import { getSubclass } from '../compendium/compactLibrary'
 import { getFeat } from '../compendium/feats'
 import { hpGainForLevel } from './engine'
 
-export function isAbilityImprovementLevel(level: number) {
-  return [4, 8, 12, 16, 19].includes(level)
+export function isAbilityImprovementLevel(classId: string, level: number) {
+  return compactHasFeatChoice(classId, level)
 }
 
 export function levelUpCharacter(current: CharacterRecord, {
-  hitDie, maximumHp, abilityCap, levelUpChoice, levelUpAsiA, levelUpAsiB, levelUpFeatId, levelUpSpellId,
+  hitDie, maximumHp, abilityCap, levelUpChoice, levelUpAsiA, levelUpAsiB, levelUpFeatId, levelUpSpellId, levelUpSubclassId,
 }: {
   hitDie: number
   maximumHp: boolean
@@ -17,22 +19,25 @@ export function levelUpCharacter(current: CharacterRecord, {
   levelUpAsiB: AbilityId
   levelUpFeatId: string
   levelUpSpellId: string
+  levelUpSubclassId?: string
 }): CharacterRecord {
   const nextLevel = current.level + 1
+  const automatic = current.automationMode !== 'manual'
   const nextAbilities = { ...current.abilities }
   let featFeature: CharacterRecord['features'][number] | null = null
-  let toughBonus = 0
 
-  if (current.autoLevelAbilities !== false && isAbilityImprovementLevel(nextLevel) && levelUpChoice === 'asi') {
+  if (automatic && current.autoLevelAbilities !== false && isAbilityImprovementLevel(current.classId, nextLevel) && levelUpChoice === 'asi') {
     nextAbilities[levelUpAsiA] = Math.min(abilityCap, nextAbilities[levelUpAsiA] + 1)
     nextAbilities[levelUpAsiB] = Math.min(abilityCap, nextAbilities[levelUpAsiB] + 1)
   }
 
-  if (isAbilityImprovementLevel(nextLevel) && levelUpChoice === 'feat') {
+  if (isAbilityImprovementLevel(current.classId, nextLevel) && levelUpChoice === 'feat') {
+    if (current.features.some((feature) => feature.id === levelUpFeatId))
+      throw new Error(`Feat is already on the character: ${levelUpFeatId}`)
     const feat = getFeat(levelUpFeatId)
     if (feat) {
       featFeature = {
-        id: `feat-${feat.id}`,
+        id: feat.id,
         source: 'feat',
         name: feat.name,
         description: feat.description,
@@ -40,43 +45,40 @@ export function levelUpCharacter(current: CharacterRecord, {
         maxUses: null,
         recharge: null,
       }
-      if (feat.id === 'tough') toughBonus = 2
-      if (current.autoLevelAbilities !== false && feat.id === 'keen-mind') {
-        nextAbilities.int = Math.min(abilityCap, nextAbilities.int + 1)
-      }
-    }
+    } else throw new Error(`Unknown feat: ${levelUpFeatId}`)
   }
 
-  const hpGain = current.autoLevelHp === false ? 0 :
+  const hpGain = !automatic || current.autoLevelHp === false ? 0 :
     hpGainForLevel({
       hitDie,
       conScore: current.abilityOverrides.con ?? nextAbilities.con,
       roll: maximumHp ? hitDie : undefined,
-    }) + toughBonus
-  const nextMaxHp = current.maxHp + hpGain
-  const abilityOverrides = { ...current.abilityOverrides }
-  for (const ability of ABILITY_IDS) {
-    if (nextAbilities[ability] !== current.abilities[ability] && abilityOverrides[ability] === current.abilities[ability]) {
-      delete abilityOverrides[ability]
+    })
+  const calculatedMaxHp = (current.calculatedMaxHp ?? current.maxHp) + hpGain
+  const nextMaxHp = current.maxHpOverride ?? calculatedMaxHp
+  const subclassId = current.subclassId ?? (levelUpSubclassId || null)
+  if (subclassId) {
+    const subclass = getSubclass(subclassId)
+    if (!subclass || subclass.classId !== current.classId || subclass.selectionLevel > nextLevel) {
+      throw new Error(`Invalid subclass ${subclassId} for ${current.classId}`)
     }
   }
 
-  return {
+  const next: CharacterRecord = {
     ...current,
     level: nextLevel,
     abilities: nextAbilities,
-    abilityOverrides,
+    subclassId,
     maxHp: nextMaxHp,
-    currentHp: Math.min(nextMaxHp, current.currentHp + hpGain),
+    ...(current.maxHpOverride !== undefined && { calculatedMaxHp }),
+    currentHp: Math.min(nextMaxHp, current.currentHp + (current.maxHpOverride === undefined ? hpGain : 0)),
     hitDiceUsed: Math.min(nextLevel, current.hitDiceUsed),
-    features:
-      featFeature && !current.features.some((feature) => feature.id === featFeature?.id)
-        ? [...current.features, featFeature]
-        : current.features,
+    features: featFeature ? [...current.features, featFeature] : current.features,
     spells:
       levelUpSpellId &&
       !current.spells.some((spell) => spell.spellId === levelUpSpellId)
         ? [...current.spells, { spellId: levelUpSpellId, prepared: true }]
         : current.spells,
   }
+  return automatic ? grantCompactFeatures(next, current.level, !current.subclassId && Boolean(subclassId)) : next
 }

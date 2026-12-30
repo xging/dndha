@@ -26,9 +26,9 @@ async function renderWizard(inventory: InventoryItemRecord[], extra: Partial<Cha
   const hero = await repo.save({
     ...createCharacterRecord({
       name: 'Mira',
-      speciesId: 'elf',
-      classId: 'wizard',
-      backgroundId: 'sage',
+      speciesId: 'species.elf',
+      classId: 'class.wizard',
+      backgroundId: 'background.sage',
       abilities: { str: 8, dex: 14, con: 12, int: 16, wis: 12, cha: 10 },
       maxHp: 8,
     }),
@@ -68,7 +68,7 @@ describe('Equipment', () => {
     click('Plate Armor')
 
     const warning = screen.getByRole('alertdialog', { name: 'Plate Armor' })
-    expect(warning).toHaveTextContent('Wizard has no training with heavy armor.')
+    expect(warning).toHaveTextContent('Волшебник has no training with heavy armor.')
     expect(warning).toHaveTextContent('you cannot cast spells')
     expect(warning).toHaveTextContent('Requires STR 15, you have 8.')
     fireEvent.click(within(warning).getByRole('button', { name: 'Cancel' }))
@@ -207,13 +207,13 @@ describe('Equipment', () => {
     type('Custom item bonus DEX', '-2')
     type('Custom item required level', '5')
     type('Custom item effects', 'Lightning obeys you.')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Fighter' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Воин' }))
     click('Create Item')
 
     click(/^Storm Crown, slot/)
     expect(screen.getByText('Lightning obeys you.')).toBeInTheDocument()
     click('Equip Storm Crown')
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Made for: Fighter. You are a Wizard.')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Made for: Воин. You are a Волшебник.')
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Requires level 5, you are level 1.')
     click('Equip anyway')
     expect(screen.queryByText('Initiative')).toBeNull()
@@ -226,7 +226,7 @@ describe('Equipment', () => {
         expect(record.inventory[0].customTraits).toEqual({
           wearSlot: 'head',
           minLevel: 5,
-          classIds: ['fighter'],
+          classIds: ['class.fighter'],
           effects: 'Lightning obeys you.',
           bonuses: { dex: -2 },
         })

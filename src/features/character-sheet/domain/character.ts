@@ -39,6 +39,7 @@ export type CharacterFeatureRecord = {
 export type CharacterSpellRecord = {
   spellId: string
   prepared: boolean
+  alwaysPrepared?: boolean
   custom?: { name: string; description: string; level: number | null }
   /** Character-local copy; the original catalog definition is unchanged. */
   definition?: GameItemDefinition
@@ -169,6 +170,7 @@ export type CharacterRecord = {
   id: string
   schemaVersion: 1
   ruleset: RulesetId
+  automationMode?: 'automatic' | 'manual'
   free?: FreeCharacterData
   profile?: CharacterProfile
   setup?: CharacterSetup
@@ -177,6 +179,7 @@ export type CharacterRecord = {
   spellAttackOverride?: number | null
   spellSaveDcOverride?: number | null
   spellSlotCapacity?: number[]
+  pactMagic?: { spent: number; capacityOverride?: number; slotLevelOverride?: number }
   createdAt: number
   updatedAt: number
   name: string
@@ -193,6 +196,8 @@ export type CharacterRecord = {
   abilityOverrides: Partial<AbilityScores>
   currentHp: number
   maxHp: number
+  maxHpOverride?: number
+  calculatedMaxHp?: number
   tempHp: number
   activeEffects?: string[]
   concentrationSpellId?: string | null
@@ -273,6 +278,7 @@ export function createCharacterRecord(input: CreateCharacterInput): CharacterRec
     id: input.id ?? createId(),
     schemaVersion: 1,
     ruleset: input.ruleset ?? 'dnd-5e-2024',
+    automationMode: 'manual',
     ...(input.ruleset === 'free' ? { free: createFreeCharacterData() } : {}),
     createdAt: now,
     updatedAt: now,

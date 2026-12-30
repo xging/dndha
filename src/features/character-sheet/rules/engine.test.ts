@@ -57,6 +57,19 @@ function makeCharacter() {
 }
 
 describe('Rules Engine (D&D 5e 2024)', () => {
+  it('restores pact slots on a short rest only for automatic standard pact magic', () => {
+    const warlock = {
+      ...makeCharacter(), classId: 'class.warlock', automationMode: 'automatic' as const,
+      spellSlotOverrides: { '0': 2 },
+    }
+    const rest = { hitDiceToSpend: 0, healingAmount: 0 }
+    expect(applyShortRest(warlock, rest)).toMatchObject({ spellSlotOverrides: null, pactMagic: { spent: 0 } })
+    expect(applyShortRest({ ...warlock, automationMode: 'manual' }, rest).spellSlotOverrides).toEqual({ '0': 2 })
+    expect(applyShortRest({ ...warlock, spellSlotCapacity: [3], pactMagic: { spent: 2 } }, rest))
+      .toMatchObject({ spellSlotOverrides: { '0': 2 }, pactMagic: { spent: 0 } })
+    expect(applyShortRest({ ...warlock, classId: 'class.wizard' }, rest).spellSlotOverrides).toEqual({ '0': 2 })
+  })
+
   it('calculates ability modifiers and proficiency bonus', () => {
     expect(abilityModifier(1)).toBe(-5)
     expect(abilityModifier(10)).toBe(0)

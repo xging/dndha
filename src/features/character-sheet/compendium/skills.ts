@@ -1,31 +1,14 @@
 import type { AbilityId } from '../domain/character'
+import { compactAbility } from './abilities'
+import { compactSkills } from './compactLibrary'
 
-export type SkillDefinition = {
-  id: string
-  name: string
-  ability: AbilityId
-}
+export type SkillDefinition = { id: string; name: string; ability: AbilityId }
 
-export const SKILLS: readonly SkillDefinition[] = [
-  { id: 'acrobatics', name: 'Acrobatics', ability: 'dex' },
-  { id: 'animal-handling', name: 'Animal Handling', ability: 'wis' },
-  { id: 'arcana', name: 'Arcana', ability: 'int' },
-  { id: 'athletics', name: 'Athletics', ability: 'str' },
-  { id: 'deception', name: 'Deception', ability: 'cha' },
-  { id: 'history', name: 'History', ability: 'int' },
-  { id: 'insight', name: 'Insight', ability: 'wis' },
-  { id: 'intimidation', name: 'Intimidation', ability: 'cha' },
-  { id: 'investigation', name: 'Investigation', ability: 'int' },
-  { id: 'medicine', name: 'Medicine', ability: 'wis' },
-  { id: 'nature', name: 'Nature', ability: 'int' },
-  { id: 'perception', name: 'Perception', ability: 'wis' },
-  { id: 'performance', name: 'Performance', ability: 'cha' },
-  { id: 'persuasion', name: 'Persuasion', ability: 'cha' },
-  { id: 'religion', name: 'Religion', ability: 'int' },
-  { id: 'sleight-of-hand', name: 'Sleight of Hand', ability: 'dex' },
-  { id: 'stealth', name: 'Stealth', ability: 'dex' },
-  { id: 'survival', name: 'Survival', ability: 'wis' },
-]
+export const SKILLS: readonly SkillDefinition[] = compactSkills.map((skill) => ({
+  id: skill.id,
+  name: skill.name.ru,
+  ability: compactAbility(skill.ability),
+}))
 
 export function getSkill(id: string): SkillDefinition | undefined {
   return SKILLS.find((skill) => skill.id === id)

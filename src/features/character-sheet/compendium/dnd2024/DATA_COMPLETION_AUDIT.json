@@ -1,0 +1,482 @@
+{
+  "release": "D&D 2024 Compact Data Completion v1.3.4",
+  "scope": "Presentation normalization and cross-reference audit of v1.3.1. Not a complete semantic PHB verification.",
+  "counts": {
+    "spells": 321,
+    "subclasses": 48,
+    "subclassFeatures": 241,
+    "classes": 12,
+    "skills": 18,
+    "feats": 75
+  },
+  "spellDescriptionAudit": {
+    "nonEmpty": 321,
+    "statusCounts": {
+      "needs_source_review": 321
+    },
+    "flaggedForSourceReview": 69,
+    "flaggedExamples": [
+      {
+        "id": "spell.spell-002",
+        "name": "Антипатия/симпатия",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-003",
+        "name": "Аура живучести",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-011",
+        "name": "Божественное благоволение",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-012",
+        "name": "Божественное слово",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-014",
+        "name": "Бурлящий котёл Таши",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-017",
+        "name": "Великолепный особняк Морденкайнена",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-018",
+        "name": "Верный пёс Морденкайнена",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-023",
+        "name": "Волшебная аура Нистула",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-028",
+        "name": "Волшебный сосуд",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-038",
+        "name": "Вызов на дуэль",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-042",
+        "name": "Высшая невидимость",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-063",
+        "name": "Дубовая кожа",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-068",
+        "name": "Желание",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-072",
+        "name": "Заданная иллюзия",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-074",
+        "name": "Запрет",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-076",
+        "name": "Заточение",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-077",
+        "name": "Защита от смерти",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-078",
+        "name": "Звёздный светлячок",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-079",
+        "name": "Землетрясение",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-080",
+        "name": "Злая насмешка",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-083",
+        "name": "Изгоняющая кара",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-084",
+        "name": "Изготовление",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-089",
+        "name": "Искусство друидов",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-091",
+        "name": "Истинное превращение",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-103",
+        "name": "Леденящее прикосновение",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-110",
+        "name": "Луч слабости",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-111",
+        "name": "Луч холода",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-117",
+        "name": "Мгновенные вызовы Дромиджа",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-123",
+        "name": "Меч Морденкайнена",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-124",
+        "name": "Мираж",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-126",
+        "name": "Мистический заряд",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-128",
+        "name": "Множественное исцеление",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-137",
+        "name": "Находчивость",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-156",
+        "name": "Огненный снаряд",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-158",
+        "name": "Огненный щит",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-159",
+        "name": "Огонь фей",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-175",
+        "name": "Планарный союзник",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-179",
+        "name": "Подобие",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-191",
+        "name": "Потайной сундук Леомунда",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-193",
+        "name": "Превращение в животных",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-194",
+        "name": "Преграда жизни",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-197",
+        "name": "Преображение",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-209",
+        "name": "Принуждение",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-210",
+        "name": "Притворство",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-211",
+        "name": "Пробуждение разума",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-212",
+        "name": "Проекция",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-213",
+        "name": "Проекция в астрал",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-224",
+        "name": "Разрушительная волна",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-228",
+        "name": "Расщепление разума",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-229",
+        "name": "Регенерация",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-231",
+        "name": "Речь златоуста",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-236",
+        "name": "Святилище",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-237",
+        "name": "Священное пламя",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-243",
+        "name": "Слияние с камнем",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-247",
+        "name": "Слово сияния",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-258",
+        "name": "Сотворение пламени",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-259",
+        "name": "Стена ветров",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-261",
+        "name": "Страж веры",
+        "flags": [
+          "summary_short_review"
+        ]
+      },
+      {
+        "id": "spell.spell-264",
+        "name": "Таинственный мираж",
+        "flags": [
+          "missing_semantic_summary"
+        ]
+      },
+      {
+        "id": "spell.spell-265",
+        "name": "Телекинез",
+        "flags": [
+          "summary_short_review"
+        ]
+      }
+    ]
+  },
+  "subclassDescriptionAudit": {
+    "nonEmpty": 241,
+    "manuallyExpandedShortDescriptions": 32,
+    "statusCounts": {
+      "needs_source_review": 241
+    },
+    "flaggedForReview": 0,
+    "flaggedExamples": []
+  },
+  "classProficiencyAudit": {
+    "classes": 12,
+    "classesWithSkillChoiceData": 12,
+    "issues": [],
+    "status": "all_present_but_second_person_source_review_required"
+  },
+  "linkIntegrity": {
+    "duplicateIds": {},
+    "missingSubclassRefs": [],
+    "missingClassFeatureRefs": [],
+    "missingSpellListRefs": []
+  },
+  "jsonSyntaxErrors": [],
+  "limitations": [
+    "Descriptions are concise summaries, not full rulebook text.",
+    "All spell and subclass descriptions remain subject to source review.",
+    "Class proficiency lists are structurally complete but need a second source check.",
+    "No app integration or runtime execution was performed.",
+    "Equipment catalog is not part of this package."
+  ],
+  "releasePolicy": {
+    "automaticExecutionEnabled": false,
+    "integrationTested": false,
+    "semanticSourceVerification": false
+  },
+  "subclassHeadingVerification": {
+    "total": 241,
+    "verified": 241,
+    "previouslyUnmatchedNowResolved": 15,
+    "canonicalNamesCorrected": 8,
+    "semanticDescriptionStatus": "needs_source_review"
+  }
+}

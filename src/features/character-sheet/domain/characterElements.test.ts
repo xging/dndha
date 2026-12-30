@@ -9,7 +9,7 @@ import type { GameItemDefinition } from './gameContent'
 import { validateCharacterRecord } from './validate'
 
 const hero = () => createCharacterRecord({
-  name: 'Vela', speciesId: 'elf', classId: 'wizard', backgroundId: 'sage', level: 3,
+  name: 'Vela', speciesId: 'species.elf', classId: 'class.wizard', backgroundId: 'background.sage', level: 3,
   abilities: { str: 8, dex: 14, con: 12, int: 16, wis: 12, cha: 10 }, maxHp: 20,
 })
 
@@ -62,37 +62,37 @@ describe('character elements', () => {
   })
 
   it('keeps preset content in the existing record fields and clears concentration on removal', () => {
-    const bless = DND_2024_PRESET.items.find((item) => item.id === 'bless')!
+    const bless = DND_2024_PRESET.items.find((item) => item.id === 'spell.spell-009')!
     const added = addToCharacter(hero(), bless)
-    expect(added.spells).toContainEqual({ spellId: 'bless', prepared: false })
+    expect(added.spells).toContainEqual({ spellId: 'spell.spell-009', prepared: false })
     expect(added.elements).toBeUndefined()
 
-    const removed = removeFromCharacter({ ...added, concentrationSpellId: 'bless' }, bless)
-    expect(removed.spells).not.toContainEqual(expect.objectContaining({ spellId: 'bless' }))
+    const removed = removeFromCharacter({ ...added, concentrationSpellId: 'spell.spell-009' }, bless)
+    expect(removed.spells).not.toContainEqual(expect.objectContaining({ spellId: 'spell.spell-009' }))
     expect(removed.concentrationSpellId).toBeNull()
   })
 
   it('keeps class metadata for selected features without matching similarly named features of other classes', () => {
-    const barbarianDefense = DND_2024_PRESET.items.find((item) => item.id === 'class-barbarian-1')!
-    const monkDefense = DND_2024_PRESET.items.find((item) => item.id === 'class-monk-1')!
+    const barbarianDefense = DND_2024_PRESET.items.find((item) => item.id === 'feature.class.barbarian.level-1.2')!
+    const monkDefense = DND_2024_PRESET.items.find((item) => item.id === 'feature.class.monk.level-1.2')!
     const character = addToCharacter(hero(), barbarianDefense)
     const catalog = buildCatalog(character, DND_2024_PRESET, [], [])
     expect(catalog.find(({ definition }) => definition.id === barbarianDefense.id))
-      .toMatchObject({ onCharacter: true, definition: { classIds: ['barbarian'] } })
+      .toMatchObject({ onCharacter: true, definition: { classIds: ['class.barbarian'] } })
     expect(catalog.find(({ definition }) => definition.id === monkDefense.id)?.onCharacter).toBe(false)
   })
 
-  it('does not mark another race trait with the same name as selected', () => {
+  it('matches selected traits by ID rather than by a shared name', () => {
     const character = {
       ...hero(),
       features: [{
-        id: 'legacy-darkvision', source: 'species' as const, name: 'Darkvision', description: '',
+        id: 'species.dwarf.1', source: 'species' as const, name: 'Тёмное зрение', description: '',
         maxUses: null, usesRemaining: null, recharge: null,
       }],
     }
     const catalog = buildCatalog(character, DND_2024_PRESET, [], [])
-    expect(catalog.find(({ definition }) => definition.id === 'species-elf-0')?.onCharacter).toBe(true)
-    expect(catalog.find(({ definition }) => definition.id === 'species-dwarf-0')?.onCharacter).toBe(false)
+    expect(catalog.find(({ definition }) => definition.id === 'species.elf.1')?.onCharacter).toBe(false)
+    expect(catalog.find(({ definition }) => definition.id === 'species.dwarf.1')?.onCharacter).toBe(true)
   })
 
   it('keeps the selected copy independent from a newer library definition', () => {
@@ -105,11 +105,11 @@ describe('character elements', () => {
   })
 
   it('stops offering ready-made content without removing what the character has', () => {
-    const character = { ...addToCharacter(hero(), DND_2024_PRESET.items.find((item) => item.id === 'bless')!), contentPreset: 'none' as const }
+    const character = { ...addToCharacter(hero(), DND_2024_PRESET.items.find((item) => item.id === 'spell.spell-009')!), contentPreset: 'none' as const }
     const offered = buildCatalog(character, DND_2024_PRESET, [], [custom()])
 
     expect(offered.filter(({ definition }) => definition.source.kind === 'preset' && definition.category === 'spell')
-      .map(({ definition }) => definition.id)).toEqual(['bless'])
+      .map(({ definition }) => definition.id)).toEqual(['spell.spell-009'])
     expect(offered.map(({ definition }) => definition.id)).toContain('custom-1')
   })
 

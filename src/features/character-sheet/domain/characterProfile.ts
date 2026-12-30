@@ -1,6 +1,7 @@
 import { getBackground, getClass, getSpecies, getSubclass, getSubclassesForClass } from '../compendium'
 import { BASE_CAMPAIGN_PACK, type ResolvedCampaignRules } from './campaignRules'
 import { ABILITY_IDS, createCharacterRecord, type AbilityId, type CharacterProfile, type CharacterRecord, type RulesetId } from './character'
+import { grantCompactFeatures } from './compactProgression'
 
 export const PROFILE_TEXT_FIELDS = [
   ['alignment', 'Alignment'],
@@ -25,6 +26,7 @@ export type CharacterProfileInput = {
   choices: Record<ProfileCatalogField, string>
   custom: Partial<Record<ProfileCatalogField, string>>
   details: CharacterProfile
+  automationMode?: CharacterRecord['automationMode']
 }
 
 export function emptyCharacterProfile(): CharacterProfile {
@@ -46,6 +48,10 @@ export function profileOptions(field: ProfileCatalogField, classId: string, rule
     case 'subclassId': return getSubclassesForClass(classId)
     case 'backgroundId': return rules.backgrounds
   }
+}
+
+export function subclassAvailable(classId: string, level: number): boolean {
+  return getSubclassesForClass(classId).some((subclass) => level >= subclass.selectionLevel)
 }
 
 export function profileLabel(character: CharacterRecord, field: ProfileCatalogField): string {
@@ -86,7 +92,8 @@ export function applyCharacterProfile(input: CharacterProfileInput, rules: Resol
 
   const preserveLegacySubclass = existing && existing.level === level && existing.classId === choices.classId &&
     (existing.subclassId ?? '') === choices.subclassId
-  const subclassId = level >= 3 || preserveLegacySubclass ? choices.subclassId || null : null
+  const canChooseSubclass = subclassAvailable(choices.classId, level)
+  const subclassId = canChooseSubclass || preserveLegacySubclass ? choices.subclassId || null : null
   if (subclassId && getSubclass(subclassId)?.classId !== choices.classId && !preserveLegacySubclass) {
     throw new Error('Choose a subclass for the selected class.')
   }
@@ -107,16 +114,17 @@ export function applyCharacterProfile(input: CharacterProfileInput, rules: Resol
     setup: { unassignedAbilities: [...ABILITY_IDS], hpUnset: true },
   }
 
-  return {
+  const result: CharacterRecord = {
     ...character,
     ...fields,
+    automationMode: input.automationMode ?? character.automationMode,
     profile: details,
     hitDiceUsed: Math.min(character.hitDiceUsed, level),
     ...(character.free && { free: {
       ...character.free,
       customProfile: Object.fromEntries(PROFILE_CATALOG_FIELDS.flatMap(([field]) => {
         const label = custom[field]?.trim()
-        return label && !choices[field] && (field !== 'subclassId' || level >= 3) ? [[field, label]] : []
+        return label && !choices[field] && (field !== 'subclassId' || canChooseSubclass || !choices.classId) ? [[field, label]] : []
       })),
       profileLabels: Object.fromEntries(PROFILE_CATALOG_FIELDS.flatMap(([field]) => {
         const id = fields[field]
@@ -127,4 +135,6 @@ export function applyCharacterProfile(input: CharacterProfileInput, rules: Resol
       })),
     } }),
   }
+  return !existing && result.ruleset === 'dnd-5e-2024' && result.automationMode === 'automatic' && result.classId
+    ? grantCompactFeatures(result) : result
 }

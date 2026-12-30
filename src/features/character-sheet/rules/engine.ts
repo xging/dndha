@@ -4,6 +4,7 @@ import {
   type AbilityScores,
   type CharacterRecord,
 } from '../domain/character'
+import { pactMagicSlots, updatePactMagic } from '../domain/compactProgression'
 
 export function abilityModifier(score: number): number {
   return Math.floor((score - 10) / 2)
@@ -222,7 +223,7 @@ function restoreFeatureUses(record: CharacterRecord, recharge: 'short' | 'long')
 }
 
 export function applyLongRest(record: CharacterRecord): CharacterRecord {
-  const next = cloneCharacterRecord(record)
+  let next = cloneCharacterRecord(record)
   next.currentHp = next.maxHp
   next.tempHp = 0
   // D&D 5e 2024: Long Rest regains all spent Hit Dice.
@@ -230,6 +231,7 @@ export function applyLongRest(record: CharacterRecord): CharacterRecord {
   next.deathSavesSuccesses = 0
   next.deathSavesFailures = 0
   next.spells = next.spells.map((spell) => ({ ...spell }))
+  if (pactMagicSlots(next)) next = updatePactMagic(next, (state) => ({ ...state, spent: 0 }))
   next.spellSlotOverrides = null
   restoreFeatureUses(next, 'short')
   restoreFeatureUses(next, 'long')
@@ -241,7 +243,7 @@ export function applyShortRest(
   record: CharacterRecord,
   input: { hitDiceToSpend: number; healingAmount: number },
 ): CharacterRecord {
-  const next = cloneCharacterRecord(record)
+  let next = cloneCharacterRecord(record)
   const available = Math.max(0, next.level - next.hitDiceUsed)
   const spent = Math.min(available, Math.max(0, Math.floor(input.hitDiceToSpend) || 0))
   next.hitDiceUsed += spent
@@ -250,6 +252,8 @@ export function applyShortRest(
     spent > 0 ? input.healingAmount : 0,
   )
   next.currentHp = healed.currentHp
+  if (next.automationMode === 'automatic' && pactMagicSlots(next))
+    next = updatePactMagic(next, (state) => ({ ...state, spent: 0 }))
   restoreFeatureUses(next, 'short')
   next.updatedAt = Date.now()
   return next

@@ -6,7 +6,7 @@ import { validateCharacterRecord } from './validate'
 
 const profile: CharacterProfileInput = {
   name: 'Old Sage', ruleset: 'dnd-5e-2024', level: 2,
-  choices: { speciesId: '', classId: 'wizard', subclassId: '', backgroundId: '' },
+  choices: { speciesId: '', classId: 'class.wizard', subclassId: '', backgroundId: '' },
   custom: {}, details: emptyCharacterProfile(),
 }
 
@@ -18,7 +18,7 @@ describe('Character profile persistence', () => {
     expect(validateCharacterRecord(created)).toEqual([])
 
     const legacy = createCharacterRecord({
-      name: 'Old Sage', speciesId: 'elf', classId: 'wizard', backgroundId: 'sage',
+      name: 'Old Sage', speciesId: 'species.elf', classId: 'class.wizard', backgroundId: 'background.sage',
       abilities: { str: 8, dex: 14, con: 12, int: 20, wis: 10, cha: 12 }, maxHp: 8, level: 2,
       subclassId: 'evoker',
     })
@@ -42,10 +42,10 @@ describe('Character profile persistence', () => {
 
   it('rejects new catalog choices outside the campaign and mismatched subclasses', () => {
     const gritty = resolveCampaignRules(GRITTY_START_PACK)
-    expect(() => applyCharacterProfile({ ...profile, choices: { ...profile.choices, speciesId: 'orc' } }, gritty))
+    expect(() => applyCharacterProfile({ ...profile, choices: { ...profile.choices, speciesId: 'species.orc' } }, gritty))
       .toThrow('Species is unavailable')
     expect(() => applyCharacterProfile({
-      ...profile, level: 3, choices: { ...profile.choices, subclassId: 'champion' },
+      ...profile, level: 3, choices: { ...profile.choices, subclassId: 'subclass.fighter.1' },
     }, resolveCampaignRules(null))).toThrow('Choose a subclass for the selected class.')
   })
 })

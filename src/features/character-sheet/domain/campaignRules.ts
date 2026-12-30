@@ -174,7 +174,7 @@ export const GRITTY_START_PACK: CampaignRulesPack = {
     maxLevel: 10,
   },
   content: {
-    species: { disable: ['orc'] },
+    species: { disable: ['species.orc'] },
   },
 }
 
@@ -269,7 +269,7 @@ export type CampaignPackValidationResult = {
 
 const ABILITY_METHODS: readonly CampaignAbilityMethod[] = ['standard-array', 'point-buy', 'manual']
 export const CAMPAIGN_HIT_DIE_SIZES: readonly number[] = [4, 6, 8, 10, 12, 20]
-const SPECIES_SIZES: readonly string[] = ['Small', 'Medium', 'Large']
+const SPECIES_SIZES: readonly string[] = ['Small', 'Medium', 'Large', 'Small or Medium']
 const PACK_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -350,11 +350,11 @@ function validateAddedSpecies(
     }
     let valid = true
     const id = entry.id
-    if (typeof id !== 'string' || !PACK_ID_PATTERN.test(id)) {
-      collector.add(`${entryPath}.id`, 'Expected a slug id such as "frostborn".')
-      valid = false
-    } else if (seenIds.has(id)) {
+    if (typeof id === 'string' && seenIds.has(id)) {
       collector.add(`${entryPath}.id`, `Species id "${id}" is already used.`)
+      valid = false
+    } else if (typeof id !== 'string' || !PACK_ID_PATTERN.test(id)) {
+      collector.add(`${entryPath}.id`, 'Expected a slug id such as "frostborn".')
       valid = false
     }
     const name = entry.name
@@ -364,7 +364,7 @@ function validateAddedSpecies(
     }
     const size = entry.size
     if (typeof size !== 'string' || !SPECIES_SIZES.includes(size)) {
-      collector.add(`${entryPath}.size`, 'Expected "Small", "Medium" or "Large".')
+      collector.add(`${entryPath}.size`, 'Expected "Small", "Medium", "Large" or "Small or Medium".')
       valid = false
     }
     const speed = entry.speed
@@ -846,7 +846,7 @@ export function buildCampaignPackAiPrompt(): string {
     '- "description": string.',
     '- "creation": {"startingLevel": integer 1-20, "startingGold": integer 0-100000, "abilityMethods": array of "standard-array" | "point-buy" | "manual" (non-empty, no duplicates), "standardArray": 6 distinct integers 3-30, "pointBuy": {"budget": integer 0-500, "min": integer 1-30, "max": integer 1-30, "costs": {"8": 0, ...} — every score from min to max needs a cost}, "manual": {"min": integer 1-30, "max": integer 1-30}}.',
     '- "progression": {"maxLevel": integer 1-20, "abilityCap": integer 1-30, "hpPerLevel": "average" | "maximum"}. creation.startingLevel must not exceed progression.maxLevel.',
-    '- "content": {"species": {"disable": [species ids], "add": [{"id", "name", "size": "Small" | "Medium" | "Large", "speed": integer 0-120, "languages": [strings], "traits": [{"name", "description"}]}]}, "classes": {"disable": [class ids], "override": {"fighter": {"hitDie": 4 | 6 | 8 | 10 | 12 | 20}}}, "backgrounds": {"disable": [background ids]}}.',
+    '- "content": {"species": {"disable": [species ids], "add": [{"id", "name", "size": "Small" | "Medium" | "Large" | "Small or Medium", "speed": integer 0-120, "languages": [strings], "traits": [{"name", "description"}]}]}, "classes": {"disable": [class ids], "override": {"class.fighter": {"hitDie": 4 | 6 | 8 | 10 | 12 | 20}}}, "backgrounds": {"disable": [background ids]}}.',
     '',
     `Available species ids: ${SPECIES.map((species) => species.id).join(', ')}.`,
     `Available class ids: ${CLASSES.map((cls) => cls.id).join(', ')}.`,

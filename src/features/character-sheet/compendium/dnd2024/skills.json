@@ -1,0 +1,272 @@
+[
+  {
+    "id": "skill.acrobatics",
+    "name": {
+      "ru": "Акробатика",
+      "en": "Acrobatics"
+    },
+    "ability": "ловкость",
+    "abilityName": "Ловкость",
+    "description": "Баланс, координация и сложные движения.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.animal_handling",
+    "name": {
+      "ru": "Уход за животными",
+      "en": "Animal Handling"
+    },
+    "ability": "мудрость",
+    "abilityName": "Мудрость",
+    "description": "Успокоение, контроль и понимание поведения животных.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.arcana",
+    "name": {
+      "ru": "Тайная магия",
+      "en": "Arcana"
+    },
+    "ability": "интеллект",
+    "abilityName": "Интеллект",
+    "description": "Знания о заклинаниях, магических традициях, символах и планах.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.athletics",
+    "name": {
+      "ru": "Атлетика",
+      "en": "Athletics"
+    },
+    "ability": "сила",
+    "abilityName": "Сила",
+    "description": "Лазание, прыжки, плавание и физические усилия.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.deception",
+    "name": {
+      "ru": "Обман",
+      "en": "Deception"
+    },
+    "ability": "харизма",
+    "abilityName": "Харизма",
+    "description": "Сокрытие правды, введение в заблуждение и притворство.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.history",
+    "name": {
+      "ru": "История",
+      "en": "History"
+    },
+    "ability": "интеллект",
+    "abilityName": "Интеллект",
+    "description": "Воспоминания о событиях прошлого, цивилизациях и известных личностях.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.insight",
+    "name": {
+      "ru": "Проницательность",
+      "en": "Insight"
+    },
+    "ability": "мудрость",
+    "abilityName": "Мудрость",
+    "description": "Определение намерений, настроения и поведения существ.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.intimidation",
+    "name": {
+      "ru": "Запугивание",
+      "en": "Intimidation"
+    },
+    "ability": "харизма",
+    "abilityName": "Харизма",
+    "description": "Влияние на других угрозами, давлением или враждебностью.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.investigation",
+    "name": {
+      "ru": "Расследование",
+      "en": "Investigation"
+    },
+    "ability": "интеллект",
+    "abilityName": "Интеллект",
+    "description": "Поиск улик, анализ деталей и выводы на основе доказательств.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.medicine",
+    "name": {
+      "ru": "Медицина",
+      "en": "Medicine"
+    },
+    "ability": "мудрость",
+    "abilityName": "Мудрость",
+    "description": "Диагностика, стабилизация и понимание травм и болезней.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.nature",
+    "name": {
+      "ru": "Природа",
+      "en": "Nature"
+    },
+    "ability": "интеллект",
+    "abilityName": "Интеллект",
+    "description": "Знания о местности, растениях, животных и природных явлениях.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.perception",
+    "name": {
+      "ru": "Восприятие",
+      "en": "Perception"
+    },
+    "ability": "мудрость",
+    "abilityName": "Мудрость",
+    "description": "Обнаружение присутствия чего-либо с помощью чувств.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.performance",
+    "name": {
+      "ru": "Выступление",
+      "en": "Performance"
+    },
+    "ability": "харизма",
+    "abilityName": "Харизма",
+    "description": "Развлечение аудитории музыкой, танцем, актёрским мастерством или рассказом.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.persuasion",
+    "name": {
+      "ru": "Убеждение",
+      "en": "Persuasion"
+    },
+    "ability": "харизма",
+    "abilityName": "Харизма",
+    "description": "Добросовестное влияние на других словами и аргументами.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.religion",
+    "name": {
+      "ru": "Религия",
+      "en": "Religion"
+    },
+    "ability": "интеллект",
+    "abilityName": "Интеллект",
+    "description": "Знания о божествах, обрядах, религиозных организациях и священных символах.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.sleight_of_hand",
+    "name": {
+      "ru": "Ловкость рук",
+      "en": "Sleight Of Hand"
+    },
+    "ability": "ловкость",
+    "abilityName": "Ловкость",
+    "description": "Карманные кражи, фокусы и манипуляции небольшими предметами.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.stealth",
+    "name": {
+      "ru": "Скрытность",
+      "en": "Stealth"
+    },
+    "ability": "ловкость",
+    "abilityName": "Ловкость",
+    "description": "Сокрытие себя и бесшумное перемещение.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  },
+  {
+    "id": "skill.survival",
+    "name": {
+      "ru": "Выживание",
+      "en": "Survival"
+    },
+    "ability": "мудрость",
+    "abilityName": "Мудрость",
+    "description": "Выслеживание, ориентирование, поиск пищи и выживание в дикой местности.",
+    "source": {
+      "book": "Player’s Handbook 2024 RUS",
+      "chapter": 1
+    },
+    "dataStatus": "summary_transcribed_needs_review"
+  }
+]

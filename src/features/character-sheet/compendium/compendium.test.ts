@@ -48,16 +48,12 @@ describe('compendium (SRD 5.2, D&D 5e 2024)', () => {
     }
   })
 
-  it('covers all 12 classes and the core SRD spell set', () => {
+  it('uses the compact library for character options', () => {
     expect(CLASSES).toHaveLength(12)
-    expect(SPECIES.length).toBeGreaterThanOrEqual(9)
-    expect(BACKGROUNDS.map((background) => background.id).sort()).toEqual([
-      'acolyte',
-      'criminal',
-      'sage',
-      'soldier',
-    ])
-    expect(SPELLS.some((spell) => spell.id === 'fireball')).toBe(true)
+    expect(SPECIES).toHaveLength(10)
+    expect(BACKGROUNDS).toHaveLength(16)
+    expect(SPELLS).toHaveLength(321)
+    expect(SPELLS.some((spell) => spell.id === 'spell.spell-001')).toBe(true)
     expect(ITEMS.some((item) => item.id === 'longsword')).toBe(true)
   })
 })

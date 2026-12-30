@@ -14,18 +14,18 @@ export function SpellDetails({ character, item, recoveryEvents, hasSlots, onEdit
   onCast: () => void
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
 }) {
-  const { m } = useI18n()
+  const { m, locale } = useI18n()
   const t = m.catalog
   const spell = character.spells.find((entry) => entry.spellId === item.id)
   const element = character.elements?.find(({ definition }) => definition.id === item.id)
-  const prepared = spell?.prepared ?? element?.prepared ?? false
+  const prepared = spell?.alwaysPrepared || (spell?.prepared ?? element?.prepared ?? false)
   const level = itemSpellLevel(item)
   return <div className="content-details">
     <ElementDetails item={item} recoveryEvents={recoveryEvents} />
     <SpellProgression character={character} item={item} upgradeLevel={spell?.upgradeLevel ?? element?.upgradeLevel}
       updateCharacter={updateCharacter} />
     {level !== null && level > 0 && <label className="free-actions">
-      <input type="checkbox" checked={prepared} onChange={(event) => {
+      <input type="checkbox" checked={prepared} disabled={spell?.alwaysPrepared} onChange={(event) => {
         const checked = event.target.checked
         updateCharacter((current) => ({
           ...current,
@@ -35,6 +35,16 @@ export function SpellDetails({ character, item, recoveryEvents, hasSlots, onEdit
         }))
       }} />
       {t.prepared}
+    </label>}
+    {spell && level !== null && level > 0 && <label className="free-actions">
+      <input type="checkbox" checked={spell.alwaysPrepared ?? false} onChange={(event) => {
+        const checked = event.target.checked
+        updateCharacter((current) => ({
+          ...current,
+          spells: current.spells.map((entry) => entry.spellId === item.id ? { ...entry, alwaysPrepared: checked } : entry),
+        }))
+      }} />
+      {locale === 'ru' ? 'Всегда подготовлено' : 'Always prepared'}
     </label>}
     <ElementUsage character={character} item={item} updateCharacter={updateCharacter} />
     <div className="free-actions">

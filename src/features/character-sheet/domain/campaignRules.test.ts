@@ -26,7 +26,7 @@ const CUSTOM_PACK: CampaignRulesPack = {
   progression: { maxLevel: 12, hpPerLevel: 'maximum' },
   content: {
     species: {
-      disable: ['orc'],
+      disable: ['species.orc'],
       add: [
         {
           id: 'frostborn',
@@ -38,8 +38,8 @@ const CUSTOM_PACK: CampaignRulesPack = {
         },
       ],
     },
-    classes: { disable: ['sorcerer'], override: { fighter: { hitDie: 12 } } },
-    backgrounds: { disable: ['criminal'] },
+    classes: { disable: ['class.sorcerer'], override: { 'class.fighter': { hitDie: 12 } } },
+    backgrounds: { disable: ['background.criminal'] },
   },
 }
 
@@ -74,8 +74,8 @@ describe('validateCampaignPack', () => {
       },
       progression: { maxLevel: 0, hpPerLevel: 'rolled' },
       content: {
-        species: { disable: ['orc', 'orc', 'unknown-species'] },
-        classes: { override: { fighter: { hitDie: 7 }, nobody: { hitDie: 8 } } },
+        species: { disable: ['species.orc', 'species.orc', 'unknown-species'] },
+        classes: { override: { 'class.fighter': { hitDie: 7 }, nobody: { hitDie: 8 } } },
       },
     })
     expect(result.pack).toBeNull()
@@ -98,7 +98,7 @@ describe('validateCampaignPack', () => {
         'progression.hpPerLevel',
         'content.species.disable[1]',
         'content.species.disable[2]',
-        'content.classes.override.fighter.hitDie',
+        'content.classes.override.class.fighter.hitDie',
         'content.classes.override.nobody',
       ]),
     )
@@ -124,7 +124,7 @@ describe('validateCampaignPack', () => {
         species: {
           add: [
             {
-              id: 'elf',
+              id: 'species.elf',
               name: 'High Elf',
               size: 'Medium',
               speed: 30,
@@ -135,10 +135,16 @@ describe('validateCampaignPack', () => {
         },
       },
     })
+
     expect(result.pack).toBeNull()
     expect(result.errors).toEqual([
-      { path: 'content.species.add[0].id', message: 'Species id "elf" is already used.' },
+      { path: 'content.species.add[0].id', message: 'Species id "species.elf" is already used.' },
     ])
+  })
+
+  it('accepts a custom species with a choice of small or medium size', () => {
+    const species = { id: 'folk', name: 'Folk', size: 'Small or Medium', speed: 30, languages: [], traits: [] }
+    expect(validateCampaignPack({ ...BASE_CAMPAIGN_PACK, content: { species: { add: [species] } } }).errors).toEqual([])
   })
 
   it('rejects non-objects and broken JSON with a $ error', () => {
@@ -164,7 +170,7 @@ describe('resolveCampaignRules', () => {
     expect(rules.pointBuy).toMatchObject({ budget: 27, min: 8, max: 15 })
     expect(rules.pointBuy.costs[15]).toBe(9)
     expect(rules.startingGold).toBe(0)
-    expect(rules.species.some((species) => species.id === 'orc')).toBe(true)
+    expect(rules.species.some((species) => species.id === 'species.orc')).toBe(true)
   })
 
   it('applies disables, adds, overrides and limits from a pack', () => {
@@ -173,11 +179,11 @@ describe('resolveCampaignRules', () => {
     expect(rules.startingGold).toBe(150)
     expect(rules.maxLevel).toBe(12)
     expect(rules.hpPerLevel).toBe('maximum')
-    expect(rules.species.map((species) => species.id)).not.toContain('orc')
+    expect(rules.species.map((species) => species.id)).not.toContain('species.orc')
     expect(rules.species.map((species) => species.id)).toContain('frostborn')
-    expect(rules.classes.map((cls) => cls.id)).not.toContain('sorcerer')
-    expect(rules.classes.find((cls) => cls.id === 'fighter')?.hitDie).toBe(12)
-    expect(rules.backgrounds.map((bg) => bg.id)).not.toContain('criminal')
+    expect(rules.classes.map((cls) => cls.id)).not.toContain('class.sorcerer')
+    expect(rules.classes.find((cls) => cls.id === 'class.fighter')?.hitDie).toBe(12)
+    expect(rules.backgrounds.map((bg) => bg.id)).not.toContain('background.criminal')
   })
 
   it('merges custom Point Buy costs over the defaults', () => {
@@ -214,11 +220,11 @@ describe('diffCampaignPack', () => {
         'Starting gold: 150 gp (base 0 gp)',
         'Max level: 12 (base 20)',
         'HP per level after 1st: maximum (base average)',
-        'Species disabled: orc',
+        'Species disabled: species.orc',
         'Species added: frostborn (Frostborn)',
-        'Class disabled: sorcerer',
-        'Class override: fighter hit die d12 (base d10)',
-        'Background disabled: criminal',
+        'Class disabled: class.sorcerer',
+        'Class override: class.fighter hit die d12 (base d10)',
+        'Background disabled: background.criminal',
       ]),
     )
   })

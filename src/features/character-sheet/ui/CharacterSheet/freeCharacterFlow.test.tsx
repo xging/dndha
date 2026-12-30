@@ -27,7 +27,7 @@ const commitNumber = (name: string, value: string) => {
 
 function freeCharacter() {
   return createCharacterRecord({
-    name: 'Vela', ruleset: 'free', speciesId: '', classId: 'wizard', backgroundId: '',
+    name: 'Vela', ruleset: 'free', speciesId: '', classId: 'class.wizard', backgroundId: '',
     abilities: { str: 14, dex: 0, con: 12, int: 32, wis: -5, cha: 10 }, level: 25, maxHp: 10,
   })
 }
@@ -66,18 +66,18 @@ describe('Free characters', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     click('+ Add spell')
     click('Select multiple')
-    click('Select Fire Bolt')
-    click('Select Light')
-    fill('Search by name', 'magic missile')
-    click('Select Magic Missile')
+    click('Select Огненный снаряд')
+    click('Select Свет')
+    fill('Search by name', 'Волшебная стрела')
+    click('Select Волшебная стрела')
     expect(screen.getByText('Selected: 3')).toBeInTheDocument()
     expect((await repository.get(hero.id))?.spells).toEqual([])
     click('Add selected')
     click('Close details')
     await waitFor(async () => expect((await repository.get(hero.id))?.spells).toEqual([
-      { spellId: 'fire-bolt', prepared: false },
-      { spellId: 'light', prepared: false },
-      { spellId: 'magic-missile', prepared: false },
+      { spellId: 'spell.spell-156', prepared: false },
+      { spellId: 'spell.spell-315', prepared: false },
+      { spellId: 'spell.spell-025', prepared: false },
     ]))
   })
 
@@ -88,15 +88,15 @@ describe('Free characters', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     click('+ Add spell')
     click('Select multiple')
-    click('Select Fire Bolt')
+    click('Select Огненный снаряд')
     click('Cancel selection')
-    expect(button('Add Fire Bolt')).toBeInTheDocument()
+    expect(button('Add Огненный снаряд')).toBeInTheDocument()
     click('Select multiple')
-    click('Select Light')
+    click('Select Свет')
     click('Close details')
     expect((await repository.get(hero.id))?.spells).toEqual([])
     click('+ Add spell')
-    expect(button('Add Light')).toBeInTheDocument()
+    expect(button('Add Свет')).toBeInTheDocument()
   })
 
   it('keeps a custom item in the library but not on the character when a bulk selection is cancelled', async () => {
@@ -207,7 +207,7 @@ describe('Free characters', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Добавить заклинание' }))
     expect(screen.getByRole('dialog', { name: 'Список заклинаний' })).toBeInTheDocument()
     expect(screen.getByText('Фильтры и настройки')).toBeInTheDocument()
-    expect(screen.getAllByText('Для класса Wizard').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Для класса Волшебник').length).toBeGreaterThan(0)
     expect(screen.queryByText('Suggested for your class')).toBeNull()
   })
 
@@ -220,20 +220,20 @@ describe('Free characters', () => {
 
     const recommended = container.querySelector<HTMLElement>('.catalog-recommended')!
     expect(within(recommended).getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.getAllByRole('button', { name: 'Add Fire Bolt' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Add Огненный снаряд' })).toHaveLength(1)
     fireEvent.click(within(recommended).getByRole('button', { name: /Show all .* recommendations/ }))
     expect(within(recommended).getAllByRole('listitem').length).toBeGreaterThan(3)
-    expect(screen.getAllByRole('button', { name: 'Add Fire Bolt' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Add Огненный снаряд' })).toHaveLength(1)
     fireEvent.click(within(recommended).getByRole('button', { name: 'Show fewer recommendations' }))
-    click('Add Fire Bolt')
+    click('Add Огненный снаряд')
     expect(within(screen.getByRole('dialog', { name: 'Manage Spells' }))
-      .getByRole('button', { name: 'Remove Fire Bolt' })).toBeInTheDocument()
+      .getByRole('button', { name: 'Remove Огненный снаряд' })).toBeInTheDocument()
 
-    fill('Search by name', 'eldritch blast')
+    fill('Search by name', 'Мистический заряд')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Only suggested for this character' }))
-    expect(screen.queryByRole('button', { name: 'Add Eldritch Blast' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add Мистический заряд' })).toBeNull()
     click('Clear filters')
-    expect(button('Add Eldritch Blast')).toBeInTheDocument()
+    expect(button('Add Мистический заряд')).toBeInTheDocument()
   })
 
   it('filters spells by another class without changing the character or hiding its spells as suggestions', async () => {
@@ -243,17 +243,16 @@ describe('Free characters', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     click('+ Add spell')
 
-    expect(button('Add Fire Bolt')).toBeInTheDocument()
+    expect(button('Add Огненный снаряд')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Filters and settings'))
-    fill('Class', 'cleric')
+    fill('Class', 'class.cleric')
     expect(screen.getByRole('checkbox', { name: 'Only suggested for this character' })).not.toBeChecked()
-    expect(button('Add Bless')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add Fire Bolt' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Recommended: Add Fire Bolt' })).toBeNull()
-    click('Add Bless')
+    expect(button('Add Благословение')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Огненный снаряд' })).toBeNull()
+    click('Add Благословение')
     click('Close details')
     await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
-      classId: 'wizard', spells: expect.arrayContaining([expect.objectContaining({ spellId: 'bless' })]),
+      classId: 'class.wizard', spells: expect.arrayContaining([expect.objectContaining({ spellId: 'spell.spell-009' })]),
     }))
   })
 
@@ -264,13 +263,13 @@ describe('Free characters', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     click('+ Add spell')
     fireEvent.click(screen.getByText('Filters and settings'))
-    fill('Class', 'wizard')
+    fill('Class', 'class.wizard')
     fill('Level', '0')
-    expect(button('Add Fire Bolt')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add Magic Missile' })).toBeNull()
+    expect(button('Add Огненный снаряд')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Волшебная стрела' })).toBeNull()
     fill('Level', '1')
-    expect(button('Add Magic Missile')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add Fire Bolt' })).toBeNull()
+    expect(button('Add Волшебная стрела')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Огненный снаряд' })).toBeNull()
   })
 
   it('offers features from another class through the same class filter', async () => {
@@ -281,13 +280,13 @@ describe('Free characters', () => {
     click('+ Add ability')
 
     fireEvent.click(screen.getByText('Filters and settings'))
-    fill('Class', 'fighter')
-    expect(button('Add Second Wind')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add Arcane Recovery' })).toBeNull()
-    click('Add Second Wind')
+    fill('Class', 'class.fighter')
+    expect(button('Add Второе дыхание')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Магическое восстановление' })).toBeNull()
+    click('Add Второе дыхание')
     click('Close details')
     await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
-      classId: 'wizard', features: expect.arrayContaining([expect.objectContaining({ name: 'Second Wind' })]),
+      classId: 'class.wizard', features: expect.arrayContaining([expect.objectContaining({ id: 'feature.class.fighter.level-1.2' })]),
     }))
   })
 
@@ -302,14 +301,14 @@ describe('Free characters', () => {
     fireEvent.click(screen.getByText('More options'))
     fill('Recommended character level', '30')
     fill('Class Association', 'specific')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Wizard' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Волшебник' }))
     fill('Race Association', 'specific')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Elf' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Эльф' }))
     click('Save item')
     click('Close details')
     await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({
       elements: [expect.objectContaining({ definition: expect.objectContaining({
-        name: 'Star Path', classIds: ['wizard'], raceIds: ['elf'], recommendedLevel: 30,
+        name: 'Star Path', classIds: ['class.wizard'], raceIds: ['species.elf'], recommendedLevel: 30,
       }) })],
     }))
   })
@@ -343,10 +342,10 @@ describe('Free characters', () => {
     render(<CharacterCreator existing={created} onSave={save} onCancel={vi.fn()} />)
     expect(screen.queryByLabelText('Character mode')).toBeNull()
     expect(screen.getByLabelText('Custom Class')).toHaveValue('Warden')
-    fill('Class', 'wizard')
+    fill('Class', 'class.wizard')
     click('Save Changes')
     await waitFor(async () => expect(await repository.get(created.id)).toMatchObject({
-      ruleset: 'free', classId: 'wizard', free: { customProfile: {}, profileLabels: { classId: 'Wizard' } },
+      ruleset: 'free', classId: 'class.wizard', free: { customProfile: {}, profileLabels: { classId: 'Волшебник' } },
     }))
   })
 
@@ -428,7 +427,7 @@ describe('Free characters', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     click('+ Add ability')
-    click('Add Arcane Recovery')
+    click('Add Магическое восстановление')
     click('Create your own')
     fill('Name', 'Second Breath')
     fill('Description', 'A moment of calm.')
@@ -452,12 +451,12 @@ describe('Free characters', () => {
     fill('Level', '12')
     click('Save item')
 
-    fill('Search by name', 'eldritch')
-    expect(button('Add Eldritch Blast')).toBeInTheDocument()
+    fill('Search by name', 'Мистический заряд')
+    expect(button('Add Мистический заряд')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Only suggested for this character' }))
-    expect(screen.queryByRole('button', { name: 'Add Eldritch Blast' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add Мистический заряд' })).toBeNull()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Only suggested for this character' }))
-    click('Add Eldritch Blast')
+    click('Add Мистический заряд')
     click('Close details')
     expect(screen.getByRole('button', { name: /^Silver Path/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
@@ -475,7 +474,7 @@ describe('Free characters', () => {
     click('Add Second Breath')
     click('Close details')
     click('Edit character')
-    fill('Class', 'cleric')
+    fill('Class', 'class.cleric')
     fill('Level', '26')
     click('Save Changes')
     click('Back to characters')
@@ -489,9 +488,9 @@ describe('Free characters', () => {
     expect(duplicate).toMatchObject({
       ruleset: 'free', free: saved?.free, features: saved?.features, spells: saved?.spells, elements: saved?.elements,
     })
-    expect(saved).toMatchObject({ classId: 'cleric', level: 26, free: { resources: [{ name: 'Focus', current: 2, max: 3 }] } })
-    expect(saved?.features).toEqual([expect.objectContaining({ name: 'Arcane Recovery' })])
-    expect(saved?.spells).toEqual([expect.objectContaining({ spellId: 'eldritch-blast' })])
+    expect(saved).toMatchObject({ classId: 'class.cleric', level: 26, free: { resources: [{ name: 'Focus', current: 2, max: 3 }] } })
+    expect(saved?.features).toEqual([expect.objectContaining({ id: 'feature.class.wizard.level-1.3' })])
+    expect(saved?.spells).toEqual([expect.objectContaining({ spellId: 'spell.spell-126' })])
     expect(saved?.elements?.map(({ definition }) => definition)).toEqual(expect.arrayContaining([
       expect.objectContaining({ category: 'spell', name: 'Silver Path', properties: [{ name: 'Level', value: '12' }] }),
       // Re-adding uses the unchanged library definition.

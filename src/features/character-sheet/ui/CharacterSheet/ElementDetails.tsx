@@ -5,7 +5,7 @@ export function ElementDetails({ item, recoveryEvents }: {
   item: GameItemDefinition
   recoveryEvents: readonly RecoveryEvent[]
 }) {
-  const { m } = useI18n()
+  const { m, locale } = useI18n()
   const t = m.catalog
   const usage = item.usage
   const rows: [string, string][] = [
@@ -25,6 +25,9 @@ export function ElementDetails({ item, recoveryEvents }: {
   return (
     <>
       {item.description && <p className="free-description">{item.description}</p>}
+      {item.source.reviewStatus === 'needs_source_review' && <p>
+        {locale === 'ru' ? 'Описание требует проверки по источнику.' : 'Content requires source review.'}
+      </p>}
       <dl className="catalog-details">
         {rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>

@@ -6,10 +6,10 @@ import { CharacterList } from './CharacterList'
 const aria = {
   ...createCharacterRecord({
     name: 'Aria',
-    speciesId: 'elf',
-    classId: 'wizard',
-    subclassId: 'evoker',
-    backgroundId: 'sage',
+    speciesId: 'species.elf',
+    classId: 'class.wizard',
+    subclassId: 'subclass.wizard.1',
+    backgroundId: 'background.sage',
     level: 3,
     abilities: { str: 8, dex: 14, con: 12, int: 17, wis: 10, cha: 12 },
     maxHp: 17,
@@ -22,7 +22,7 @@ describe('CharacterList', () => {
     render(<CharacterList characters={[aria]} error={null} onRetry={vi.fn()} />)
     const row = screen.getByRole('listitem')
     expect(row).toHaveTextContent('Aria')
-    expect(row).toHaveTextContent('Level 3 Elf Wizard')
+    expect(row).toHaveTextContent('Level 3 Эльф Волшебник')
     expect(row).toHaveTextContent('9/17 HP')
   })
 

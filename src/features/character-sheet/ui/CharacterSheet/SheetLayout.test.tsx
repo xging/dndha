@@ -67,7 +67,7 @@ describe('Character Sheet & RPG Inventory', () => {
     expect(screen.getByRole('button', { name: '+ Add spell' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
-    expect(screen.getByText('Athletics')).toBeInTheDocument()
+    expect(screen.getByText('Атлетика')).toBeInTheDocument()
   })
 
   it('uses legacy artwork for both images and clears both on removal', async () => {

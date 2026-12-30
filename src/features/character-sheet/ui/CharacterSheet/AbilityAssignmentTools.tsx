@@ -50,7 +50,7 @@ export function AbilityAssignmentTools({ rules, onApply }: {
       ))}
       <small>{method === 'point-buy' ? `${spent} / ${rules.pointBuy.budget} points` : 'Use each score once.'}</small>
       <button type="button" className="sheet-btn" disabled={!canApply} onClick={() => onApply((current) => ({
-        ...current, abilities: { ...scores }, abilityOverrides: {},
+        ...current, abilities: { ...scores },
         ...(current.setup && { setup: { ...current.setup, unassignedAbilities: [] } }),
       }))}>Apply Scores</button>
     </details>

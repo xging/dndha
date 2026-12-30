@@ -5,6 +5,7 @@ import {
   CLASSES,
   getClass,
   getSpecies,
+  getSubclassesForClass,
   SPECIES,
   SPELLS,
 } from '../../compendium'
@@ -21,6 +22,8 @@ import {
   type ResolvedCampaignRules,
 } from '../../domain/campaignRules'
 import { equipmentStats } from '../../domain/equipmentStats'
+import { availableCompactFeatures, compactAllowsOtherFeats, compactFeatCategory, compactSpellcasting } from '../../domain/compactProgression'
+import { getFeature } from '../../compendium/compactLibrary'
 import { characterResources, hasConfiguredHp, isAbilityAssigned } from '../../domain/characterProfile'
 import { useCharacterSheet } from '../../hooks/useCharacterSheet'
 import {
@@ -34,7 +37,6 @@ import {
   proficiencyBonus,
   spellAttackBonus,
   spellSaveDc,
-  spellSlotsForLevel,
 } from '../../rules/engine'
 import type { CharacterRepository } from '../../services/characterRepository'
 import { ABILITY_LABELS, formatSigned } from '../CharacterCreator/creatorModel'
@@ -44,7 +46,7 @@ import { InfoPanel } from '../InfoPanel/InfoPanel'
 import { useI18n } from '../../i18n/useI18n'
 import { useCharacterInventory } from '../Inventory/useCharacterInventory'
 import { FreeSheetPanel, type FreeSheetSelection } from './FreeSheetPanel'
-import { DND_2024_PRESET } from '../../compendium/dnd2024Preset'
+import { DND_2024_PRESET, dnd2024SuggestedSpellIds } from '../../compendium/dnd2024Preset'
 import { restoreAllUses, restoredNames, restoreElements } from '../../domain/characterElements'
 import './FreeCharacterControls.css'
 import './CharacterSheet.css'
@@ -66,7 +68,7 @@ export function CharacterSheet({
   onBack,
   onSaved,
 }: CharacterSheetProps) {
-  const { m } = useI18n()
+  const { m, locale } = useI18n()
   const { character, saveStatus, saveError, updateCharacter, retrySave, flushSave } = useCharacterSheet(
     initialCharacter,
     repository,
@@ -87,6 +89,7 @@ export function CharacterSheet({
   const [levelUpAsiB, setLevelUpAsiB] = useState<AbilityId>('str')
   const [levelUpFeatId, setLevelUpFeatId] = useState(FEATS[0]?.id ?? '')
   const [levelUpSpellId, setLevelUpSpellId] = useState('')
+  const [levelUpSubclassId, setLevelUpSubclassId] = useState('')
 
   const species =
     campaignRules?.species.find((entry) => entry.id === character.speciesId) ??
@@ -136,9 +139,20 @@ export function CharacterSheet({
     ? spellAttackBonus({ castingAbilityScore: spellAbilityScore, level: character.level }) +
       (itemStats.bonuses.spellAttack ?? 0)
     : null)
-  const spellSlots = character.spellSlotCapacity ?? (!free && !character.setup && canCastSpells
-    ? spellSlotsForLevel(character.level, cls?.spellcasting ?? 'none')
-    : [])
+  const casting = !free && canCastSpells ? compactSpellcasting(character.classId, character.level) : undefined
+  const spellSlots = character.spellSlotCapacity ?? (casting && !casting.pactSlotLevel ? casting.slots : [])
+  const levelUpFeatCategory = compactFeatCategory(character.classId, character.level + 1)
+  const recommendedLevelUpFeats = FEATS.filter((feat) => !levelUpFeatCategory || feat.category === levelUpFeatCategory)
+  const otherLevelUpFeats = compactAllowsOtherFeats(character.classId, character.level + 1)
+    ? FEATS.filter((feat) => levelUpFeatCategory && feat.category !== levelUpFeatCategory) : []
+  const levelUpFeats = [...recommendedLevelUpFeats, ...otherLevelUpFeats]
+  const suggestedSpellIds = dnd2024SuggestedSpellIds(character.classId)
+  const levelUpSpells = DND_2024_PRESET.items.filter((item) =>
+    item.category === 'spell' && suggestedSpellIds.has(item.id) &&
+    !character.spells.some((known) => known.spellId === item.id) &&
+    (DND_2024_PRESET.classRecommendationEligible?.(
+      item, { classId: character.classId, level: character.level + 1 },
+    ) ?? true))
 
   const leave = async () => {
     if (leaving) return
@@ -270,17 +284,18 @@ export function CharacterSheet({
 
   const openLevelUp = () => {
     if (character.level >= maxLevel) return
-    setLevelUpChoice(isAbilityImprovementLevel(character.level + 1) ? 'asi' : 'feat')
+    setLevelUpChoice(isAbilityImprovementLevel(character.classId, character.level + 1) ? 'asi' : 'feat')
     setLevelUpAsiA('str')
     setLevelUpAsiB('str')
-    setLevelUpFeatId(FEATS[0]?.id ?? '')
+    setLevelUpFeatId(levelUpFeats.find((feat) => !character.features.some((feature) => feature.id === feat.id))?.id ?? '')
     setLevelUpSpellId('')
+    setLevelUpSubclassId('')
     setLevelUpModal(true)
   }
 
   const levelUp = (current: CharacterRecord) => levelUpCharacter(current, {
     hitDie: cls?.hitDie ?? 8, maximumHp: campaignRules?.hpPerLevel === 'maximum', abilityCap,
-    levelUpChoice, levelUpAsiA, levelUpAsiB, levelUpFeatId, levelUpSpellId,
+    levelUpChoice, levelUpAsiA, levelUpAsiB, levelUpFeatId, levelUpSpellId, levelUpSubclassId,
   })
 
   const confirmLevelUp = () => {
@@ -402,6 +417,9 @@ export function CharacterSheet({
       </InfoPanel>}
       {levelUpModal && (
         <InfoPanel content={{ title: "Level Up", description: "Level " + (character.level + 1) }} onClose={() => setLevelUpModal(false)}>
+            <p>{character.automationMode === 'manual'
+              ? 'Manual mode: HP, ability scores and features are not changed automatically.'
+              : 'Automatic mode: the confirmed level-up applies standard changes.'}</p>
             <ul className="sheet-rest-preview">
               <li>
                 HP gain: {levelUp(character).maxHp - character.maxHp}
@@ -409,8 +427,28 @@ export function CharacterSheet({
               <li>Proficiency Bonus: {formatSigned(proficiencyBonus(character.level + 1))}</li>
               <li>Hit Dice: {hitDiceRemaining + 1} available</li>
             </ul>
+            {character.automationMode === 'manual' && <p>
+              {locale === 'ru' ? 'Ручной режим: измените ОЗ и характеристики и добавьте предложенные способности самостоятельно.'
+                : 'Manual mode: adjust HP and ability scores and add the suggested features yourself.'}
+            </p>}
 
-            {isAbilityImprovementLevel(character.level + 1) && (
+            {!character.subclassId && getSubclassesForClass(character.classId).some((subclass) =>
+              subclass.selectionLevel <= character.level + 1) && <label className="sheet-level-up-feat">
+              <span>Subclass</span>
+              <select aria-label="Level up subclass" value={levelUpSubclassId}
+                onChange={(event) => setLevelUpSubclassId(event.target.value)}>
+                <option value="">Choose later</option>
+                {getSubclassesForClass(character.classId).filter((subclass) => subclass.selectionLevel <= character.level + 1)
+                  .map((subclass) => <option value={subclass.id} key={subclass.id}>{subclass.name}</option>)}
+              </select>
+            </label>}
+            <ul className="sheet-rest-preview">
+              {availableCompactFeatures(character.classId, character.level + 1, character.subclassId ?? levelUpSubclassId)
+                .filter((feature) => feature.level === character.level + 1 ||
+                  (feature.source === 'subclass' && !character.subclassId && Boolean(levelUpSubclassId)))
+                .map((feature) => <li key={feature.id}>{getFeature(feature.id)?.name.ru}</li>)}
+            </ul>
+            {isAbilityImprovementLevel(character.classId, character.level + 1) && (
               <div className="sheet-level-up-choices">
                 <span className="sheet-kicker">Choose improvement</span>
                 <label>
@@ -462,12 +500,23 @@ export function CharacterSheet({
                       value={levelUpFeatId}
                       onChange={(event) => setLevelUpFeatId(event.target.value)}
                     >
-                      {FEATS.map((feat) => (
-                        <option value={feat.id} key={feat.id}>
-                          {feat.name}
-                        </option>
-                      ))}
+                      <optgroup label={locale === 'ru' ? 'Рекомендуемая категория' : 'Recommended category'}>
+                        {recommendedLevelUpFeats.map((feat) => (
+                          <option value={feat.id} key={feat.id}
+                            disabled={character.features.some((feature) => feature.id === feat.id)}>{feat.name}</option>
+                        ))}
+                      </optgroup>
+                      {otherLevelUpFeats.length > 0 && <optgroup label={locale === 'ru' ? 'Другие черты' : 'Other feats'}>
+                        {otherLevelUpFeats.map((feat) => (
+                          <option value={feat.id} key={feat.id}
+                            disabled={character.features.some((feature) => feature.id === feat.id)}>{feat.name}</option>
+                        ))}
+                      </optgroup>}
                     </select>
+                    <small>{locale === 'ru' ? 'Проверьте требования черты с мастером: автоматически они не проверяются.'
+                      : 'Check feat prerequisites with your table; they are not validated automatically.'}</small>
+                    <small>{locale === 'ru' ? 'В этом окне нельзя повторно выбрать черту, уже записанную в листе.'
+                      : 'Feats already on the sheet cannot be selected again in this flow.'}</small>
                     {getFeat(levelUpFeatId) && (
                       <small>{getFeat(levelUpFeatId)?.description}</small>
                     )}
@@ -485,9 +534,7 @@ export function CharacterSheet({
                   onChange={(event) => setLevelUpSpellId(event.target.value)}
                 >
                   <option value="">No spell</option>
-                  {SPELLS.filter(
-                    (spell) => !character.spells.some((known) => known.spellId === spell.id),
-                  ).map((spell) => (
+                  {SPELLS.filter((spell) => levelUpSpells.some((item) => item.id === spell.id)).map((spell) => (
                     <option value={spell.id} key={spell.id}>
                       {spell.level === 0 ? 'Cantrip · ' : `Level ${spell.level} · `}{spell.name}
                     </option>
@@ -496,7 +543,9 @@ export function CharacterSheet({
               </label>
             )}
 
-            <button type="button" className="sheet-btn sheet-rest-confirm" onClick={confirmLevelUp}>
+            <button type="button" className="sheet-btn sheet-rest-confirm" onClick={confirmLevelUp}
+              disabled={isAbilityImprovementLevel(character.classId, character.level + 1) && levelUpChoice === 'feat' &&
+                (!levelUpFeatId || character.features.some((feature) => feature.id === levelUpFeatId))}>
               Confirm Level Up
             </button>
         </InfoPanel>

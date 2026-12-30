@@ -1,6 +1,7 @@
 import type { CharacterFeatureRecord, CharacterRecord } from './character'
 import { characterResources, isSkillRecorded } from './characterProfile'
 import type { CharacterElement, GameItemDefinition, GameRulesPreset } from './gameContent'
+import { getFeatureSubclassId } from '../compendium/compactLibrary'
 
 /**
  * The single place that knows how catalog items map onto a character record.
@@ -47,10 +48,7 @@ function legacyCustomSpell(spellId: string, custom: NonNullable<CharacterRecord[
 }
 
 export function findCharacterFeature(character: CharacterRecord, item: GameItemDefinition) {
-  return character.features.find((feature) => feature.id === item.id ||
-    (item.source.kind === 'preset' && feature.source === item.type && feature.name === item.name &&
-      (!item.classIds?.length || item.classIds.includes(character.classId)) &&
-      (!item.speciesIds?.length || item.speciesIds.includes(character.speciesId))))
+  return character.features.find((feature) => feature.id === item.id)
 }
 
 export function buildCatalog(
@@ -88,6 +86,8 @@ export function buildCatalog(
     if (spell.definition) put(spell.definition, true)
   }
   for (const feature of character.features) {
+    const owner = feature.source === 'subclass' ? getFeatureSubclassId(feature.id) : undefined
+    if (owner && owner !== character.subclassId) continue
     if (!matched.has(feature)) put(featureDefinition(feature, preset), true)
   }
   for (const element of character.elements ?? []) put(element.definition, true)

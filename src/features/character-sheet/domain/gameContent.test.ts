@@ -17,14 +17,14 @@ describe('game catalog', () => {
     expect(filterGameCatalog(items, { category: 'spell' })).toEqual([])
   })
 
-  it('adapts existing D&D spells and skills without changing them', () => {
-    const spell = filterGameCatalog(DND_2024_PRESET.items, { search: 'fire bolt', category: 'spell' })[0]
+  it('adapts compact D&D spells and skills with their original IDs', () => {
+    const spell = filterGameCatalog(DND_2024_PRESET.items, { search: 'Огненный снаряд', category: 'spell' })[0]
     expect(spell).toMatchObject({
-      id: 'fire-bolt', source: { id: 'dnd-5e-2024' }, type: 'Evocation',
+      id: 'spell.spell-156', source: { id: 'dnd-5e-2024' }, type: 'Воплощение',
       properties: expect.arrayContaining([{ name: 'Level', value: '0' }]),
     })
-    expect(filterGameCatalog(DND_2024_PRESET.items, { search: 'athletics', category: 'skill' })[0])
-      .toMatchObject({ id: 'athletics', properties: [{ name: 'Ability', value: 'STR' }] })
+    expect(filterGameCatalog(DND_2024_PRESET.items, { search: 'Атлетика', category: 'skill' })[0])
+      .toMatchObject({ id: 'skill.athletics', properties: [{ name: 'Ability', value: 'STR' }] })
   })
 
   it('combines class and race filters and recommends each matching criterion once', () => {
@@ -54,12 +54,13 @@ describe('game catalog', () => {
   })
 
   it('uses the preset spell progression only for class recommendations, not catalog availability', () => {
-    const fireball = DND_2024_PRESET.items.find((item) => item.id === 'fireball')!
-    const character = { classId: 'wizard', speciesId: '', level: 2 }
+    const fireball = DND_2024_PRESET.items.find((item) => item.id === 'spell.spell-157')!
+    const character = { classId: 'class.wizard', speciesId: '', level: 2 }
     const recommend = (level: number) => catalogRecommendation(fireball, { ...character, level }, new Set(),
       DND_2024_PRESET.classRecommendationEligible!(fireball, { ...character, level })).recommended
     expect(recommend(2)).toBe(false)
     expect(recommend(5)).toBe(true)
+    expect(recommend(25)).toBe(true)
     expect(filterGameCatalog([fireball], {})).toEqual([fireball])
     expect(catalogRecommendation({ ...fireball, speciesIds: ['elf'] },
       { ...character, speciesId: 'elf' }, new Set(), false).reasons).toEqual(['race'])
@@ -82,30 +83,30 @@ describe('game catalog', () => {
   })
 
   it('filters preset spell suggestions and class features by any selected class', () => {
-    const cleric = filterGameCatalog(DND_2024_PRESET.items, { classId: 'cleric' })
-    expect(cleric.map((item) => item.id)).toEqual(expect.arrayContaining(['bless', 'class-cleric-1']))
-    expect(cleric.map((item) => item.id)).not.toContain('fire-bolt')
-    const wizardSpells = filterGameCatalog(DND_2024_PRESET.items, { classId: 'wizard', category: 'spell' })
-    expect(wizardSpells.map((item) => item.id)).toContain('fire-bolt')
-    expect(wizardSpells.map((item) => item.id)).not.toContain('bless')
+    const cleric = filterGameCatalog(DND_2024_PRESET.items, { classId: 'class.cleric' })
+    expect(cleric.map((item) => item.id)).toEqual(expect.arrayContaining(['spell.spell-009', 'feature.class.cleric.level-2.1']))
+    expect(cleric.map((item) => item.id)).not.toContain('spell.spell-156')
+    const wizardSpells = filterGameCatalog(DND_2024_PRESET.items, { classId: 'class.wizard', category: 'spell' })
+    expect(wizardSpells.map((item) => item.id)).toContain('spell.spell-156')
+    expect(wizardSpells.map((item) => item.id)).not.toContain('spell.spell-009')
   })
 
   it('filters race traits and class skill suggestions by their actual associations', () => {
-    const elfTraits = filterGameCatalog(DND_2024_PRESET.items, { raceId: 'elf', category: 'trait' })
-    expect(elfTraits.map((item) => item.name)).toContain('Fey Ancestry')
-    expect(elfTraits.map((item) => item.name)).not.toContain('Dwarven Resilience')
-    expect(filterGameCatalog(DND_2024_PRESET.items, { classId: 'wizard', category: 'skill' })
-      .map((item) => item.id)).toContain('arcana')
-    expect(filterGameCatalog(DND_2024_PRESET.items, { raceId: 'elf', category: 'spell' })).toEqual([])
+    const elfTraits = filterGameCatalog(DND_2024_PRESET.items, { raceId: 'species.elf', category: 'trait' })
+    expect(elfTraits.map((item) => item.id)).toContain('species.elf.3')
+    expect(elfTraits.map((item) => item.id)).not.toContain('species.dwarf.2')
+    expect(filterGameCatalog(DND_2024_PRESET.items, { classId: 'class.wizard', category: 'skill' })
+      .map((item) => item.id)).toContain('skill.arcana')
+    expect(filterGameCatalog(DND_2024_PRESET.items, { raceId: 'species.elf', category: 'spell' })).toEqual([])
   })
 
   it('combines a spell level including zero with class and source filters', () => {
     const cantrips = filterGameCatalog(DND_2024_PRESET.items, {
-      classId: 'wizard', category: 'spell', sourceKind: 'preset', level: 0,
+      classId: 'class.wizard', category: 'spell', sourceKind: 'preset', level: 0,
     })
-    expect(cantrips.map((item) => item.id)).toContain('fire-bolt')
-    expect(cantrips.map((item) => item.id)).not.toContain('magic-missile')
+    expect(cantrips.map((item) => item.id)).toContain('spell.spell-156')
+    expect(cantrips.map((item) => item.id)).not.toContain('spell.spell-025')
     expect(filterGameCatalog(DND_2024_PRESET.items, { category: 'spell', level: 1 })
-      .map((item) => item.id)).toContain('magic-missile')
+      .map((item) => item.id)).toContain('spell.spell-025')
   })
 })

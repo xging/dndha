@@ -1,0 +1,70 @@
+{
+  "release": "1.3.7",
+  "purpose": "Character Sheet data integration handoff",
+  "overallStatus": "staged_integration_allowed_with_open_content_review",
+  "productionReady": false,
+  "productScope": {
+    "digitalCharacterSheet": true,
+    "rulesReference": true,
+    "optionalBasicCharacterCalculations": true,
+    "combatSimulator": false,
+    "automaticFullSpellResolution": false,
+    "dmReplacement": false
+  },
+  "inventory": {
+    "classes": 12,
+    "subclasses": 48,
+    "classFeatures": 211,
+    "spells": 321,
+    "feats": 75,
+    "species": 10,
+    "backgrounds": 16,
+    "skills": 18,
+    "equipmentCatalog": false
+  },
+  "verifiedStructuralChecks": {
+    "jsonSyntaxErrors": 0,
+    "spellRecordsWithDescription": 321,
+    "subclassFeatureRecordsWithDescription": 241,
+    "classSkillChoiceRecordsPresent": 12,
+    "spellNamesMatchedToSourceHeadings": 321,
+    "subclassFeatureHeadingsMatched": 241,
+    "duplicateIdsReported": 0,
+    "unresolvedLinksReported": 0
+  },
+  "openContentReview": {
+    "spellDescriptions": {
+      "total": 321,
+      "status": "needs_semantic_source_review",
+      "placeholderLike": 21,
+      "fragmentOrVeryShort": 45,
+      "mechanicsFragmentNotExplanatoryProse": 158,
+      "under100Characters": 119,
+      "note": "Audit flags overlap; do not sum categories."
+    },
+    "subclassFeatureDescriptions": {
+      "total": 241,
+      "status": "needs_semantic_source_review",
+      "conciseDescriptionReview": 64,
+      "shortDescriptionReview": 2,
+      "note": "Heading/page matches do not establish that the full mechanics are accurately represented."
+    },
+    "classProficiencies": {
+      "classes": 12,
+      "status": "secondPersonSourceReview_required",
+      "skillListsTranscribedAndPageMatched": 12,
+      "note": "Verify skill choices, saving throws, weapon/armor/tool proficiencies against PHB before marking complete."
+    }
+  },
+  "notTested": {
+    "frontendIntegration": true,
+    "persistentCharacterSaveRoundTrip": true,
+    "manualOverridePersistence": true,
+    "endToEndCharacterCreation": true,
+    "endToEndLevelUp": true
+  },
+  "futureScope": {
+    "equipmentCatalog": "not included; build separately as generic Item model with optional category and independent capabilities"
+  },
+  "source": "Player’s Handbook 2024 RUS PDF uploaded in this project; source heading/page match is not semantic verification."
+}

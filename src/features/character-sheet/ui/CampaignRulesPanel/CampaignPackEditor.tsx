@@ -32,7 +32,7 @@ const ABILITY_METHOD_OPTIONS: readonly { id: CampaignAbilityMethod; label: strin
   { id: 'manual', label: 'Manual' },
 ]
 
-const SPECIES_SIZES: readonly SpeciesDefinition['size'][] = ['Small', 'Medium', 'Large']
+const SPECIES_SIZES: readonly SpeciesDefinition['size'][] = ['Small', 'Medium', 'Large', 'Small or Medium']
 
 function toggleId(list: string[], id: string, checked: boolean): string[] {
   if (checked) return list.includes(id) ? list : [...list, id]

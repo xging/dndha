@@ -11,14 +11,15 @@ function makeHero() {
   return {
     ...createCharacterRecord({
       name: 'Lyra',
-      speciesId: 'elf',
-      classId: 'fighter',
-      backgroundId: 'soldier',
+      speciesId: 'species.elf',
+      classId: 'class.fighter',
+      backgroundId: 'background.soldier',
       level: 3,
       abilities: { str: 16, dex: 14, con: 14, int: 10, wis: 12, cha: 8 },
       maxHp: 28,
     }),
     currentHp: 20,
+    automationMode: 'automatic' as const,
     features: [
       {
         id: 'second-wind',
@@ -147,7 +148,7 @@ describe('CharacterSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: /STR\b/ }))
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent('Strength')
-    expect(dialog).toHaveTextContent('Athletics')
+    expect(dialog).toHaveTextContent('Атлетика')
 
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -169,9 +170,9 @@ describe('CharacterSheet', () => {
     const wizard = await repo.save({
       ...createCharacterRecord({
         name: 'Mira',
-        speciesId: 'elf',
-        classId: 'wizard',
-        backgroundId: 'sage',
+        speciesId: 'species.elf',
+        classId: 'class.wizard',
+        backgroundId: 'background.sage',
         level: 3,
         abilities: { str: 8, dex: 14, con: 12, int: 16, wis: 12, cha: 10 },
         maxHp: 20,
@@ -187,9 +188,9 @@ describe('CharacterSheet', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
     fireEvent.click(screen.getByRole('button', { name: '+ Add spell' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Add Magic Missile' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Волшебная стрела' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
-    fireEvent.click(screen.getByRole('button', { name: /^Magic Missile/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Волшебная стрела/ }))
     fireEvent.click(screen.getByLabelText('Prepared'))
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     fireEvent.click(screen.getByRole('button', { name: 'Spell mechanics' }))
@@ -200,7 +201,7 @@ describe('CharacterSheet', () => {
     })
 
     const persisted = await repo.get(wizard.id)
-    expect(persisted?.spells).toContainEqual({ spellId: 'magic-missile', prepared: true })
+    expect(persisted?.spells).toContainEqual({ spellId: 'spell.spell-025', prepared: true })
     expect(persisted?.spellSlotOverrides?.['0']).toBe(1)
   })
 
@@ -240,7 +241,7 @@ describe('CharacterSheet', () => {
     })
     render(<CharacterSheet character={hero} repository={repo} onBack={vi.fn()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
-    expect(screen.queryByRole('button', { name: 'Remove Athletics' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove Атлетика' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /^Stargazing/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Edit Stargazing' }))
     expect(screen.getByRole('button', { name: 'Close details' })).toHaveFocus()

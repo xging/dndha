@@ -1,27 +1,32 @@
 import { useState } from 'react'
 import type { CharacterRecord } from '../../domain/character'
+import { pactMagicSlots, updatePactMagic } from '../../domain/compactProgression'
 import { itemSpellLevel, type GameItemDefinition } from '../../domain/gameContent'
 import { useI18n } from '../../i18n/useI18n'
 import { SpellProgression } from './SpellProgression'
 
-export function SpellCasting({ character, item, spellSlots, pactLevel, updateCharacter }: {
+export function SpellCasting({ character, item, spellSlots, updateCharacter }: {
   character: CharacterRecord
   item: GameItemDefinition
   spellSlots: readonly number[]
-  pactLevel?: number
   updateCharacter: (change: (current: CharacterRecord) => CharacterRecord) => void
 }) {
-  const { m } = useI18n()
+  const { m, locale } = useI18n()
   const t = m.catalog
   const [selected, setSelected] = useState('')
   const baseLevel = itemSpellLevel(item)
   const options = spellSlots.flatMap((maximum, index) => {
-    const level = pactLevel ?? index + 1
+    const level = index + 1
     const remaining = Math.max(0, maximum - (character.spellSlotOverrides?.[String(index)] ?? 0))
     return baseLevel !== null && baseLevel > 0 && level >= baseLevel && maximum > 0
-      ? [{ index, level, maximum, remaining }] : []
+      ? [{ key: `standard-${index}`, index, level, maximum, remaining, pact: false }] : []
   })
-  const choice = options.find((option) => String(option.index) === selected && option.remaining > 0) ??
+  const pact = pactMagicSlots(character)
+  if (pact && baseLevel !== null && baseLevel > 0 && pact.level >= baseLevel && pact.capacity > 0) {
+    options.push({ key: 'pact', index: 0, level: pact.level, maximum: pact.capacity,
+      remaining: Math.max(0, pact.capacity - pact.spent), pact: true })
+  }
+  const choice = options.find((option) => option.key === selected && option.remaining > 0) ??
     options.find((option) => option.remaining > 0)
   const higherLevel = item.properties?.find(({ name }) => name === 'Higher level')?.value
   const upgradeLevel = character.spells.find((spell) => spell.spellId === item.id)?.upgradeLevel ??
@@ -34,17 +39,26 @@ export function SpellCasting({ character, item, spellSlots, pactLevel, updateCha
       {choice ? <>
         <label className="free-field">
           <span>{t.castSlot}</span>
-          <select value={String(choice.index)} onChange={(event) => setSelected(event.target.value)}>
-            {options.map(({ index, level, remaining, maximum }) =>
-              <option key={index} value={index} disabled={!remaining}>{t.castSlotOption(level, remaining, maximum)}</option>)}
+          <select value={choice.key} onChange={(event) => setSelected(event.target.value)}>
+            {options.map(({ key, level, remaining, maximum, pact: isPact }) =>
+              <option key={key} value={key} disabled={!remaining}>
+                {t.castSlotOption(level, remaining, maximum)}{isPact ? (locale === 'ru' ? ' (Магия договора)' : ' (Pact Magic)') : ''}
+              </option>)}
           </select>
         </label>
         <button type="button" className="sheet-btn" onClick={() => updateCharacter((current) => {
           const stillKnown = current.spells.some((spell) => spell.spellId === item.id) ||
             current.elements?.some(({ definition }) => definition.id === item.id && definition.category === 'spell')
+          if (!stillKnown) return current
+          if (choice.pact) {
+            const currentPact = pactMagicSlots(current)
+            if (!currentPact || baseLevel === null || currentPact.level < baseLevel ||
+                currentPact.spent >= currentPact.capacity) return current
+            return updatePactMagic(current, (state) => ({ ...state, spent: state.spent + 1 }))
+          }
           const maximum = (current.spellSlotCapacity ?? spellSlots)[choice.index] ?? 0
           const spent = current.spellSlotOverrides?.[String(choice.index)] ?? 0
-          if (!stillKnown || spent >= maximum) return current
+          if (spent >= maximum) return current
           return {
             ...current,
             spellSlotOverrides: { ...current.spellSlotOverrides, [String(choice.index)]: spent + 1 },
