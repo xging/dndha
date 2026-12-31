@@ -7,8 +7,13 @@ export type IconButtonProps = Omit<ButtonProps, 'children'> & {
   'aria-label': string
 }
 
-export const IconButton = ({ icon, ...props }: IconButtonProps) => (
-  <Button {...props} className={`ds-icon-button${props.className ? ` ${props.className}` : ''}`}>
+export const IconButton = ({ icon, width, height, ...props }: IconButtonProps) => (
+  <Button
+    {...props}
+    width={width}
+    height={height}
+    className={`ds-icon-button${width !== undefined || height !== undefined ? ' ds-icon-button--custom' : ''}${props.className ? ` ${props.className}` : ''}`}
+  >
     {icon}
   </Button>
 )

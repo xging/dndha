@@ -8,6 +8,21 @@ are kept in `dnd/` and compose the base components.
 import { Button, Card, Modal } from '@/design-system'
 ```
 
+For an optional decorative symbol or icon, pass `decorator` to `Button` and
+choose its `decoratorPosition` (`before` by default, or `after`). Decorative
+content is hidden from assistive technologies, so the button text or accessible
+label must describe its action.
+
+Set `isAnimated` on any `Button` or `IconButton` to enable the optional pulse.
+It is off by default and respects the reduced-motion preference.
+
+`Button` and `IconButton` accept optional `width` and `height` in pixels. These
+are minimum dimensions: the button grows if its content and padding need more
+space. The existing `size` controls padding and typography; `fullWidth` takes
+precedence over the requested width while retaining it as a minimum. An
+`IconButton` with custom dimensions removes its default padding so compact
+sizes can fit its icon.
+
 Design tokens are CSS custom properties in `tokens/tokens.css`. Components use
 the `--ds-*` tokens for colors, typography, spacing, radii, borders, shadows,
 motion and icon sizing. The default palette is dark; set `data-theme="light"` or

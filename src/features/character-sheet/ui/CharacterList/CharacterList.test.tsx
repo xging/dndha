@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCharacterRecord } from '../../domain/character'
 import { CharacterList } from './CharacterList'
+
+afterEach(cleanup)
 
 const aria = {
   ...createCharacterRecord({
@@ -18,6 +20,19 @@ const aria = {
 }
 
 describe('CharacterList', () => {
+  it('creates a character using the animated button with a leading decorator', () => {
+    const onCreate = vi.fn()
+    render(<CharacterList characters={[aria]} error={null} onRetry={vi.fn()} onCreate={onCreate} />)
+
+    const button = screen.getByRole('button', { name: 'New Character' })
+    expect(button).toHaveClass('ds-button--primary', 'ds-button--animated')
+    expect(button.firstElementChild).toHaveTextContent('+')
+    expect(button.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+
+    fireEvent.click(button)
+    expect(onCreate).toHaveBeenCalledOnce()
+  })
+
   it('shows who the character is and their hit points', () => {
     render(<CharacterList characters={[aria]} error={null} onRetry={vi.fn()} />)
     const row = screen.getByRole('listitem')

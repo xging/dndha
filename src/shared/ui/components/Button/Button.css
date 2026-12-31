@@ -1,3 +1,4 @@
+/* Base */
 .ds-button {
   display: inline-flex;
   min-height: 2.5rem;
@@ -19,6 +20,7 @@
     transform var(--ds-transition-fast) ease;
 }
 
+/* Interaction states */
 .ds-button:hover:not(:disabled) {
   transform: translateY(-1px);
 }
@@ -32,36 +34,103 @@
   opacity: 0.52;
 }
 
+/* Primary */
 .ds-button--primary {
-  background: var(--ds-color-accent);
-  color: var(--ds-color-on-accent);
+  min-width: 8.625rem;
+  gap: 0.6875rem;
+  padding: 0.625rem 1.0625rem;
+  border-color: var(--ds-fantasy-border);
+  border-radius: var(--ds-radius-lg);
+  background: linear-gradient(
+    180deg,
+    var(--ds-fantasy-surface-top) 0%,
+    var(--ds-fantasy-surface-middle) 48%,
+    var(--ds-fantasy-surface-bottom) 100%
+  );
+  box-shadow:
+    inset 0 1px 2px var(--ds-fantasy-highlight),
+    inset 0 -2px 4px var(--ds-fantasy-inner-shadow),
+    0 0 8px var(--ds-fantasy-glow);
+  color: var(--ds-fantasy-text);
+  font-family: Arial, sans-serif;
+  font-weight: 500;
+  transition:
+    transform var(--ds-transition-normal) ease,
+    box-shadow var(--ds-transition-normal) ease;
 }
 
 .ds-button--primary:hover:not(:disabled) {
-  background: var(--ds-color-accent-strong);
+  box-shadow:
+    inset 0 1px 2px var(--ds-fantasy-highlight-strong),
+    0 0 15px var(--ds-fantasy-glow-hover);
 }
 
+.ds-button--primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ds-button--primary .ds-button__decorator {
+  color: var(--ds-fantasy-decorator);
+  font-size: 1.5625rem;
+  font-weight: 300;
+  line-height: 1rem;
+  text-shadow: 0 0 5px var(--ds-fantasy-decorator-glow);
+}
+
+/* Optional pulse */
+.ds-button--animated {
+  animation: ds-fantasy-pulse var(--ds-animation-pulse) ease-in-out infinite;
+}
+
+@keyframes ds-fantasy-pulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 1px 2px var(--ds-fantasy-highlight),
+      inset 0 -2px 4px var(--ds-fantasy-inner-shadow),
+      0 0 6px var(--ds-fantasy-glow-low);
+    filter: brightness(1);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 2px var(--ds-fantasy-highlight-strong),
+      inset 0 -2px 4px var(--ds-fantasy-inner-shadow),
+      0 0 14px 2px var(--ds-fantasy-glow-strong);
+    filter: brightness(1.07);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-button--animated {
+    animation: none;
+  }
+}
+
+/* Secondary */
 .ds-button--secondary {
   border-color: var(--ds-color-border);
   background: var(--ds-color-surface-raised);
   color: var(--ds-color-text);
 }
 
+/* Secondary and ghost hover */
 .ds-button--secondary:hover:not(:disabled),
 .ds-button--ghost:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ds-color-accent) 15%, var(--ds-color-surface));
 }
 
+/* Ghost */
 .ds-button--ghost {
   background: transparent;
   color: var(--ds-color-text);
 }
 
+/* Danger */
 .ds-button--danger {
   background: var(--ds-color-danger);
   color: var(--ds-color-on-danger);
 }
 
+/* Sizes */
 .ds-button--sm {
   min-height: 2rem;
   padding: var(--ds-space-1) var(--ds-space-3);
@@ -74,10 +143,12 @@
   font-size: var(--ds-font-size-md);
 }
 
+/* Full width */
 .ds-button--full {
   width: 100%;
 }
 
+/* Loading */
 .ds-button__spinner {
   width: var(--ds-icon-size-md);
   height: var(--ds-icon-size-md);
@@ -87,6 +158,7 @@
   animation: ds-spin 700ms linear infinite;
 }
 
+/* Keyboard focus */
 .ds-button:focus-visible {
   outline: 2px solid var(--ds-color-focus);
   outline-offset: 2px;
