@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
@@ -78,6 +79,11 @@ const characterSheetRootRedirect = createRootRedirect(
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
+  resolve: {
+    alias: {
+      '@/design-system': fileURLToPath(new URL('./src/shared/ui/index.ts', import.meta.url)),
+    },
+  },
   plugins: [
     react(),
     webpAssets(),

@@ -1,0 +1,24 @@
+.ds-navigation-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: 2px solid transparent;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-sm);
+  text-decoration: none;
+  transition:
+    border-color var(--ds-transition-fast) ease,
+    color var(--ds-transition-fast) ease;
+}
+
+.ds-navigation-link:hover,
+.ds-navigation-link--current {
+  border-bottom-color: var(--ds-color-accent);
+  color: var(--ds-color-text);
+}
+
+.ds-navigation-link:focus-visible {
+  outline: 2px solid var(--ds-color-focus);
+  outline-offset: 2px;
+}

@@ -1,0 +1,15 @@
+.ds-icon-button {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  padding: var(--ds-space-2);
+}
+
+.ds-icon-button.ds-button--sm {
+  width: 2rem;
+  min-width: 2rem;
+}
+
+.ds-icon-button.ds-button--lg {
+  width: 3rem;
+  min-width: 3rem;
+}

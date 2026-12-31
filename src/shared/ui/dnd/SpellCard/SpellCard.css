@@ -1,0 +1,25 @@
+.ds-spell-card {
+  display: grid;
+  gap: var(--ds-space-3);
+}
+
+.ds-spell-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+}
+
+.ds-spell-card__name {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-font-size-lg);
+  font-weight: 400;
+}
+
+.ds-spell-card__description {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-sm);
+  line-height: var(--ds-line-height);
+}

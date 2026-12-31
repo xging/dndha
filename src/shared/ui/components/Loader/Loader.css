@@ -1,0 +1,26 @@
+.ds-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-color-accent-strong);
+}
+
+.ds-loader__spinner {
+  width: var(--ds-icon-size-md);
+  height: var(--ds-icon-size-md);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--ds-radius-pill);
+  animation: ds-spin 700ms linear infinite;
+}
+
+.ds-loader--sm .ds-loader__spinner {
+  width: var(--ds-icon-size-sm);
+  height: var(--ds-icon-size-sm);
+}
+
+.ds-loader--lg .ds-loader__spinner {
+  width: var(--ds-icon-size-lg);
+  height: var(--ds-icon-size-lg);
+  border-width: 3px;
+}

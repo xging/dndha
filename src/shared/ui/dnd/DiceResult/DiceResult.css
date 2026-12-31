@@ -1,0 +1,22 @@
+.ds-dice-result {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-3);
+}
+
+.ds-dice-result__header {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.ds-dice-result__rolls {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-xs);
+}
+
+.ds-dice-result__total {
+  font-family: var(--ds-font-display);
+  font-size: 2.5rem;
+  font-weight: 400;
+}

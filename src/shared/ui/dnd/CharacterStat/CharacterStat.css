@@ -1,0 +1,15 @@
+.ds-character-stat {
+  display: grid;
+  gap: var(--ds-space-1);
+  min-width: 4.5rem;
+}
+
+.ds-character-stat__label {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-xs);
+}
+
+.ds-character-stat__value {
+  font-size: var(--ds-font-size-lg);
+  font-weight: 700;
+}

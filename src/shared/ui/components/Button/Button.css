@@ -1,0 +1,93 @@
+.ds-button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  border: var(--ds-border-width) solid transparent;
+  border-radius: var(--ds-radius-md);
+  font: inherit;
+  font-size: var(--ds-font-size-sm);
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color var(--ds-transition-fast) ease,
+    border-color var(--ds-transition-fast) ease,
+    color var(--ds-transition-fast) ease,
+    transform var(--ds-transition-fast) ease;
+}
+
+.ds-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ds-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ds-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.ds-button--primary {
+  background: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.ds-button--primary:hover:not(:disabled) {
+  background: var(--ds-color-accent-strong);
+}
+
+.ds-button--secondary {
+  border-color: var(--ds-color-border);
+  background: var(--ds-color-surface-raised);
+  color: var(--ds-color-text);
+}
+
+.ds-button--secondary:hover:not(:disabled),
+.ds-button--ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-color-accent) 15%, var(--ds-color-surface));
+}
+
+.ds-button--ghost {
+  background: transparent;
+  color: var(--ds-color-text);
+}
+
+.ds-button--danger {
+  background: var(--ds-color-danger);
+  color: var(--ds-color-on-danger);
+}
+
+.ds-button--sm {
+  min-height: 2rem;
+  padding: var(--ds-space-1) var(--ds-space-3);
+  font-size: var(--ds-font-size-xs);
+}
+
+.ds-button--lg {
+  min-height: 3rem;
+  padding: var(--ds-space-3) var(--ds-space-5);
+  font-size: var(--ds-font-size-md);
+}
+
+.ds-button--full {
+  width: 100%;
+}
+
+.ds-button__spinner {
+  width: var(--ds-icon-size-md);
+  height: var(--ds-icon-size-md);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--ds-radius-pill);
+  animation: ds-spin 700ms linear infinite;
+}
+
+.ds-button:focus-visible {
+  outline: 2px solid var(--ds-color-focus);
+  outline-offset: 2px;
+}

@@ -1,0 +1,31 @@
+.ds-character-card {
+  display: grid;
+  gap: var(--ds-space-4);
+}
+
+.ds-character-card__header,
+.ds-character-card__stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+}
+
+.ds-character-card__name {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-font-size-xl);
+  font-weight: 400;
+}
+
+.ds-character-card__stats {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .ds-character-card__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

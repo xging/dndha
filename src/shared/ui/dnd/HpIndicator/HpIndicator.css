@@ -1,0 +1,30 @@
+.ds-hp-indicator {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.ds-hp-indicator__label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  font-size: var(--ds-font-size-sm);
+}
+
+.ds-hp-indicator__track {
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-surface-raised);
+}
+
+.ds-hp-indicator__fill {
+  width: var(--ds-hp-progress);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ds-color-success);
+  transition: width var(--ds-transition-normal) ease;
+}
+
+.ds-hp-indicator--low .ds-hp-indicator__fill {
+  background: var(--ds-color-danger);
+}

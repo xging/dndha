@@ -1,0 +1,19 @@
+.ds-card {
+  padding: var(--ds-space-5);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.ds-card--outlined {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 480px) {
+  .ds-card {
+    padding: var(--ds-space-4);
+  }
+}

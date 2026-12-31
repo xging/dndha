@@ -1,0 +1,36 @@
+.ds-field {
+  display: grid;
+  gap: var(--ds-space-2);
+  color: var(--ds-color-text);
+  font-size: var(--ds-font-size-sm);
+}
+
+.ds-field__label {
+  color: var(--ds-color-text-muted);
+  font-weight: 600;
+}
+
+.ds-select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  font: inherit;
+}
+
+.ds-select--error {
+  border-color: var(--ds-color-danger);
+}
+
+.ds-field__error {
+  color: var(--ds-color-danger);
+  font-size: var(--ds-font-size-xs);
+}
+
+.ds-select:focus-visible {
+  outline: 2px solid var(--ds-color-focus);
+  outline-offset: 2px;
+}

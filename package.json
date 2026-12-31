@@ -24,7 +24,9 @@
     "android:build": "npm run android:sync && node scripts/run-android-gradle.mjs assembleDebug",
     "lint": "oxlint",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
@@ -36,6 +38,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
+    "@storybook/addon-docs": "^11.1.2",
+    "@storybook/react-vite": "^11.1.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
@@ -47,7 +51,8 @@
     "jsdom": "^31.3.0",
     "oxlint": "^1.97.0",
     "sharp": "^0.35.6",
-    "typescript": "~7.0.2",
+    "storybook": "^11.1.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
   }

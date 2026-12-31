@@ -1,0 +1,18 @@
+.ds-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: var(--ds-icon-size-md);
+  height: var(--ds-icon-size-md);
+  stroke-width: var(--ds-icon-stroke-width);
+  vertical-align: middle;
+}
+
+.ds-icon--sm {
+  width: var(--ds-icon-size-sm);
+  height: var(--ds-icon-size-sm);
+}
+
+.ds-icon--lg {
+  width: var(--ds-icon-size-lg);
+  height: var(--ds-icon-size-lg);
+}

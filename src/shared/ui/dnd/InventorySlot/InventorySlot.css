@@ -1,0 +1,29 @@
+.ds-inventory-slot {
+  display: grid;
+  min-width: 7rem;
+  min-height: 7rem;
+  align-content: center;
+  justify-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3);
+  border: 1px dashed var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ds-inventory-slot:disabled {
+  cursor: default;
+}
+
+.ds-inventory-slot__name {
+  font-size: var(--ds-font-size-sm);
+  text-align: center;
+}
+
+.ds-inventory-slot:focus-visible {
+  outline: 2px solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
