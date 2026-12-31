@@ -90,6 +90,13 @@ export type Messages = {
   modes: Record<'standard' | 'homebrew' | 'free', string>
   characters: string
   newCharacter: string
+  characterFilterAll: string
+  characterFilterMine: string
+  characterFilterCompanions: string
+  characterFilterFavorites: string
+  home: string
+  dice: string
+  reference: string
   edit: string
   duplicate: string
   delete: string
@@ -679,6 +686,13 @@ const en: Messages = {
   modes: { standard: 'Standard', homebrew: 'Homebrew', free: 'Free' },
   characters: 'Characters',
   newCharacter: 'New Character',
+  characterFilterAll: 'All',
+  characterFilterMine: 'Mine',
+  characterFilterCompanions: 'Companions',
+  characterFilterFavorites: 'Favorites',
+  home: 'Home',
+  dice: 'Dice',
+  reference: 'Reference',
   edit: 'Edit',
   duplicate: 'Duplicate',
   delete: 'Delete',
@@ -819,6 +833,13 @@ const ru: Messages = {
   modes: { standard: 'Стандарт', homebrew: 'Хоумбрю', free: 'Свободно' },
   characters: 'Персонажи',
   newCharacter: 'Новый персонаж',
+  characterFilterAll: 'Все',
+  characterFilterMine: 'Мои',
+  characterFilterCompanions: 'Компаньоны',
+  characterFilterFavorites: 'Избранные',
+  home: 'Главная',
+  dice: 'Кубики',
+  reference: 'Справочник',
   edit: 'Изменить',
   duplicate: 'Копия',
   delete: 'Удалить',
