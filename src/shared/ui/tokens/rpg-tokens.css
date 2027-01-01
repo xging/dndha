@@ -1,0 +1,46 @@
+.ds-rpg {
+  --rpg-page: #100d16;
+  --rpg-surface: #17121d;
+  --rpg-surface-raised: #211a2a;
+  --rpg-text: #f1dfbf;
+  --rpg-muted: #a9a0a9;
+  --rpg-gold: #c7a16b;
+  --rpg-danger: #f17b7b;
+  --rpg-border: #39313d;
+  --rpg-health: #e85a67;
+  --rpg-font-body: Inter, ui-sans-serif, system-ui, sans-serif;
+  --rpg-font-display: Georgia, "Times New Roman", serif;
+  --rpg-text-sm: 0.75rem;
+  --rpg-text-md: 0.875rem;
+  --rpg-text-title: clamp(1.25rem, 5vw, 2rem);
+  --rpg-space-1: 0.25rem;
+  --rpg-space-2: 0.5rem;
+  --rpg-space-3: 0.75rem;
+  --rpg-space-4: 1rem;
+  --rpg-space-5: 1.5rem;
+  --rpg-radius: 0.625rem;
+  --rpg-border-width: 1px;
+  --rpg-shadow: 0 4px 15px rgb(0 0 0 / 45%);
+  --rpg-glow: 0 0 8px rgb(212 166 92 / 30%);
+  --rpg-gold-gradient: linear-gradient(#35271e, #21191b);
+  --rpg-health-gradient: linear-gradient(#ff9395, #c74859);
+  --rpg-disabled-opacity: 0.58;
+  --rpg-nav-z: 20;
+  --rpg-dialog-z: 50;
+  --rpg-breakpoint-tablet: 768px;
+  --rpg-breakpoint-desktop: 1024px;
+  --rpg-duration: 150ms;
+  --rpg-easing: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-rpg .ds-button,
+  .ds-rpg .ds-tooltip__content {
+    transition: none;
+  }
+
+  .ds-rpg .ds-button--animated,
+  .ds-rpg .ds-button__spinner {
+    animation: none;
+  }
+}

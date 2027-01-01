@@ -1,11 +1,11 @@
-import { ENGLISH_LABELS } from './defaultLabels'
-import type { UiSkinConfig } from './skinTypes'
+import type { ThemeDefinition } from '../theme.types'
 
 // Dark walnut, antique brass trim, burgundy action button.
-export const skin4: UiSkinConfig = {
+export const skin4: ThemeDefinition = {
   id: 'skin-4',
   label: 'Skin 4',
-  labels: ENGLISH_LABELS,
+  colorScheme: 'dark',
+  decorations: 'fantasy',
   tokens: {
     bg: 'radial-gradient(ellipse at 50% 25%, #241914 0%, #140f0c 70%, #0c0907 100%)',
     surface: '#1a1310',

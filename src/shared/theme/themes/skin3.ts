@@ -1,11 +1,11 @@
-import { ENGLISH_LABELS } from './defaultLabels'
-import type { UiSkinConfig } from './skinTypes'
+import type { ThemeDefinition } from '../theme.types'
 
 // Deep midnight slate with burnished gold trim and crimson action button.
-export const skin3: UiSkinConfig = {
+export const skin3: ThemeDefinition = {
   id: 'skin-3',
   label: 'Skin 3',
-  labels: ENGLISH_LABELS,
+  colorScheme: 'dark',
+  decorations: 'fantasy',
   tokens: {
     bg: 'radial-gradient(ellipse at 50% 25%, #16233b 0%, #0c1321 68%, #070b14 100%)',
     surface: '#101829',

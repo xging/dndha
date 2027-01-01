@@ -25,8 +25,25 @@ sizes can fit its icon.
 
 Design tokens are CSS custom properties in `tokens/tokens.css`. Components use
 the `--ds-*` tokens for colors, typography, spacing, radii, borders, shadows,
-motion and icon sizing. The default palette is dark; set `data-theme="light"` or
-`data-theme="dark"` on an ancestor to select a theme.
+motion and icon sizing. The application wraps each entry point in
+`ThemeProvider` from `src/shared/theme/ThemeProvider`. Use `useTheme` from
+`src/shared/theme/ThemeContext` to read or change the shared UI theme. The
+registry in `theme.registry.ts` supplies the picker options, semantic colors,
+optional assets and effects; themes without decorative assets use neutral
+fallbacks. Add definitions to that registry rather than branching feature
+components. Dice materials and table surfaces remain separate settings.
+Themes can optionally provide `classCardBackgrounds` keyed by class ID;
+cards without a matching asset retain their normal surface.
+The Characters list, creator and sheet intentionally use a fixed Skin 1
+scope; selecting a different Dice Roller UI skin does not change those
+screens or overwrite the saved Dice Roller choice.
+
+The selected UI theme is stored in `localStorage` under `dnd_ui_theme`.
+An existing Dice Roller UI skin in `dnd_dice_skins` is read when no global
+choice exists; its other preferences are not migrated or reset. Providers
+synchronize changes within the same document and between tabs on the same
+origin. When storage is unavailable, the active session still switches themes
+but cannot persist or synchronize the selection between tabs.
 
 Each component has its own folder containing the typed source file, its CSS and
 its Storybook story. Design tokens and their preview remain in `tokens/`. When

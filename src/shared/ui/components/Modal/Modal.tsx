@@ -8,6 +8,7 @@ export type ModalProps = {
   children: ReactNode
   description?: string
   closeLabel?: string
+  role?: 'dialog' | 'alertdialog'
 }
 
 export const Modal = ({
@@ -17,6 +18,7 @@ export const Modal = ({
   children,
   description,
   closeLabel = 'Close',
+  role,
 }: ModalProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -34,6 +36,7 @@ export const Modal = ({
     <dialog
       ref={dialogRef}
       className="ds-modal"
+      role={role}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onClose={() => {

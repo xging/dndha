@@ -1,11 +1,10 @@
-import { ENGLISH_LABELS } from './defaultLabels'
-import type { UiSkinConfig } from './skinTypes'
+import type { ThemeDefinition } from '../theme.types'
 
 // Light monochrome: paper background, ink black accent, hairline borders.
-export const skin5: UiSkinConfig = {
+export const skin5: ThemeDefinition = {
   id: 'skin-5',
   label: 'Skin 5',
-  labels: ENGLISH_LABELS,
+  colorScheme: 'light',
   tokens: {
     bg: '#f7f7f5',
     surface: '#ffffff',

@@ -1,14 +1,14 @@
 /* Mobile-first Character Creator wizard, matching CharacterList tokens. */
 .creator-shell {
-  --character-bg: #0c0a12;
-  --character-surface: #16121f;
-  --character-surface-elevated: #1e1929;
-  --character-text: #f3eefc;
-  --character-muted: #a79cc0;
-  --character-accent: #7a3cf0;
-  --character-accent-strong: #c79bff;
-  --character-line: #2b2440;
-  --character-error: #ff8a80;
+  --character-bg: var(--theme-sheet-bg, #0c0a12);
+  --character-surface: var(--theme-sheet-surface, #16121f);
+  --character-surface-elevated: var(--theme-sheet-elevated, #1e1929);
+  --character-text: var(--theme-sheet-text, #f3eefc);
+  --character-muted: var(--theme-sheet-muted, #a79cc0);
+  --character-accent: var(--theme-sheet-accent, #7a3cf0);
+  --character-accent-strong: var(--theme-sheet-accent-strong, #c79bff);
+  --character-line: var(--theme-sheet-line, #2b2440);
+  --character-error: var(--theme-sheet-danger, #ff8a80);
 
   box-sizing: border-box;
   width: 100%;

@@ -26,3 +26,13 @@ export const Statuses: Story = {
     </div>
   ),
 }
+export const CharacterLabels: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+      <Badge variant="accent">Уровень 3</Badge>
+      <Badge>Волшебник</Badge>
+      <Badge>Эльф</Badge>
+      <Badge aria-label="Количество: 12">12</Badge>
+    </div>
+  ),
+}

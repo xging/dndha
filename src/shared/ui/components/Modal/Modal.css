@@ -31,8 +31,8 @@
 
 .ds-modal__close {
   display: grid;
-  width: 2rem;
-  height: 2rem;
+  width: 44px;
+  height: 44px;
   flex: 0 0 auto;
   place-items: center;
   border: 0;

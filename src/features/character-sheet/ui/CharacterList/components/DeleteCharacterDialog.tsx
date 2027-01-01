@@ -1,3 +1,4 @@
+import { Modal } from '@/design-system'
 import type { CharacterRecord } from '../../../domain/character'
 import { useI18n } from '../../../i18n/useI18n'
 
@@ -11,32 +12,30 @@ export const DeleteCharacterDialog = ({ character, onCancel, onConfirm }: Delete
   const { m } = useI18n()
 
   return (
-    <div className="character-dialog-backdrop" role="presentation">
-      <div
-        className="character-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="delete-character-title"
-      >
-        <h2 id="delete-character-title">{m.deleteTitle(character.name)}</h2>
-        <p>{m.deleteHint}</p>
-        <div className="character-dialog-actions">
-          <button
-            type="button"
-            className="character-action-btn"
-            onClick={onCancel}
-          >
-            {m.cancel}
-          </button>
-          <button
-            type="button"
-            className="character-action-btn is-danger"
-            onClick={onConfirm}
-          >
-            {m.deleteCharacter}
-          </button>
-        </div>
+    <Modal
+      open
+      role="alertdialog"
+      title={m.deleteTitle(character.name)}
+      description={m.deleteHint}
+      closeLabel={m.cancel}
+      onOpenChange={(open) => { if (!open) onCancel() }}
+    >
+      <div className="character-dialog-actions">
+        <button
+          type="button"
+          className="character-action-btn"
+          onClick={onCancel}
+        >
+          {m.cancel}
+        </button>
+        <button
+          type="button"
+          className="character-action-btn is-danger"
+          onClick={onConfirm}
+        >
+          {m.deleteCharacter}
+        </button>
       </div>
-    </div>
+    </Modal>
   )
 }

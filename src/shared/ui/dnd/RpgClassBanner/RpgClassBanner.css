@@ -1,0 +1,19 @@
+.ds-rpg-class-banner {
+  display: grid;
+  width: var(--rpg-class-banner-size, 36px);
+  aspect-ratio: 2 / 3;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--rpg-muted, #a9a0a9);
+}
+
+.ds-rpg-class-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ds-rpg-class-banner--xs { --rpg-class-banner-size: 24px; }
+.ds-rpg-class-banner--sm { --rpg-class-banner-size: 36px; }
+.ds-rpg-class-banner--md { --rpg-class-banner-size: 56px; }
+.ds-rpg-class-banner--lg { --rpg-class-banner-size: 80px; }

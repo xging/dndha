@@ -1,11 +1,12 @@
-import { ENGLISH_LABELS } from './defaultLabels'
-import type { UiSkinConfig } from './skinTypes'
+import type { ThemeDefinition } from '../theme.types'
 
 // Dark violet-black with a glowing violet accent (matches the mockup).
-export const skin1: UiSkinConfig = {
+export const skin1: ThemeDefinition = {
   id: 'skin-1',
   label: 'Skin 1',
-  labels: ENGLISH_LABELS,
+  colorScheme: 'dark',
+  decorations: 'fantasy',
+  classicSurface: true,
   tokens: {
     bg: '#0c0a12',
     surface: '#16121f',

@@ -1,7 +1,10 @@
 import type { CharacterRecord } from '../../../domain/character'
-import { profileLabel } from '../../../domain/characterProfile'
+import { messages, type Locale } from '../../../i18n/messages'
+import { localizedProfileLabel } from '../../../i18n/profileLabels'
 
-export const describeCharacter = (character: CharacterRecord, levelLine: (level: number, rest: string) => string, freeLabel: string): string => {
-  const identity = levelLine(character.level, [profileLabel(character, 'speciesId'), profileLabel(character, 'classId')].filter(Boolean).join(' '))
-  return character.ruleset === 'free' ? `${freeLabel} · ${identity}` : identity
+export const describeCharacter = (character: CharacterRecord, locale: Locale): string => {
+  const m = messages[locale]
+  const level = locale === 'ru' ? m.lvl(character.level) : m.levelLine(character.level, '')
+  return [level, localizedProfileLabel(character, 'speciesId', locale), localizedProfileLabel(character, 'classId', locale)]
+    .filter(Boolean).join(' · ')
 }

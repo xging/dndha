@@ -1,0 +1,66 @@
+.theme-root[data-custom-palette='true'] {
+  --ds-color-page: var(--theme-surface);
+  --ds-color-surface: var(--theme-surface);
+  --ds-color-surface-raised: var(--theme-elevated);
+  --ds-color-text: var(--theme-text);
+  --ds-color-text-muted: var(--theme-muted);
+  --ds-color-border: var(--theme-line);
+  --ds-color-accent: var(--theme-accent);
+  --ds-color-accent-strong: var(--theme-accent-strong);
+  --ds-color-on-accent: var(--theme-on-accent);
+  --ds-color-focus: var(--theme-accent-strong);
+  --ds-fantasy-text: var(--theme-on-accent);
+  --ds-fantasy-decorator: var(--theme-on-accent);
+  --ds-fantasy-border: var(--theme-accent);
+  --ds-fantasy-surface-top: var(--theme-accent);
+  --ds-fantasy-surface-middle: var(--theme-accent);
+  --ds-fantasy-surface-bottom: var(--theme-accent);
+  --theme-sheet-bg: var(--theme-surface);
+  --theme-sheet-surface: var(--theme-surface);
+  --theme-sheet-elevated: var(--theme-elevated);
+  --theme-sheet-text: var(--theme-text);
+  --theme-sheet-muted: var(--theme-muted);
+  --theme-sheet-accent: var(--theme-accent);
+  --theme-sheet-accent-strong: var(--theme-accent-strong);
+  --theme-sheet-line: var(--theme-line);
+  --theme-sheet-danger: var(--theme-danger);
+}
+
+.theme-root[data-custom-palette='true'] .ds-rpg:not(.theme-root[data-classic-scope='true'] .ds-rpg) {
+  --rpg-page: var(--theme-surface);
+  --rpg-surface: var(--theme-surface);
+  --rpg-surface-raised: var(--theme-elevated);
+  --rpg-text: var(--theme-text);
+  --rpg-muted: var(--theme-muted);
+  --rpg-gold: var(--theme-accent-strong);
+  --rpg-border: var(--theme-line);
+  --rpg-danger: var(--theme-danger);
+  --rpg-gold-gradient: linear-gradient(var(--theme-elevated), var(--theme-surface));
+}
+
+.theme-root[data-decorations='none'] {
+  --ds-fantasy-glow: transparent;
+  --ds-fantasy-glow-low: transparent;
+  --ds-fantasy-glow-strong: transparent;
+  --ds-fantasy-glow-hover: transparent;
+  --ds-fantasy-decorator-glow: transparent;
+}
+
+.theme-root[data-decorations='none'] .ds-rpg:not(.theme-root[data-classic-scope='true'] .ds-rpg) {
+  --rpg-font-display: var(--theme-font);
+  --rpg-glow: none;
+  --rpg-choice-selected-shadow: none;
+  --rpg-selected-icon-filter: none;
+}
+
+.theme-root[data-classic-scope='true'] {
+  --theme-sheet-bg: initial;
+  --theme-sheet-surface: initial;
+  --theme-sheet-elevated: initial;
+  --theme-sheet-text: initial;
+  --theme-sheet-muted: initial;
+  --theme-sheet-accent: initial;
+  --theme-sheet-accent-strong: initial;
+  --theme-sheet-line: initial;
+  --theme-sheet-danger: initial;
+}

@@ -36,8 +36,8 @@
   margin: 0 auto;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   border-radius: 14px 14px 10px 10px;
-  background: var(--sheet-surface, #18191e);
-  color: var(--sheet-text, #f2f2f3);
+  background: var(--sheet-surface, var(--theme-surface, #18191e));
+  color: var(--sheet-text, var(--theme-text, #f2f2f3));
 }
 
 .app-settings-head {
@@ -60,7 +60,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--sheet-muted, #9699a3);
+  color: var(--sheet-muted, var(--theme-muted, #9699a3));
   font-size: 24px;
   cursor: pointer;
 }
@@ -75,7 +75,7 @@
 
 .app-settings-language legend {
   margin-bottom: 4px;
-  color: var(--sheet-muted, #9699a3);
+  color: var(--sheet-muted, var(--theme-muted, #9699a3));
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -88,7 +88,7 @@
   min-height: 44px;
   padding: 0 12px;
   border-radius: 8px;
-  background: var(--sheet-elevated, #22242b);
+  background: var(--sheet-elevated, var(--theme-elevated, #22242b));
   cursor: pointer;
 }
 

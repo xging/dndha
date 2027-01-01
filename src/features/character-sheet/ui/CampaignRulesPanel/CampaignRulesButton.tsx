@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { BASE_CAMPAIGN_PACK } from '../../domain/campaignRules'
+import { useI18n } from '../../i18n/useI18n'
 import { CampaignRulesPanel, type CampaignRulesPanelProps } from './CampaignRulesPanel'
 
 export type CampaignRulesButtonProps = Omit<CampaignRulesPanelProps, 'onClose'>
 
 export const CampaignRulesButton = (props: CampaignRulesButtonProps) => {
   const [open, setOpen] = useState(false)
+  const { m } = useI18n()
   const activePack = props.packs.find((pack) => pack.id === props.activePackId)
   const isCustomised = activePack !== undefined && activePack !== BASE_CAMPAIGN_PACK
-  const label = isCustomised ? `Campaign rules: ${activePack.name}` : 'Campaign rules'
+  const label = isCustomised ? `${m.campaignRules}: ${activePack.name}` : m.campaignRules
 
   return (
     <>

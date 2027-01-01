@@ -1,11 +1,11 @@
-import { ENGLISH_LABELS } from './defaultLabels'
-import type { UiSkinConfig } from './skinTypes'
+import type { ThemeDefinition } from '../theme.types'
 
 // Obsidian stone, crimson accent, tarnished bronze trim.
-export const skin2: UiSkinConfig = {
+export const skin2: ThemeDefinition = {
   id: 'skin-2',
   label: 'Skin 2',
-  labels: ENGLISH_LABELS,
+  colorScheme: 'dark',
+  decorations: 'fantasy',
   tokens: {
     bg: 'radial-gradient(ellipse at 50% 30%, #1d1012 0%, #0d0809 68%, #070405 100%)',
     surface: '#140c0d',

@@ -1,0 +1,16 @@
+.ds-rpg-frame {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background:
+    linear-gradient(145deg, var(--rpg-surface-raised, #211a2a), var(--rpg-surface, #17121d)) padding-box,
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--rpg-gold, #c7a16b) 80%, var(--rpg-border, #39313d)),
+      var(--rpg-border, #39313d) 55%,
+      color-mix(in srgb, var(--rpg-gold, #c7a16b) 50%, var(--rpg-border, #39313d))
+    ) border-box;
+  background-repeat: no-repeat;
+  color: var(--rpg-text, #f1dfbf);
+}
