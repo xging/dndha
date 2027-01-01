@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   BASE_CAMPAIGN_PACK,
   BASE_CAMPAIGN_PACK_ID,
@@ -8,7 +8,7 @@ import {
   type ResolvedCampaignRules,
 } from '../domain/campaignRules'
 import {
-  loadCampaignRulesStorage,
+  readCampaignRulesStorage,
   saveCampaignRulesStorage,
 } from '../services/campaignRulesStorage'
 
@@ -18,21 +18,33 @@ export type UseCampaignRulesResult = {
   activePack: CampaignRulesPack
   activePackId: string
   resolvedActivePack: ResolvedCampaignRules
+  storageError: boolean
   packById: (id?: string | null) => CampaignRulesPack
   resolveById: (id?: string | null) => ResolvedCampaignRules
-  selectPack: (id: string) => void
-  importPack: (pack: CampaignRulesPack) => void
-  removePack: (id: string) => void
+  selectPack: (id: string) => boolean
+  importPack: (pack: CampaignRulesPack) => boolean
+  removePack: (id: string) => boolean
 }
 
 export const useCampaignRules = (): UseCampaignRulesResult => {
-  const [initialState] = useState(loadCampaignRulesStorage)
-  const [customPacks, setCustomPacks] = useState<CampaignRulesPack[]>(initialState.customPacks)
-  const [activePackId, setActivePackId] = useState(initialState.activePackId)
+  const [initialRead] = useState(readCampaignRulesStorage)
+  const [state, setState] = useState(initialRead.state)
+  const stateRef = useRef(state)
+  const [storageError, setStorageError] = useState(!initialRead.ok)
+  const storageErrorRef = useRef(!initialRead.ok)
+  const { customPacks, activePackId } = state
 
-  useEffect(() => {
-    saveCampaignRulesStorage({ customPacks, activePackId })
-  }, [customPacks, activePackId])
+  const persist = useCallback((next: typeof state): boolean => {
+    if (storageErrorRef.current) return false
+    if (!saveCampaignRulesStorage(next)) {
+      storageErrorRef.current = true
+      setStorageError(true)
+      return false
+    }
+    stateRef.current = next
+    setState(next)
+    return true
+  }, [])
 
   const packs = useMemo(() => {
     const byId = new Map<string, CampaignRulesPack>()
@@ -60,23 +72,25 @@ export const useCampaignRules = (): UseCampaignRulesResult => {
 
   const selectPack = useCallback(
     (id: string) => {
-      if (packs.some((pack) => pack.id === id)) setActivePackId(id)
+      if (!packs.some((pack) => pack.id === id)) return false
+      return persist({ ...stateRef.current, activePackId: id })
     },
-    [packs],
+    [packs, persist],
   )
 
   const importPack = useCallback((pack: CampaignRulesPack) => {
-    setCustomPacks((previous) => [
-      ...previous.filter((entry) => entry.id !== pack.id),
-      pack,
-    ])
-    setActivePackId(pack.id)
-  }, [])
+    return persist({
+      customPacks: [...stateRef.current.customPacks.filter((entry) => entry.id !== pack.id), pack],
+      activePackId: pack.id,
+    })
+  }, [persist])
 
   const removePack = useCallback((id: string) => {
-    setCustomPacks((previous) => previous.filter((entry) => entry.id !== id))
-    setActivePackId((previous) => (previous === id ? BASE_CAMPAIGN_PACK_ID : previous))
-  }, [])
+    return persist({
+      customPacks: stateRef.current.customPacks.filter((entry) => entry.id !== id),
+      activePackId: stateRef.current.activePackId === id ? BASE_CAMPAIGN_PACK_ID : stateRef.current.activePackId,
+    })
+  }, [persist])
 
   const customPackIds = useMemo(() => customPacks.map((pack) => pack.id), [customPacks])
 
@@ -86,6 +100,7 @@ export const useCampaignRules = (): UseCampaignRulesResult => {
     activePack,
     activePackId: activePack.id,
     resolvedActivePack,
+    storageError,
     packById,
     resolveById,
     selectPack,

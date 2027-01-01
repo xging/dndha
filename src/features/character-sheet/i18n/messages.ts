@@ -104,6 +104,9 @@ export type Messages = {
   delete: string
   openCharacter: (name: string) => string
   loadFailed: string
+  duplicateFailed: string
+  deleteFailed: string
+  campaignStorageFailed: string
   tryAgain: string
   loading: string
   noCharacters: string
@@ -383,7 +386,7 @@ const catalogEn: CatalogMessages = {
   editItem: (name) => `Edit ${name}`,
   deleteItem: (name) => `Delete ${name}`,
   confirmDelete: (name) => `Confirm deleting ${name}`,
-  libraryFailed: 'This device could not update My content. Free some storage and try again.',
+  libraryFailed: 'Could not read or update My content. Check browser storage and try again.',
   name: 'Name',
   icon: 'Icon',
   description: 'Description',
@@ -541,7 +544,7 @@ const catalogRu: CatalogMessages = {
   editItem: (name) => `Изменить: ${name}`,
   deleteItem: (name) => `Удалить: ${name}`,
   confirmDelete: (name) => `Подтвердить удаление: ${name}`,
-  libraryFailed: 'Не удалось обновить «Мой контент». Освободите место на устройстве и повторите.',
+  libraryFailed: 'Не удалось прочитать или обновить «Мой контент». Проверьте хранилище браузера и повторите.',
   name: 'Название',
   icon: 'Иконка',
   description: 'Описание',
@@ -703,6 +706,9 @@ const en: Messages = {
   delete: 'Delete',
   openCharacter: (name) => `Open ${name}`,
   loadFailed: 'Characters could not be loaded',
+  duplicateFailed: 'Could not duplicate the character.',
+  deleteFailed: 'Could not delete the character.',
+  campaignStorageFailed: 'Campaign rules could not be loaded or saved. Changes are disabled to protect existing data; check browser storage and reload.',
   tryAgain: 'Try again',
   loading: 'Loading characters…',
   noCharacters: 'No characters yet',
@@ -853,6 +859,9 @@ const ru: Messages = {
   delete: 'Удалить',
   openCharacter: (name) => `Открыть ${name}`,
   loadFailed: 'Не удалось загрузить персонажей',
+  duplicateFailed: 'Не удалось создать копию персонажа.',
+  deleteFailed: 'Не удалось удалить персонажа.',
+  campaignStorageFailed: 'Не удалось загрузить или сохранить правила кампании. Изменения отключены для сохранности данных; проверьте хранилище браузера и перезагрузите страницу.',
   tryAgain: 'Ещё раз',
   loading: 'Загрузка персонажей…',
   noCharacters: 'Персонажей пока нет',

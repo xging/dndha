@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createCharacterRecord } from '../domain/character'
-import { IndexedDbCharacterRepository, InMemoryCharacterRepository } from './characterRepository'
+import { createCharacterRepository, IndexedDbCharacterRepository, InMemoryCharacterRepository } from './characterRepository'
 
 const makeCharacter = (name = 'Aria') => {
   return createCharacterRecord({
@@ -55,6 +55,17 @@ describe('InMemoryCharacterRepository', () => {
 })
 
 describe('IndexedDbCharacterRepository', () => {
+  it('does not silently use temporary storage when IndexedDB is unavailable', async () => {
+    vi.stubGlobal('indexedDB', undefined)
+    try {
+      const repo = createCharacterRepository()
+      await expect(repo.list()).rejects.toThrow('Persistent character storage is unavailable')
+      await expect(repo.save(makeCharacter())).rejects.toThrow('Persistent character storage is unavailable')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('persists, restores, lists and deletes a character', async () => {
     const dbName = `dnd-character-sheet-test-${Date.now()}`
     const repo = new IndexedDbCharacterRepository(dbName)

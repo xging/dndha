@@ -8,7 +8,7 @@ import {
 import { CampaignField } from './CampaignField'
 
 type CampaignPackImportProps = {
-  onImport: (pack: CampaignRulesPack) => void
+  onImport: (pack: CampaignRulesPack) => boolean | void
   onNotice: (notice: string) => void
   onClose: () => void
 }
@@ -40,7 +40,7 @@ export const CampaignPackImport = ({
 
   const apply = () => {
     if (!result?.pack) return
-    onImport(result.pack)
+    if (onImport(result.pack) === false) return
     onNotice(`Imported “${result.pack.name}”.`)
     onClose()
   }
