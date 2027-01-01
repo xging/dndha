@@ -13,6 +13,12 @@ choose its `decoratorPosition` (`before` by default, or `after`). Decorative
 content is hidden from assistive technologies, so the button text or accessible
 label must describe its action.
 
+`SelectionPicker` presents a selected value and opens a modal list of options
+with optional icons and descriptions. `SegmentedControl` uses radio buttons for
+exclusive choices; `NumberStepper` combines a numeric input with step buttons.
+All three are controlled components and leave validation and option data to
+their callers.
+
 Set `isAnimated` on any `Button` or `IconButton` to enable the optional pulse.
 It is off by default and respects the reduced-motion preference.
 

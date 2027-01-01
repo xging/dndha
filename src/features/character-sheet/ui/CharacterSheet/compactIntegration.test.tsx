@@ -41,12 +41,16 @@ describe('compact library integration', () => {
     const fill = (label: string, value: string) =>
       fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } })
     fill('Character Name', 'Mira')
-    fill('Automation', 'automatic')
+    fireEvent.click(screen.getByRole('radio', { name: 'Automatic (with confirmation)' }))
     fill('Level', '3')
-    fill('Class', 'class.wizard')
-    fill('Species', 'species.elf')
-    fill('Background', 'background.acolyte')
-    fill('Subclass', 'subclass.wizard.1')
+    const choose = (label: string, value: string) => {
+      fireEvent.click(screen.getByRole('button', { name: `${label}: None` }))
+      fireEvent.click(within(screen.getByRole('dialog', { name: `Choose ${label}` })).getByRole('button', { name: value }))
+    }
+    choose('Class', 'Волшебник')
+    choose('Species', 'Эльф')
+    choose('Background', 'Прислужник')
+    choose('Subclass', 'Воплотитель')
     fireEvent.click(screen.getByRole('button', { name: 'Create Character' }))
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       classId: 'class.wizard', speciesId: 'species.elf', subclassId: 'subclass.wizard.1',

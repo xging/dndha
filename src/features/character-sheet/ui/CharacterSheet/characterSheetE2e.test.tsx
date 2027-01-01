@@ -234,7 +234,7 @@ describe('Character profile to sheet flow', () => {
     const portrait = 'data:image/webp;base64,AAAA'
     vi.spyOn(imageUpload, 'readImageAsWebp').mockResolvedValue(portrait)
     const creator = render(<CharacterCreator onSave={async (record) => { await onCreated(record) }} onCancel={vi.fn()} />)
-    change('Character mode', mode)
+    if (mode === 'free') fireEvent.click(screen.getByRole('radio', { name: 'Free' }))
     change('Character Name', 'Kaelen')
     click('Create Character')
     await waitFor(async () => expect(await repository.list()).toHaveLength(1))
@@ -284,7 +284,8 @@ describe('Character profile to sheet flow', () => {
     click('Close details')
     click('Edit character')
     const profile = screen.getByRole('dialog', { name: 'Basic Information' })
-    fireEvent.change(within(profile).getByLabelText('Class', { exact: true }), { target: { value: 'class.fighter' } })
+    fireEvent.click(within(profile).getByRole('button', { name: 'Class: None' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Choose Class' })).getByRole('button', { name: 'Воин' }))
     click('Save Changes')
     expect(screen.getByRole('button', { name: /STR 15/ })).toBeInTheDocument()
     click('Back to characters')

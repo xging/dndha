@@ -39,6 +39,9 @@ export const Modal = ({
       role={role}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' || event.key === 'Tab') event.stopPropagation()
+      }}
       onClose={() => {
         if (open) onOpenChange(false)
       }}

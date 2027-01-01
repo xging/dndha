@@ -4,6 +4,7 @@ const config: StorybookConfig = {
   stories: [
     '../src/shared/ui/**/*.stories.@(ts|tsx)',
     '../src/features/character-sheet/ui/CharacterList/*.stories.@(ts|tsx)',
+    '../src/features/character-sheet/ui/CharacterCreator/*.stories.@(ts|tsx)',
   ],
   addons: ['@storybook/addon-docs'],
   framework: {
