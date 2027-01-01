@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RpgChoiceGroup, RpgFrame } from '@/design-system'
 import type { SaveStatus } from '../../../hooks/useCharacterSheet'
 import type { ClassDefinition, SpeciesDefinition } from '../../../compendium'
 import type { AbilityId, CharacterRecord } from '../../../domain/character'
@@ -97,7 +98,7 @@ export const SheetLayout = ({
         onOpenEditor={onOpenEditor}
       />
 
-      <div className="short-body" key={activeTab}>
+      <div className={`short-body${activeTab === 'character' ? ' short-body--character' : ''}`} key={activeTab}>
         {activeTab === 'character' && (
           <CharacterOverviewTab
             character={character}
@@ -152,26 +153,23 @@ export const SheetLayout = ({
         )}
       </div>
 
-      <div className="short-tabs" role="tablist" aria-label={m.sections}>
-        {([
-          ['character', m.character],
-          ['spells', m.spells],
-          ['skills', m.skills],
-          ['inventory', m.inventory],
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === id}
-            className={`short-tab-btn${activeTab === id ? ' is-active' : ''}`}
-            onClick={() => setActiveTab(id)}
-          >
-            <ShortTabIcon tab={id} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+      <RpgFrame variant="navigation" className="short-tabs-frame">
+        <RpgChoiceGroup
+          variant="navigation"
+          role="tablist"
+          label={m.sections}
+          selected={activeTab}
+          onSelect={(id) => {
+            if (id === 'character' || id === 'spells' || id === 'skills' || id === 'inventory') setActiveTab(id)
+          }}
+          items={[
+            { id: 'character', label: m.character, icon: <ShortTabIcon tab="character" /> },
+            { id: 'spells', label: m.spells, icon: <ShortTabIcon tab="spells" /> },
+            { id: 'skills', label: m.skills, icon: <ShortTabIcon tab="skills" /> },
+            { id: 'inventory', label: m.inventory, icon: <ShortTabIcon tab="inventory" /> },
+          ]}
+        />
+      </RpgFrame>
     </div>
   )
 }

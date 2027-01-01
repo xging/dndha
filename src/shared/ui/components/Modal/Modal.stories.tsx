@@ -36,6 +36,20 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+export const LongContent: Story = {
+  args: {
+    open: true,
+    title: 'Выберите персонажа',
+    description: 'Прокрутите список, чтобы увидеть все варианты.',
+    children: (
+      <div>
+        {Array.from({ length: 20 }, (_, index) => (
+          <p key={index}>Персонаж {index + 1}</p>
+        ))}
+      </div>
+    ),
+  },
+}
 export const OpenOnLoad: Story = {
   args: { open: true },
   render: (args) => {

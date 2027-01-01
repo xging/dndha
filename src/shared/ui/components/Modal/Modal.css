@@ -1,8 +1,10 @@
 .ds-modal {
   width: min(100% - var(--ds-space-6), 32rem);
-  max-height: min(85dvh, 48rem);
+  max-height: calc(100dvh - var(--ds-space-6) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   padding: var(--ds-space-5);
   overflow: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   border: var(--ds-border-width) solid var(--ds-color-border);
   border-radius: var(--ds-radius-lg);
   background: var(--ds-color-surface);
@@ -16,10 +18,14 @@
 }
 
 .ds-modal__header {
+  position: sticky;
+  top: calc(-1 * var(--ds-space-5));
+  z-index: 1;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--ds-space-4);
+  background: var(--ds-color-surface);
 }
 
 .ds-modal__title {
@@ -61,7 +67,11 @@
 @media (max-width: 480px) {
   .ds-modal {
     width: calc(100% - var(--ds-space-4));
-    max-height: 90dvh;
+    max-height: calc(100dvh - var(--ds-space-4) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     padding: var(--ds-space-4);
+  }
+
+  .ds-modal__header {
+    top: calc(-1 * var(--ds-space-4));
   }
 }

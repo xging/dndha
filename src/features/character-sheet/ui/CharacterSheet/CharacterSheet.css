@@ -492,7 +492,7 @@
 }
 
 .sheet-shell .is-equipment-boosted { color: var(--sheet-heal); }
-.sheet-editor-controls { display: grid; gap: 12px; }
+.sheet-editor-controls { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; }
 .sheet-editor-footer {
   position: sticky;
   bottom: 0;

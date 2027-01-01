@@ -1,4 +1,4 @@
-import { characterPhoto, createFreeCharacterData, type CharacterRecord, type ItemBonuses } from '../../../domain/character'
+import { createFreeCharacterData, type CharacterRecord, type ItemBonuses } from '../../../domain/character'
 import { equipmentBonusSources, freeStatBreakdown } from '../../../domain/equipmentStats'
 import { hasConfiguredHp, profileLabel } from '../../../domain/characterProfile'
 import type { SaveStatus } from '../../../hooks/useCharacterSheet'
@@ -41,7 +41,6 @@ export const CharacterSheetHeader = ({
   const { m } = useI18n()
   const subclass = profileLabel(character, 'subclassId')
   const hpConfigured = hasConfiguredHp(character)
-  const photo = characterPhoto(character)
   const free = character.ruleset === 'free' ? character.free ?? createFreeCharacterData() : null
   const sources = free ? equipmentBonusSources(character) : []
 
@@ -71,9 +70,6 @@ export const CharacterSheetHeader = ({
         <button type="button" className="short-icon-btn" aria-label={m.back} onClick={onBack}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-        <span className="short-avatar" aria-hidden="true">
-          {photo ? <img src={photo} alt="" /> : character.name.trim().charAt(0).toUpperCase()}
-        </span>
         <div className="short-identity-meta">
           <h1 className="short-name">{character.name}</h1>
           <button

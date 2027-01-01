@@ -5,6 +5,7 @@ const config: StorybookConfig = {
     '../src/shared/ui/**/*.stories.@(ts|tsx)',
     '../src/features/character-sheet/ui/CharacterList/*.stories.@(ts|tsx)',
     '../src/features/character-sheet/ui/CharacterCreator/*.stories.@(ts|tsx)',
+    '../src/features/character-sheet/ui/CharacterSheet/*.stories.@(ts|tsx)',
     '../src/app/*.stories.@(ts|tsx)',
   ],
   addons: ['@storybook/addon-docs'],

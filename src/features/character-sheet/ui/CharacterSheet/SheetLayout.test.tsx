@@ -72,7 +72,7 @@ describe('Character Sheet & RPG Inventory', () => {
     expect(screen.getByText('Атлетика')).toBeInTheDocument()
   })
 
-  it('uses legacy artwork for both images and clears both on removal', async () => {
+  it('shows the character artwork without a header avatar and clears it on removal', async () => {
     const repo = new InMemoryCharacterRepository()
     const portrait = 'data:image/webp;base64,AAAA'
     const figure = 'data:image/webp;base64,BBBB'
@@ -82,7 +82,7 @@ describe('Character Sheet & RPG Inventory', () => {
     )
 
     expect(screen.getByRole('img', { name: 'Bram portrait' })).toHaveAttribute('src', figure)
-    expect(screen.getByRole('banner').querySelector('img')).toHaveAttribute('src', figure)
+    expect(screen.getByRole('banner').querySelector('img')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove character photo' }))
     expect(screen.getByAltText('Default character silhouette')).toBeInTheDocument()
     expect(screen.getByRole('banner').querySelector('img')).toBeNull()

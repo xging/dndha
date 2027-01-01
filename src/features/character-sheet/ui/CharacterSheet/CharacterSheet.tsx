@@ -1,4 +1,5 @@
 import { SheetLayout } from './layout'
+import { RpgPageBackdrop } from '@/design-system'
 import { useState } from 'react'
 import {
   CLASSES,
@@ -216,6 +217,7 @@ export const CharacterSheet = ({
 
   return (
     <CharacterTheme>
+    <RpgPageBackdrop className="character-sheet-page">
     <main className="sheet-shell character-shell">
       <div className="sheet-inner">
         <SheetLayout
@@ -258,6 +260,7 @@ export const CharacterSheet = ({
       <EquipmentDialogs equipment={equipment} />
       {editor}
     </main>
+    </RpgPageBackdrop>
     </CharacterTheme>
   )
 }
