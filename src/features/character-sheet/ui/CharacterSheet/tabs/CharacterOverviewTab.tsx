@@ -5,7 +5,7 @@ import { createFreeCharacterData } from '../../../domain/character'
 import { equipmentBonusSources, freeStatBreakdown } from '../../../domain/equipmentStats'
 import { isAbilityAssigned } from '../../../domain/characterProfile'
 import { useI18n } from '../../../i18n/useI18n'
-import { abilityModifier } from '../../../rules/engine'
+import { abilityModifier, freeAbilityModifier } from '../../../rules/engine'
 import { CHARACTER_PHOTO_MAX_SIDE, readImageAsWebp } from '../../../services/imageUpload'
 import { formatSigned } from '../../CharacterCreator/creatorModel'
 import { EquipmentBar, EquipmentDoll } from '../../Equipment/EquipmentDoll'
@@ -156,7 +156,9 @@ export const CharacterOverviewTab = ({
           const assigned = isAbilityAssigned(character, ability)
           const adjusted = free && assigned ? freeMetric(character.abilities[ability], ability) : null
           const score = adjusted?.total ?? abilities[ability]
-          const mod = free ? free.abilityModifiers[ability] : assigned ? abilityModifier(score) : undefined
+          const mod = free
+            ? freeAbilityModifier(assigned ? score : null, free.abilityModifiers[ability])
+            : assigned ? abilityModifier(score) : undefined
           return (
             <button key={ability} type="button" className="short-ability-pill"
               onClick={() => onOpenEditor({ kind: 'ability', ability })}
