@@ -8,6 +8,8 @@ export type CharacterListProps = {
   // Extra controls shown in the header.
   headerActions?: ReactNode
   onRetry: () => void
+  onHome?: () => void
+  onDice?: () => void
   onCreate?: () => void
   onOpen?: (character: CharacterRecord) => void
   onEdit?: (character: CharacterRecord) => void

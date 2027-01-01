@@ -27,6 +27,15 @@ afterEach(() => {
 })
 
 describe('DiceRoller UI', () => {
+  it('offers an optional home action without changing the standalone view', () => {
+    const onHome = vi.fn()
+    const { rerender } = render(<DiceRoller adapter={createAdapter()} />)
+    expect(screen.queryByRole('button', { name: 'Home' })).not.toBeInTheDocument()
+    rerender(<DiceRoller adapter={createAdapter()} onHome={onHome} homeLabel="Главная" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Главная' }))
+    expect(onHome).toHaveBeenCalledOnce()
+  })
+
   it('adds dice, rolls, and shows engine results', async () => {
     const adapter = createAdapter()
     render(<DiceRoller adapter={adapter} />)

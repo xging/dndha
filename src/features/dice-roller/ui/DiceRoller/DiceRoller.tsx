@@ -29,6 +29,7 @@ import { ResultOverlay, type ResultRevealPhase } from '../ResultOverlay'
 import { RollHistoryPanel } from '../RollHistoryPanel'
 import { getUiSkin, skinStyle, type UiSkin } from '../skins'
 import { useTheme } from '../../../../shared/theme/ThemeContext'
+import { Icon } from '../../../../shared/ui/components/Icon/Icon'
 import '../../../../shared/theme/dice-effects.css'
 import './DiceRoller.css'
 
@@ -55,6 +56,8 @@ export type DiceRollerProps = {
     grade: RollGrade | null
   }) => void
   extraSettingsSlot?: ReactNode
+  onHome?: () => void
+  homeLabel?: string
 }
 
 export const DiceRoller = ({
@@ -64,6 +67,8 @@ export const DiceRoller = ({
   soundPlayer: injectedSoundPlayer,
   onRollCompleted,
   extraSettingsSlot,
+  onHome,
+  homeLabel = 'Home',
 }: DiceRollerProps) => {
   const skinStorage = useMemo(
     () => injectedSkinStorage ?? createCookieSkinStorage(),
@@ -437,6 +442,11 @@ export const DiceRoller = ({
         errorMessage={state.rollState === 'Error' ? state.errorMessage : null}
         onSwipeRoll={(vector) => handleRoll(vector)}
       >
+        {onHome && (
+          <button type="button" className="dice-icon-btn dice-home" aria-label={homeLabel} title={homeLabel} onClick={onHome}>
+            <Icon name="home" />
+          </button>
+        )}
         <ResultOverlay
           total={total}
           values={resultValues}
