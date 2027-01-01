@@ -54,6 +54,9 @@ export const LongLabels: Story = {
 }
 export const Mobile: Story = { globals: { viewport: { value: 'mobile', isRotated: false } } }
 export const NavigationHome: Story = { args: { ...Navigation.args, selected: 'home' } }
+export const NavigationTabs: Story = {
+  args: { ...Navigation.args, role: 'tablist' },
+}
 export const NavigationCharacters: Story = { args: { ...Navigation.args, selected: 'characters' } }
 export const NavigationDice: Story = { args: { ...Navigation.args, selected: 'dice' } }
 export const NavigationReference: Story = { args: { ...Navigation.args, selected: 'book' } }

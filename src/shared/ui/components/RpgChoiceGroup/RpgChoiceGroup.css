@@ -76,7 +76,7 @@
 .ds-rpg-choice-group--navigation .ds-rpg-choice {
   flex-direction: column;
   border-color: transparent;
-  min-height: 56px;
+  min-height: 44px;
   padding-block: 4px;
   gap: 3px;
 }

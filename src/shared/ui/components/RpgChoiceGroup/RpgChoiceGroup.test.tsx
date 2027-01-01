@@ -32,4 +32,18 @@ describe('RpgChoiceGroup', () => {
     render(<RpgChoiceGroup label="Navigation" selected="characters" variant="navigation" items={[{ id: 'characters', label: 'Characters' }]} />)
     expect(screen.getByRole('button', { name: 'Characters' })).toHaveAttribute('aria-current', 'page')
   })
+
+  it('marks the selected item as a tab when used for sections', () => {
+    const onSelect = vi.fn()
+    render(<RpgChoiceGroup label="Sections" selected="character" variant="navigation" role="tablist" onSelect={onSelect} items={[
+      { id: 'character', label: 'Character' },
+      { id: 'spells', label: 'Spells' },
+    ]} />)
+    expect(screen.getByRole('tab', { name: 'Character' })).toHaveAttribute('aria-selected', 'true')
+    const spells = screen.getByRole('tab', { name: 'Spells' })
+    expect(spells).toHaveAttribute('aria-selected', 'false')
+    expect(spells).not.toHaveAttribute('aria-current')
+    fireEvent.click(spells)
+    expect(onSelect).toHaveBeenCalledWith('spells')
+  })
 })
