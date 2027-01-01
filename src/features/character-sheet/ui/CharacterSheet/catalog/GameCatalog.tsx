@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { CharacterRecord } from '../../../domain/character'
 import {
   addToCharacter, buildCatalog, removeFromCharacter, saveCharacterSpell, saveCustomElement,
@@ -14,7 +14,7 @@ import {
   type GameRulesPreset,
 } from '../../../domain/gameContent'
 import { useI18n } from '../../../i18n/useI18n'
-import { deleteFromLibrary, listLibrary, saveToLibrary } from '../../../services/elementLibrary'
+import { deleteFromLibrary, listLibrary, loadLibrary, saveToLibrary } from '../../../services/elementLibrary'
 import { ElementForm } from './ElementForm'
 import { GameCatalogFilters } from './GameCatalogFilters'
 import { GameCatalogItemRow } from './GameCatalogItemRow'
@@ -37,7 +37,8 @@ export const GameCatalog = ({
 }: Props) => {
   const { m } = useI18n()
   const t = m.catalog
-  const [library, setLibrary] = useState(listLibrary)
+  const [initialLibrary] = useState(loadLibrary)
+  const [library, setLibrary] = useState(initialLibrary.items)
   const [search, setSearch] = useState('')
   // Empty means all. A section can open several related categories at once.
   const [categories, setCategories] = useState(initialCategories)
@@ -52,14 +53,20 @@ export const GameCatalog = ({
   const [editing, setEditing] = useState<{ item?: GameItemDefinition; onCharacter: boolean } | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
-  const [libraryFailed, setLibraryFailed] = useState(false)
+  const [libraryFailed, setLibraryFailed] = useState(!initialLibrary.ok)
   const [bulkMode, setBulkMode] = useState(false)
   const [pending, setPending] = useState<GameItemDefinition[]>([])
 
-  const catalog = buildCatalog(character, preset, characterItems, library)
-  const byItem = new Map(catalog.map((entry) => [entry.definition, entry]))
-  const inCategory = filterGameCatalog(catalog.map((entry) => entry.definition), {})
-    .filter((item) => !categories.length || categories.includes(item.category))
+  const catalog = useMemo(
+    () => buildCatalog(character, preset, characterItems, library),
+    [character, preset, characterItems, library],
+  )
+  const byItem = useMemo(() => new Map(catalog.map((entry) => [entry.definition, entry])), [catalog])
+  const inCategory = useMemo(
+    () => catalog.map((entry) => entry.definition)
+      .filter((item) => !categories.length || categories.includes(item.category)),
+    [catalog, categories],
+  )
   const types = [...new Set(inCategory.flatMap((item) => item.type ? [item.type] : []))].sort()
   const levels = [...new Set(inCategory.flatMap((item) => {
     const level = item.category === 'spell' ? itemSpellLevel(item) : null
@@ -136,9 +143,13 @@ export const GameCatalog = ({
         onEdit={() => setEditing({ item, onCharacter: entry.onCharacter })}
         onDelete={() => {
           if (deleting !== key) return setDeleting(key)
+          if (!deleteFromLibrary(item.id)) {
+            setLibraryFailed(true)
+            return
+          }
           setPending((current) => current.filter((entry) => entry.id !== item.id || entry.category !== item.category))
           updateCharacter((current) => removeFromCharacter(current, item))
-          setLibraryFailed(!deleteFromLibrary(item.id))
+          setLibraryFailed(false)
           setLibrary(listLibrary())
           setDeleting(null)
         }}
@@ -161,19 +172,22 @@ export const GameCatalog = ({
   if (editing) {
     const { item, onCharacter } = editing
     return (
+      <>
+      {libraryFailed && <p role="alert">{t.libraryFailed}</p>}
       <ElementForm item={item} initialCategory={categories[0] ?? 'ability'} recoveryEvents={preset.recoveryEvents}
         resourceNames={characterResources(character).map((resource) => resource.name)}
         classes={classOptions} species={raceOptions}
         onCancel={() => setEditing(null)}
         onSave={(edited) => {
           const saved = { ...edited, updatedAt: Date.now() }
+          if ((!item || !onCharacter) && !keepInLibrary(saved)) return
           if (!item && bulkMode) setPending((current) => [...current, saved])
           else if (onCharacter) updateCharacter((current) => current.spells.some((spell) => spell.spellId === saved.id)
             ? saveCharacterSpell(current, saved) : saveCustomElement(current, saved))
           setPending((current) => current.map((entry) => entry.id === saved.id ? saved : entry))
-          if (!item || !onCharacter) keepInLibrary(saved)
           setEditing(null)
         }} />
+      </>
     )
   }
 

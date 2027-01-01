@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CharacterRecord } from './domain/character'
 import { useCampaignRules } from './hooks/useCampaignRules'
+import { useI18n } from './i18n/useI18n'
 import { createCharacterRepository } from './services/characterRepository'
 import { CampaignRulesButton } from './ui/CampaignRulesPanel/CampaignRulesButton'
 import { CharacterCreator } from './ui/CharacterCreator/CharacterCreator'
@@ -16,8 +17,10 @@ type ViewState =
 
 export const CharacterApp = ({ onHome, onDice }: { onHome?: () => void; onDice?: () => void }) => {
   const campaign = useCampaignRules()
+  const { m } = useI18n()
   const [characters, setCharacters] = useState<CharacterRecord[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [operationError, setOperationError] = useState<string | null>(null)
   const [view, setView] = useState<ViewState>({ kind: 'list' })
 
   const load = useCallback(() => {
@@ -41,13 +44,25 @@ export const CharacterApp = ({ onHome, onDice }: { onHome?: () => void; onDice?:
   }
 
   const handleDuplicate = async (character: CharacterRecord) => {
-    await repository.duplicate(character.id)
-    load()
+    setOperationError(null)
+    try {
+      await repository.duplicate(character.id)
+      load()
+    } catch (issue) {
+      console.error('Unable to duplicate character.', issue)
+      setOperationError(m.duplicateFailed)
+    }
   }
 
   const handleDelete = async (character: CharacterRecord) => {
-    await repository.delete(character.id)
-    load()
+    setOperationError(null)
+    try {
+      await repository.delete(character.id)
+      load()
+    } catch (issue) {
+      console.error('Unable to delete character.', issue)
+      setOperationError(m.deleteFailed)
+    }
   }
 
   if (view.kind === 'create') {
@@ -81,11 +96,16 @@ export const CharacterApp = ({ onHome, onDice }: { onHome?: () => void; onDice?:
     <CharacterList
       characters={characters}
       error={error}
+      operationError={operationError}
+      storageError={campaign.storageError ? m.campaignStorageFailed : null}
+      onDismissOperationError={() => setOperationError(null)}
       headerActions={
         <CampaignRulesButton
           packs={campaign.packs}
           activePackId={campaign.activePackId}
           customPackIds={campaign.customPackIds}
+          readOnly={campaign.storageError}
+          storageError={campaign.storageError ? m.campaignStorageFailed : null}
           onSelect={campaign.selectPack}
           onImport={campaign.importPack}
           onRemove={campaign.removePack}

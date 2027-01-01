@@ -5,6 +5,9 @@ export type CharacterListProps = {
   // null while the characters are loading.
   characters: CharacterRecord[] | null
   error: string | null
+  operationError?: string | null
+  storageError?: string | null
+  onDismissOperationError?: () => void
   // Extra controls shown in the header.
   headerActions?: ReactNode
   onRetry: () => void

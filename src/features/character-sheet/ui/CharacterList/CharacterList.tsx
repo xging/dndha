@@ -15,6 +15,9 @@ export type { CharacterListProps }
 export const CharacterList = ({
   characters,
   error,
+  operationError,
+  storageError,
+  onDismissOperationError,
   headerActions,
   onRetry,
   onHome,
@@ -86,6 +89,13 @@ export const CharacterList = ({
             tabIndex={0}
             onScroll={(event) => setHasScrolled(event.currentTarget.scrollTop > 0)}
           >
+            {storageError && <div className="character-notice" role="alert"><p>{storageError}</p></div>}
+            {operationError && (
+              <div className="character-notice" role="alert">
+                <p>{operationError}</p>
+                <button type="button" className="character-button" onClick={onDismissOperationError}>{m.close}</button>
+              </div>
+            )}
             {renderContent()}
           </div>
         </div>

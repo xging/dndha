@@ -116,6 +116,45 @@ describe('Free characters', () => {
     expect((await repository.get(hero.id))?.elements ?? []).toEqual([])
   })
 
+  it('keeps a custom item draft when the library cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    localStorage.setItem('universal-element-library', '{broken')
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not read or update My content')
+    click('Create your own')
+    fill('Name', 'Moon Lantern')
+    click('Save item')
+    expect(screen.getByLabelText('Name')).toHaveValue('Moon Lantern')
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not read or update My content')
+    expect(localStorage.getItem('universal-element-library')).toBe('{broken')
+    expect((await repository.get(hero.id))?.elements ?? []).toEqual([])
+  })
+
+  it('does not remove a character item if deleting its library copy fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const item = {
+      id: 'library-delete-test', name: 'Moon Lantern', category: 'spell' as const,
+      source: { kind: 'custom' as const, id: 'player', name: 'My content' },
+    }
+    expect(saveToLibrary(item)).toBe(true)
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save({ ...freeCharacter(), elements: [{ definition: item, used: 0 }] })
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    click('+ Add spell')
+    fireEvent.click(screen.getByText('Moon Lantern', { selector: 'span.catalog-name' }))
+    click('Delete Moon Lantern')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage full') })
+    click('Confirm deleting Moon Lantern')
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not read or update My content')
+    expect((await repository.get(hero.id))?.elements?.[0].definition.id).toBe(item.id)
+    expect(listLibrary().some((entry) => entry.id === item.id)).toBe(true)
+  })
+
   it('stores custom upgrades independently from character-level scaling', async () => {
     const repository = new InMemoryCharacterRepository()
     const hero = await repository.save(freeCharacter())

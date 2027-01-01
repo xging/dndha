@@ -280,7 +280,7 @@ describe('Character profile to sheet flow', () => {
       target: { files: [new File(['portrait'], 'portrait.webp', { type: 'image/webp' })] },
     })
     expect(await screen.findByRole('img', { name: 'Kaelen portrait' })).toHaveAttribute('src', portrait)
-    expect(screen.getByRole('banner').querySelector('img')).toHaveAttribute('src', portrait)
+    expect(screen.getByRole('banner').querySelector('img')).toBeNull()
     expect(screen.getByRole('button', { name: /STR.*14/ })).toBeInTheDocument()
     click(/STR.*14/)
     change('Base Strength', '15')

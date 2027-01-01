@@ -23,9 +23,11 @@ export type CampaignRulesPanelProps = {
   packs: CampaignRulesPack[]
   activePackId: string
   customPackIds: string[]
+  readOnly?: boolean
+  storageError?: string | null
   onSelect: (packId: string) => void
-  onImport: (pack: CampaignRulesPack) => void
-  onRemove: (packId: string) => void
+  onImport: (pack: CampaignRulesPack) => boolean | void
+  onRemove: (packId: string) => boolean | void
   onClose: () => void
 }
 
@@ -36,6 +38,8 @@ export const CampaignRulesPanel = ({
   packs,
   activePackId,
   customPackIds,
+  readOnly = false,
+  storageError,
   onSelect,
   onImport,
   onRemove,
@@ -126,7 +130,7 @@ export const CampaignRulesPanel = ({
   }
 
   const handleSavePack = (pack: CampaignRulesPack) => {
-    onImport(pack)
+    if (onImport(pack) === false) return
     setNotice(`Saved “${pack.name}”.`)
     setEditorOpen(false)
     setEditorDraft(null)
@@ -163,6 +167,7 @@ export const CampaignRulesPanel = ({
             ×
           </button>
         </header>
+        {storageError && <p className="campaign-panel-errors" role="alert">{storageError}</p>}
         <p className="campaign-panel-hint">
           Build a pack with the form below — no JSON needed. Download it or copy it to share with
           your players, or paste one in with Import JSON.
@@ -177,6 +182,7 @@ export const CampaignRulesPanel = ({
             className="campaign-panel-select"
             aria-label="Campaign rules pack"
             value={activePack.id}
+            disabled={readOnly}
             onChange={(event) => onSelect(event.target.value)}
           >
             {packs.map((pack) => (
@@ -206,6 +212,7 @@ export const CampaignRulesPanel = ({
             type="button"
             className="campaign-panel-btn"
             aria-expanded={editorOpen}
+            disabled={readOnly}
             onClick={openCreateEditor}
           >
             Create pack
@@ -214,6 +221,7 @@ export const CampaignRulesPanel = ({
             type="button"
             className="campaign-panel-btn"
             aria-expanded={editorOpen}
+            disabled={readOnly}
             onClick={openEditEditor}
           >
             Edit active pack…
@@ -246,6 +254,7 @@ export const CampaignRulesPanel = ({
             type="button"
             className="campaign-panel-btn"
             aria-expanded={importOpen}
+            disabled={readOnly}
             onClick={() => setImportOpen((open) => !open)}
           >
             Import JSON…
@@ -254,8 +263,9 @@ export const CampaignRulesPanel = ({
             <button
               type="button"
               className="campaign-panel-btn is-danger"
+              disabled={readOnly}
               onClick={() => {
-                onRemove(activePack.id)
+                if (onRemove(activePack.id) === false) return
                 setNotice(`Removed “${activePack.name}”.`)
               }}
             >

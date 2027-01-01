@@ -3,6 +3,7 @@ import type { CampaignRulesPack } from '../domain/campaignRules'
 import {
   CAMPAIGN_RULES_STORAGE_KEY,
   loadCampaignRulesStorage,
+  readCampaignRulesStorage,
   saveCampaignRulesStorage,
   type CampaignRulesStorageState,
 } from './campaignRulesStorage'
@@ -53,6 +54,18 @@ describe('campaignRulesStorage', () => {
     })
   })
 
+  it.each([
+    '',
+    '{}',
+    JSON.stringify({ customPacks: [], activePackId: 42 }),
+    JSON.stringify({ customPacks: [CUSTOM_PACK, CUSTOM_PACK], activePackId: CUSTOM_PACK.id }),
+  ])('blocks changes when stored data is incomplete or ambiguous: %s', (raw) => {
+    const storage = new FakeStorage()
+    storage.setItem(CAMPAIGN_RULES_STORAGE_KEY, raw)
+    expect(readCampaignRulesStorage(storage).ok).toBe(false)
+    expect(storage.getItem(CAMPAIGN_RULES_STORAGE_KEY)).toBe(raw)
+  })
+
   it('drops invalid packs, dedupes by id (last wins) and repairs the active id', () => {
     const storage = new FakeStorage()
     storage.setItem(
@@ -70,5 +83,6 @@ describe('campaignRulesStorage', () => {
     expect(state.customPacks).toHaveLength(1)
     expect(state.customPacks[0]).toMatchObject({ name: 'Dark North v2', version: 2 })
     expect(state.activePackId).toBe('base-5e-2024')
+    expect(readCampaignRulesStorage(storage).ok).toBe(false)
   })
 })

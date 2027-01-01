@@ -91,6 +91,10 @@ const requestToPromise = <T>(request: IDBRequest<T>): Promise<T> => {
 
 const openDatabase = (dbName: string): Promise<IDBDatabase> => {
   return new Promise<IDBDatabase>((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('Persistent character storage is unavailable. Enable IndexedDB and try again.'))
+      return
+    }
     const request = indexedDB.open(dbName, DB_VERSION)
     request.onupgradeneeded = () => {
       const db = request.result
@@ -162,8 +166,5 @@ export class IndexedDbCharacterRepository implements CharacterRepository {
 }
 
 export const createCharacterRepository = (): CharacterRepository => {
-  if (typeof indexedDB !== 'undefined') {
-    return new IndexedDbCharacterRepository()
-  }
-  return new InMemoryCharacterRepository()
+  return new IndexedDbCharacterRepository()
 }
