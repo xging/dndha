@@ -1,0 +1,57 @@
+.ds-number-stepper {
+  display: grid;
+  gap: 6px;
+}
+
+.ds-number-stepper > label {
+  color: var(--rpg-text, var(--ds-color-text));
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ds-number-stepper__controls {
+  display: flex;
+  width: min(100%, 220px);
+  overflow: hidden;
+  border: 1px solid var(--rpg-border, var(--ds-color-border));
+  border-radius: var(--rpg-radius, var(--ds-radius-md));
+  background: var(--rpg-surface, var(--ds-color-surface));
+}
+
+.ds-number-stepper__controls button,
+.ds-number-stepper__controls input {
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--rpg-text, var(--ds-color-text));
+  font: inherit;
+  text-align: center;
+}
+
+.ds-number-stepper__controls button {
+  width: 44px;
+  flex: none;
+  color: var(--rpg-gold, var(--ds-color-accent));
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.ds-number-stepper__controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ds-number-stepper__controls input {
+  width: 100%;
+  appearance: textfield;
+}
+
+.ds-number-stepper__controls input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.ds-number-stepper__controls :focus-visible {
+  outline: 2px solid var(--rpg-gold, var(--ds-color-focus));
+  outline-offset: -2px;
+}

@@ -1,4 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
+import { Button, Icon, NumberStepper, RpgFrame, RpgMasthead, RpgPageBackdrop, SegmentedControl, SelectionPicker } from '@/design-system'
+import { getSkill } from '../../compendium/skills'
+import { useTheme } from '../../../../shared/theme/ThemeContext'
+import { resolveClassAsset } from '../../../../shared/theme/classAssets'
 import { resolveCampaignRules, type ResolvedCampaignRules } from '../../domain/campaignRules'
 import type { CharacterRecord, RulesetId } from '../../domain/character'
 import {
@@ -45,6 +49,9 @@ export const CharacterProfileForm = ({ existing, campaignRules, onSave, onCancel
   const [custom, setCustom] = useState(existing?.free?.customProfile ?? {})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const theme = useTheme()
+  const identityTitleId = useId()
+  const settingsTitleId = useId()
 
   const free = mode === 'free'
   const classId = choices.classId === CUSTOM ? '' : choices.classId
@@ -55,6 +62,48 @@ export const CharacterProfileForm = ({ existing, campaignRules, onSave, onCancel
   const changeChoice = (field: ProfileCatalogField, value: string) => {
     setChoices((current) => ({ ...current, [field]: value, ...(field === 'classId' ? { subclassId: '' } : {}) }))
     if (field === 'classId') setCustom((current) => ({ ...current, subclassId: '' }))
+  }
+
+  const renderPicker = (field: ProfileCatalogField, label: string) => {
+    if (field === 'subclassId' && classId && !subclassAvailable(classId, givenLevel)) return null
+    if (field === 'subclassId' && !classId && (!free || givenLevel < 3)) return null
+    const options = profileOptions(field, classId, rules)
+    const selected = choices[field]
+    const missingOption = selected && selected !== CUSTOM && !options.some(({ id }) => id === selected)
+    const iconName = field === 'speciesId' ? 'characters' : field === 'backgroundId' ? 'book' : 'star'
+    const icon = (id: string) => {
+      const asset = field === 'classId' ? resolveClassAsset(theme?.theme.assets?.classBanners, id) : undefined
+      return asset ? <img src={asset} alt="" /> : <Icon name={iconName} />
+    }
+    return (
+      <div className="creator-field" key={field}>
+        <SelectionPicker
+          label={label}
+          value={selected}
+          displayValue={selected === CUSTOM ? custom[field]?.trim() || 'Custom' : undefined}
+          options={[
+            { id: '', label: 'None', description: 'Choose later', icon: icon('') },
+            ...options.map((option) => ({
+              id: option.id,
+              label: option.name,
+              description: 'speed' in option ? `${option.size} · Speed ${option.speed} ft`
+                : 'hitDie' in option ? `Hit die d${option.hitDie} · ${option.primaryAbilities.map((ability) => ability.toUpperCase()).join(' / ')}`
+                  : 'skillIds' in option ? option.skillIds.map((id) => getSkill(id)?.name ?? id).join(' · ')
+                    : `Available at level ${option.selectionLevel}`,
+              icon: icon(option.id),
+            })),
+            ...(free ? [{ id: CUSTOM, label: 'Custom', description: `Enter your own ${label.toLowerCase()}`, icon: icon('') }] : []),
+            ...(missingOption ? [{ id: selected, label: existing ? profileLabel(existing, field) : selected, icon: icon(selected) }] : []),
+          ]}
+          onChange={(value) => changeChoice(field, value)}
+        />
+        {free && selected === CUSTOM && <input className="creator-input" aria-label={`Custom ${label}`}
+          value={custom[field] ?? ''} onChange={(event) => {
+            setCustom({ ...custom, [field]: event.target.value, ...(field === 'classId' ? { subclassId: '' } : {}) })
+            if (field === 'classId') setChoices((current) => ({ ...current, subclassId: '' }))
+          }} />}
+      </div>
+    )
   }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -92,9 +141,20 @@ export const CharacterProfileForm = ({ existing, campaignRules, onSave, onCancel
 
   return (
     <form className="creator-section" aria-label="Basic information" onSubmit={(event) => void submit(event)}>
-      {!existing && <CreatorField label="Character mode">
-        <select className="creator-select" value={mode} onChange={(event) => {
-          const next = event.target.value === 'free' ? 'free' : 'dnd-5e-2024'
+      <section className="creator-group" aria-labelledby={identityTitleId}>
+        <h2 id={identityTitleId}>Character Identity</h2>
+        <CreatorField label="Character Name">
+          <input className="creator-input creator-input--name" required value={name} onChange={(event) => setName(event.target.value)} />
+        </CreatorField>
+        {PROFILE_CATALOG_FIELDS.map(([field, label]) => renderPicker(field, label))}
+      </section>
+
+      <section className="creator-group" aria-labelledby={settingsTitleId}>
+        <h2 id={settingsTitleId}>Character Settings</h2>
+        {!existing && <SegmentedControl label="Character mode" value={mode}
+          options={[{ value: 'dnd-5e-2024', label: 'D&D 5e 2024' }, { value: 'free', label: 'Free' }]}
+          onChange={(value) => {
+          const next = value === 'free' ? 'free' : 'dnd-5e-2024'
           setMode(next)
           if (!editedLevel) setLevel(String(initialProfileLevel(next, rules)))
           if (next !== 'free') setChoices((previous) => ({
@@ -104,71 +164,41 @@ export const CharacterProfileForm = ({ existing, campaignRules, onSave, onCancel
             subclassId: previous.subclassId === CUSTOM ? '' : previous.subclassId,
             backgroundId: previous.backgroundId === CUSTOM ? '' : previous.backgroundId,
           }))
-        }}>
-          <option value="dnd-5e-2024">D&amp;D 5e 2024</option>
-          <option value="free">Free</option>
-        </select>
-      </CreatorField>}
-      {mode !== 'free' && <CreatorField label="Automation">
-        <select className="creator-select" value={automationMode}
-          onChange={(event) => setAutomationMode(event.target.value === 'automatic' ? 'automatic' : 'manual')}>
-          <option value="manual">Manual</option>
-          <option value="automatic">Automatic (with confirmation)</option>
-        </select>
-      </CreatorField>}
-      <CreatorField label="Character Name">
-        <input className="creator-input" required value={name} onChange={(event) => setName(event.target.value)} />
-      </CreatorField>
-      <CreatorField label="Level">
-        <input className="creator-input" type="number" step={1} min={1} max={cap} value={level}
-          placeholder={String(initialProfileLevel(mode, rules))} onChange={(event) => {
+        }} />}
+        {mode !== 'free' && <SegmentedControl label="Automation" value={automationMode}
+          options={[{ value: 'manual', label: 'Manual' }, { value: 'automatic', label: 'Automatic (with confirmation)' }]}
+          onChange={(value) => setAutomationMode(value === 'automatic' ? 'automatic' : 'manual')} />}
+        <NumberStepper label="Level" value={level} min={1} max={cap} fallback={initialProfileLevel(mode, rules)}
+          onChange={(value) => {
             setEditedLevel(true)
-            setLevel(event.target.value)
+            setLevel(value)
           }} />
-      </CreatorField>
-      {PROFILE_CATALOG_FIELDS.map(([field, label]) => {
-        if (field === 'subclassId' && classId && !subclassAvailable(classId, givenLevel)) return null
-        if (field === 'subclassId' && !classId && (!free || givenLevel < 3)) return null
-        const options = profileOptions(field, classId, rules)
-        const selected = choices[field]
-        const missingOption = selected && selected !== CUSTOM && !options.some(({ id }) => id === selected)
-        return (
-          <div className="creator-field" key={field}>
-            <CreatorField label={label}>
-              <select className="creator-select" value={selected} onChange={(event) => changeChoice(field, event.target.value)}>
-                <option value="">None</option>
-                {options.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                {free && <option value={CUSTOM}>Custom</option>}
-                {missingOption && <option value={selected}>{existing ? profileLabel(existing, field) : selected}</option>}
-              </select>
-            </CreatorField>
-            {free && selected === CUSTOM && <input className="creator-input" aria-label={`Custom ${label}`}
-              value={custom[field] ?? ''} onChange={(event) => {
-                setCustom({ ...custom, [field]: event.target.value, ...(field === 'classId' ? { subclassId: '' } : {}) })
-                if (field === 'classId') setChoices((current) => ({ ...current, subclassId: '' }))
-              }} />}
+      </section>
+
+      <details className="creator-details">
+        <summary>Additional Details</summary>
+        <div className="creator-details__fields">
+          <div className="creator-ability-grid">
+            {PROFILE_TEXT_FIELDS.map(([field, label]) => (
+              <CreatorField key={field} label={label}>
+                <input className="creator-input" value={details[field]}
+                  onChange={(event) => setDetails({ ...details, [field]: event.target.value })} />
+              </CreatorField>
+            ))}
           </div>
-        )
-      })}
-      <div className="creator-ability-grid">
-        {PROFILE_TEXT_FIELDS.map(([field, label]) => (
-          <CreatorField key={field} label={label}>
-            <input className="creator-input" value={details[field]}
-              onChange={(event) => setDetails({ ...details, [field]: event.target.value })} />
+          <CreatorField label="Languages">
+            <input className="creator-input" value={languages} placeholder="Separate languages with commas"
+              onChange={(event) => setLanguages(event.target.value)} />
+            {suggestedLanguages.length > 0 && <small className="creator-hint">Species languages: {suggestedLanguages.join(', ')}</small>}
           </CreatorField>
-        ))}
-      </div>
-      <CreatorField label="Languages">
-        <input className="creator-input" value={languages} placeholder="Separate languages with commas"
-          onChange={(event) => setLanguages(event.target.value)} />
-        {suggestedLanguages.length > 0 && <small className="creator-hint">Species languages: {suggestedLanguages.join(', ')}</small>}
-      </CreatorField>
+        </div>
+      </details>
       {error && <p role="alert">{error}</p>}
       <div className="creator-footer">
-        <button type="button" className="creator-btn is-ghost" onClick={onCancel} disabled={saving}>Cancel</button>
-        <button type="submit" className="creator-btn is-primary" disabled={saving || !name.trim()}>
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>Cancel</Button>
+        <Button type="submit" disabled={saving || !name.trim()}>
           {saving ? 'Saving…' : existing ? 'Save Changes' : 'Create Character'}
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -177,14 +207,14 @@ export const CharacterProfileForm = ({ existing, campaignRules, onSave, onCancel
 export const CharacterCreator = (props: CharacterCreatorProps) => {
   return (
     <CharacterTheme>
-    <main className="creator-shell">
-      <div className="creator-inner">
-        <header className="creator-header">
-          <h1 className="creator-title">{props.existing ? 'Edit Character' : 'Create Character'}</h1>
-        </header>
-        <CharacterProfileForm {...props} />
-      </div>
-    </main>
+      <RpgPageBackdrop className="creator-shell">
+        <RpgMasthead title={props.existing ? 'Edit Character' : 'Create Character'} />
+        <main className="creator-inner">
+          <RpgFrame className="creator-form-frame">
+            <CharacterProfileForm {...props} />
+          </RpgFrame>
+        </main>
+      </RpgPageBackdrop>
     </CharacterTheme>
   )
 }
