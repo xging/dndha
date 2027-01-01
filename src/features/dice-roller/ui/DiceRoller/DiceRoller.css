@@ -77,6 +77,14 @@
   inset: 0;
 }
 
+.dice-home {
+  position: absolute;
+  z-index: 4;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  background: var(--dice-surface);
+}
+
 /* Table background comes from TABLE_FIELD_DEFINITIONS (ui/diceSkins.ts) via
    --dice-field-* custom properties set on the root in DiceRoller.tsx, so new
    fields need no CSS here. Applied on the full-screen root, so the table

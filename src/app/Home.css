@@ -1,0 +1,82 @@
+.ds-rpg-page.home-screen {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.home-screen *,
+.home-screen *::before,
+.home-screen *::after {
+  box-sizing: border-box;
+}
+
+.home-screen .ds-rpg-masthead__content,
+.home-screen__content {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.home-screen .app-settings-btn {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 8px;
+  border: 1px solid var(--rpg-border);
+  border-radius: var(--rpg-radius);
+  background: var(--rpg-surface);
+  color: var(--rpg-text);
+  cursor: pointer;
+}
+
+.home-screen__content {
+  padding: 24px 12px;
+}
+
+.home-screen__content h2 {
+  margin: 0 0 16px;
+  color: var(--rpg-text);
+  font-family: var(--rpg-font-display);
+  font-size: 1.1rem;
+}
+
+.home-screen__choices {
+  display: grid;
+  gap: 12px;
+}
+
+.home-screen__choice.ds-button {
+  min-height: 96px;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 16px;
+  color: var(--rpg-text);
+  text-align: left;
+}
+
+.home-screen__choice:focus-visible {
+  outline: 2px solid var(--rpg-gold);
+  outline-offset: -2px;
+}
+
+.home-screen__icon {
+  flex: none;
+  color: var(--rpg-gold);
+}
+
+.home-screen__choice-text {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-screen__choice-text strong {
+  font-family: var(--rpg-font-display);
+  font-size: 1.125rem;
+}
+
+.home-screen__choice-text > span {
+  color: var(--rpg-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}

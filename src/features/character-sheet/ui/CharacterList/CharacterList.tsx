@@ -17,6 +17,8 @@ export const CharacterList = ({
   error,
   headerActions,
   onRetry,
+  onHome,
+  onDice,
   onCreate,
   onOpen,
   onEdit,
@@ -102,10 +104,14 @@ export const CharacterList = ({
           variant="navigation"
           label={m.characters}
           selected="characters"
+          onSelect={(id) => {
+            if (id === 'home') onHome?.()
+            if (id === 'dice') onDice?.()
+          }}
           items={[
-            { id: 'home', label: m.home, icon: <Icon name="home" />, disabled: true, disabledReason: m.unavailable },
+            { id: 'home', label: m.home, icon: <Icon name="home" />, disabled: !onHome, disabledReason: m.unavailable },
             { id: 'characters', label: m.characters, icon: <Icon name="characters" /> },
-            { id: 'dice', label: m.dice, icon: <Icon name="dice" />, disabled: true, disabledReason: m.unavailable },
+            { id: 'dice', label: m.dice, icon: <Icon name="dice" />, disabled: !onDice, disabledReason: m.unavailable },
             { id: 'reference', label: m.reference, icon: <Icon name="book" />, disabled: true, disabledReason: m.unavailable },
           ]}
         />
