@@ -379,6 +379,7 @@ describe('Free characters', () => {
     const fullAbility = screen.getByRole('dialog', { name: 'Strength' })
     expect(fullAbility).toHaveTextContent('Star Sword')
     expect(screen.getByLabelText('Base Strength')).toHaveValue(14)
+    expect(screen.getByLabelText('Strength Modifier')).toHaveValue(2)
     expect(strength(15)).toHaveTextContent('(+1)')
     commitNumber('Strength Modifier', '4')
     expect(screen.queryByRole('button', { name: /roll/i })).toBeNull()
@@ -417,6 +418,46 @@ describe('Free characters', () => {
       free: { abilityModifiers: { str: 4 } }, initiativeBonusOverride: -4,
     })
     expect((await repository.get(hero.id))?.equipment.slots['main-hand']).toBeUndefined()
+  })
+
+  it('updates calculated modifiers with ability scores and preserves explicit Free overrides', async () => {
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save(freeCharacter())
+    const view = render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /\+2\s*STR 14/ }))
+    expect(screen.getByLabelText('Strength Modifier')).toHaveValue(2)
+    commitNumber('Base Strength', '18')
+    expect(screen.getByLabelText('Strength Modifier')).toHaveValue(4)
+    commitNumber('Strength Modifier', '-1')
+    commitNumber('Base Strength', '20')
+    expect(screen.getByLabelText('Strength Modifier')).toHaveValue(-1)
+    commitNumber('Strength Modifier', '')
+    expect(screen.getByLabelText('Strength Modifier')).toHaveValue(5)
+    click('Close details')
+    expect(screen.getByRole('button', { name: /\+5\s*STR 20/ })).toBeInTheDocument()
+    click('Back to characters')
+    await waitFor(async () => expect(await repository.get(hero.id)).toMatchObject({ abilities: { str: 20 } }))
+    view.unmount()
+    const saved = await repository.get(hero.id)
+    if (!saved) throw new Error('Missing saved character')
+    render(<CharacterSheet character={saved} repository={repository} onBack={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /\+5\s*STR 20/ })).toBeInTheDocument()
+  })
+
+  it('updates the calculated modifier when equipment changes the total score', async () => {
+    const ring: InventoryItemRecord = {
+      id: 'ring', catalogItemId: null, customName: 'Strength Ring', description: null, quantity: 1, slotIndex: 0,
+      customTraits: { bonuses: { str: 2 } },
+    }
+    const repository = new InMemoryCharacterRepository()
+    const hero = await repository.save({
+      ...freeCharacter(), inventory: [ring], equipment: { slots: { 'ring-1': ring.id } },
+    })
+    render(<CharacterSheet character={hero} repository={repository} onBack={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /\+3\s*STR 16/ })).toBeInTheDocument()
+    click('Ring 1: Strength Ring')
+    click('Unequip')
+    expect(screen.getByRole('button', { name: /\+2\s*STR 14/ })).toBeInTheDocument()
   })
 
   it('keeps catalog choices and custom entries in IndexedDB and duplicates their state', async () => {

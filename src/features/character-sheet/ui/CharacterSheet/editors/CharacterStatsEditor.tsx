@@ -10,6 +10,7 @@ import { FreeNumberField } from './FreeNumberField'
 import { FreeField } from './FreeField'
 import { AbilityAssignmentTools } from './AbilityAssignmentTools'
 import { pactMagicSlots, updatePactMagic } from '../../../domain/compactProgression'
+import { abilityModifier, freeAbilityModifier } from '../../../rules/engine'
 import type { SheetEditorSelection } from './SheetEditorSelection'
 import { SheetEditorFrame } from './SheetEditorFrame'
 
@@ -158,6 +159,11 @@ export const CharacterStatsEditor = ({
     const stat = kind === 'ability'
       ? breakdown(assigned ? character.abilities[ability] : null, ability)
       : breakdown(base, 'savingThrows')
+    const modifier = kind === 'ability'
+      ? isFree
+        ? freeAbilityModifier(assigned ? stat.total : null, data.abilityModifiers[ability])
+        : assigned ? abilityModifier(equipmentStats(character).abilities[ability]) : undefined
+      : undefined
 
     return frame(title, (
       <>
@@ -184,7 +190,8 @@ export const CharacterStatsEditor = ({
           },
           { min: 1, max: 30 },
         )}
-        {isFree && numberField(kind === 'ability' ? `${label} Modifier` : `Base ${title}`, base,
+        {isFree && numberField(kind === 'ability' ? `${label} Modifier` : `Base ${title}`,
+          kind === 'ability' ? modifier ?? null : base,
           (current, value) => {
             const free = current.free ?? createFreeCharacterData()
             const values = { ...free[map] }
@@ -192,6 +199,15 @@ export const CharacterStatsEditor = ({
             else values[ability] = value
             return { ...current, free: { ...free, [map]: values } }
           })}
+        {isFree && kind === 'ability' && (
+          <small>{data.abilityModifiers[ability] !== undefined
+            ? locale === 'ru'
+              ? 'Задано вручную. Очистите поле для автоматического расчёта.'
+              : 'Set manually. Clear the field to use the calculated modifier.'
+            : locale === 'ru'
+              ? 'Рассчитывается по итоговой характеристике от 1 до 30. Значение можно изменить вручную.'
+              : 'Calculated from the total score from 1 to 30. You can enter a manual value.'}</small>
+        )}
         {!isFree && kind === 'savingThrow' && (
           <label className="free-actions">
             <input type="checkbox" checked={proficient} onChange={(event) => {
@@ -221,6 +237,10 @@ export const CharacterStatsEditor = ({
           : []),
         { label: 'Total', value: assigned ? String(equipmentStats(character).abilities[ability]) : '—' },
       ] : []),
+      ...(!isFree && kind === 'ability' ? [{
+        label: locale === 'ru' ? 'Модификатор' : 'Modifier',
+        value: modifier === undefined ? '—' : formatSigned(modifier),
+      }] : []),
       ...(kind === 'ability' ? [{
         label: 'Linked skills',
         value: SKILLS.filter((skill) => skill.ability === ability).map((skill) => skill.name).join(', ') || 'None',

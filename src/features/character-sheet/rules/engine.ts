@@ -10,6 +10,12 @@ export const abilityModifier = (score: number): number => {
   return Math.floor((score - 10) / 2)
 }
 
+export const freeAbilityModifier = (score: number | null, override?: number): number | undefined => {
+  if (override !== undefined) return override
+  if (score === null || !Number.isInteger(score) || score < 1 || score > 30) return undefined
+  return abilityModifier(score)
+}
+
 export const proficiencyBonus = (level: number): number => {
   const clamped = Math.min(20, Math.max(1, Math.floor(level) || 1))
   return 2 + Math.floor((clamped - 1) / 4)

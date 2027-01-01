@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createCharacterRecord, type AbilityScores } from '../domain/character'
 import {
   abilityModifier,
+  freeAbilityModifier,
   applyDamage,
   applyHealing,
   applyLongRest,
@@ -57,6 +58,20 @@ const makeCharacter = () => {
 }
 
 describe('Rules Engine (D&D 5e 2024)', () => {
+  it('uses the D&D modifier table for every score from 1 to 30', () => {
+    const expected = [-5, -4, -4, -3, -3, -2, -2, -1, -1, 0, 0, 1, 1, 2, 2,
+      3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10]
+    expected.forEach((modifier, index) => {
+      expect(abilityModifier(index + 1)).toBe(modifier)
+      expect(freeAbilityModifier(index + 1)).toBe(modifier)
+    })
+    expect(freeAbilityModifier(null)).toBeUndefined()
+    expect(freeAbilityModifier(0)).toBeUndefined()
+    expect(freeAbilityModifier(31)).toBeUndefined()
+    expect(freeAbilityModifier(14, 0)).toBe(0)
+    expect(freeAbilityModifier(31, 7)).toBe(7)
+  })
+
   it('restores pact slots on a short rest only for automatic standard pact magic', () => {
     const warlock = {
       ...makeCharacter(), classId: 'class.warlock', automationMode: 'automatic' as const,
