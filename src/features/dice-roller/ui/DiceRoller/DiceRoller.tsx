@@ -28,6 +28,8 @@ import { DiceSkinPicker } from '../DiceSkinPicker'
 import { ResultOverlay, type ResultRevealPhase } from '../ResultOverlay'
 import { RollHistoryPanel } from '../RollHistoryPanel'
 import { getUiSkin, skinStyle, type UiSkin } from '../skins'
+import { useTheme } from '../../../../shared/theme/ThemeContext'
+import '../../../../shared/theme/dice-effects.css'
 import './DiceRoller.css'
 
 const RESULT_REVEAL_DELAY = 250
@@ -72,6 +74,7 @@ export const DiceRoller = ({
     [injectedHistoryStorage],
   )
   const [preferences, setPreferences] = useState<SkinPreferences>(() => skinStorage.load())
+  const globalTheme = useTheme()
   const soundPlayer = useMemo(
     () => injectedSoundPlayer ?? createWebAudioDiceSound(preferences.soundEnabled),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,12 +100,12 @@ export const DiceRoller = ({
   const updatePreferences = useCallback(
     (patch: Partial<SkinPreferences>) => {
       setPreferences((current) => {
-        const next = { ...current, ...patch }
+        const next = { ...current, ...patch, uiSkin: patch.uiSkin ?? globalTheme?.theme.id ?? current.uiSkin }
         skinStorage.save(next)
         return next
       })
     },
-    [skinStorage],
+    [skinStorage, globalTheme?.theme.id],
   )
 
   useEffect(() => {
@@ -286,7 +289,10 @@ export const DiceRoller = ({
   }
 
   const handleFieldSelect = (tableField: TableField) => updatePreferences({ tableField })
-  const handleUiSkinSelect = (uiSkin: UiSkin) => updatePreferences({ uiSkin })
+  const handleUiSkinSelect = (uiSkin: UiSkin) => {
+    globalTheme?.setTheme(uiSkin)
+    updatePreferences({ uiSkin })
+  }
   const handleSoundToggle = (soundEnabled: boolean) => updatePreferences({ soundEnabled })
   const handleShakeToggle = async (shakeEnabled: boolean) => {
     setSkinError(null)
@@ -320,7 +326,7 @@ export const DiceRoller = ({
   const selectionSummary = formatDiceSelection(state.selection)
   const atLimit = selectedCount >= MAX_DICE_COUNT
   const isRollingNow = state.rollState === 'Rolling' || isPreparingRoll
-  const skin = getUiSkin(preferences.uiSkin)
+  const skin = getUiSkin(globalTheme?.theme.id ?? preferences.uiSkin)
   const labels = skin.labels
   const rollDisabled =
     state.rollState === 'Initializing'

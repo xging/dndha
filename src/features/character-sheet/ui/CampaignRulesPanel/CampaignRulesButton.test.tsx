@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BASE_CAMPAIGN_PACK, HEROIC_START_PACK } from '../../domain/campaignRules'
+import { setLocale } from '../../i18n/useI18n'
 import { CampaignRulesButton } from './CampaignRulesButton'
 
 const renderButton = (activePackId = BASE_CAMPAIGN_PACK.id) => {
@@ -16,7 +17,10 @@ const renderButton = (activePackId = BASE_CAMPAIGN_PACK.id) => {
   )
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  setLocale('en')
+})
 
 describe('CampaignRulesButton', () => {
   it('keeps the rules hidden until opened and returns focus on Escape', () => {
@@ -52,5 +56,11 @@ describe('CampaignRulesButton', () => {
   it('names the active pack when it is not the base rules', () => {
     renderButton(HEROIC_START_PACK.id)
     expect(screen.getByRole('button', { name: 'Campaign rules: Heroic Start' })).toBeInTheDocument()
+  })
+
+  it('localizes the rules button without translating a custom pack name', () => {
+    setLocale('ru')
+    renderButton(HEROIC_START_PACK.id)
+    expect(screen.getByRole('button', { name: 'Правила кампании: Heroic Start' })).toBeInTheDocument()
   })
 })

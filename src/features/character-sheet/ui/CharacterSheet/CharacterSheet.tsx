@@ -28,6 +28,7 @@ import { useEquipment } from '../Equipment/useEquipment'
 import { useCharacterInventory } from '../Inventory/useCharacterInventory'
 import { FreeSheetPanel, type SheetEditorSelection } from './editors'
 import { LevelUpDialog, RestDialog } from './dialogs'
+import { CharacterTheme } from '../CharacterTheme'
 import './FreeCharacterControls.css'
 import './CharacterSheet.css'
 
@@ -214,6 +215,7 @@ export const CharacterSheet = ({
   />
 
   return (
+    <CharacterTheme>
     <main className="sheet-shell character-shell">
       <div className="sheet-inner">
         <SheetLayout
@@ -256,5 +258,6 @@ export const CharacterSheet = ({
       <EquipmentDialogs equipment={equipment} />
       {editor}
     </main>
+    </CharacterTheme>
   )
 }

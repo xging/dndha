@@ -1,14 +1,14 @@
 /* Mobile-first interactive Character Sheet, matching CharacterList & Creator tokens. */
 .sheet-shell {
-  --sheet-bg: #0c0a12;
-  --sheet-surface: #16121f;
-  --sheet-elevated: #1e1929;
-  --sheet-text: #f3eefc;
-  --sheet-muted: #a79cc0;
-  --sheet-accent: #7a3cf0;
-  --sheet-accent-strong: #c79bff;
-  --sheet-line: #2b2440;
-  --sheet-danger: #ff8a80;
+  --sheet-bg: var(--theme-sheet-bg, #0c0a12);
+  --sheet-surface: var(--theme-sheet-surface, #16121f);
+  --sheet-elevated: var(--theme-sheet-elevated, #1e1929);
+  --sheet-text: var(--theme-sheet-text, #f3eefc);
+  --sheet-muted: var(--theme-sheet-muted, #a79cc0);
+  --sheet-accent: var(--theme-sheet-accent, #7a3cf0);
+  --sheet-accent-strong: var(--theme-sheet-accent-strong, #c79bff);
+  --sheet-line: var(--theme-sheet-line, #2b2440);
+  --sheet-danger: var(--theme-sheet-danger, #ff8a80);
   --sheet-heal: #6ee7b7;
 
   box-sizing: border-box;

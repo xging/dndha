@@ -6,7 +6,7 @@ const meta = {
   component: Icon,
   args: { name: 'plus', size: 'md' },
   argTypes: {
-    name: { control: 'select', options: ['check', 'chevronDown', 'close', 'plus', 'search'] },
+    name: { control: 'select', options: ['check', 'chevronDown', 'close', 'plus', 'search', 'home', 'characters', 'dice', 'book', 'people', 'star', 'edit', 'duplicate', 'delete', 'open', 'heart', 'settings'] },
     size: { control: 'select', options: ['sm', 'md', 'lg'] },
   },
   parameters: {

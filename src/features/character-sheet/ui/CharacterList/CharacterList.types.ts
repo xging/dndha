@@ -5,7 +5,7 @@ export type CharacterListProps = {
   // null while the characters are loading.
   characters: CharacterRecord[] | null
   error: string | null
-  // Extra controls shown before "New Character".
+  // Extra controls shown in the header.
   headerActions?: ReactNode
   onRetry: () => void
   onCreate?: () => void

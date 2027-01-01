@@ -4,7 +4,7 @@ import type { CharacterListProps } from '../CharacterList.types'
 type CharacterListStateProps =
   | { status: 'loading' }
   | { status: 'error'; error: string; onRetry: CharacterListProps['onRetry'] }
-  | { status: 'empty'; onCreate: CharacterListProps['onCreate'] }
+  | { status: 'empty' }
 
 export const CharacterListState = (props: CharacterListStateProps) => {
   const { m } = useI18n()
@@ -25,11 +25,6 @@ export const CharacterListState = (props: CharacterListStateProps) => {
         <div className="character-notice">
           <h2>{m.noCharacters}</h2>
           <p>{m.noCharactersHint}</p>
-          {props.onCreate && (
-            <button type="button" className="character-button" onClick={props.onCreate}>
-              {m.createCharacter}
-            </button>
-          )}
         </div>
       )
   }

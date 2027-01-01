@@ -38,6 +38,7 @@ export type Messages = {
   skills: string
   inventory: string
   campaign: (name: string, version: string) => string
+  campaignRules: string
   noSpellcasting: string
   noSpells: string
   saveDc: string
@@ -97,6 +98,7 @@ export type Messages = {
   home: string
   dice: string
   reference: string
+  unavailable: string
   edit: string
   duplicate: string
   delete: string
@@ -112,6 +114,7 @@ export type Messages = {
   cancel: string
   deleteCharacter: string
   hp: string
+  temporaryHp: string
   levelLine: (level: number, rest: string) => string
   shortRest: string
   longRest: string
@@ -619,6 +622,7 @@ const en: Messages = {
   skills: 'Skills',
   inventory: 'Inventory',
   campaign: (name, version) => `Campaign: ${name}${version}`,
+  campaignRules: 'Campaign rules',
   noSpellcasting: 'This character does not have spellcasting.',
   noSpells: 'No spells learned yet.',
   saveDc: 'Save DC',
@@ -693,6 +697,7 @@ const en: Messages = {
   home: 'Home',
   dice: 'Dice',
   reference: 'Reference',
+  unavailable: 'Not available yet',
   edit: 'Edit',
   duplicate: 'Duplicate',
   delete: 'Delete',
@@ -708,6 +713,7 @@ const en: Messages = {
   cancel: 'Cancel',
   deleteCharacter: 'Delete character',
   hp: 'HP',
+  temporaryHp: 'Temporary HP',
   levelLine: (level, rest) => `Level ${level}${rest ? ` ${rest}` : ''}`,
   shortRest: 'Short Rest',
   longRest: 'Long Rest',
@@ -766,6 +772,7 @@ const ru: Messages = {
   skills: 'Навыки',
   inventory: 'Инвентарь',
   campaign: (name, version) => `Кампания: ${name}${version}`,
+  campaignRules: 'Правила кампании',
   noSpellcasting: 'У этого персонажа нет заклинаний.',
   noSpells: 'Заклинания ещё не изучены.',
   saveDc: 'СЛ',
@@ -840,6 +847,7 @@ const ru: Messages = {
   home: 'Главная',
   dice: 'Кубики',
   reference: 'Справочник',
+  unavailable: 'Пока недоступно',
   edit: 'Изменить',
   duplicate: 'Копия',
   delete: 'Удалить',
@@ -855,6 +863,7 @@ const ru: Messages = {
   cancel: 'Отмена',
   deleteCharacter: 'Удалить персонажа',
   hp: 'ХП',
+  temporaryHp: 'Временные хиты',
   levelLine: (level, rest) => `Уровень ${level}${rest ? ` ${rest}` : ''}`,
   shortRest: 'Короткий отдых',
   longRest: 'Долгий отдых',

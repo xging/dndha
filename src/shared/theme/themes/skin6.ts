@@ -1,11 +1,10 @@
-import { ENGLISH_LABELS } from './defaultLabels'
-import type { UiSkinConfig } from './skinTypes'
+import type { ThemeDefinition } from '../theme.types'
 
 // Animated holographic neon skin: cyan -> violet -> magenta pulse on deep obsidian.
-export const skin6: UiSkinConfig = {
+export const skin6: ThemeDefinition = {
   id: 'skin-6',
   label: 'Skin 6',
-  labels: ENGLISH_LABELS,
+  colorScheme: 'dark',
   tokens: {
     bg: '#07080f',
     surface: '#101220',

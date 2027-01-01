@@ -2,15 +2,15 @@
    Modern Dark theme: every component reads these tokens, so another theme
    only needs to redefine this block. */
 .sheet-shell.character-shell {
-  --sheet-bg: #0c0a10;
-  --sheet-surface: #17141d;
-  --sheet-elevated: #211b29;
-  --sheet-text: #f1eaf2;
-  --sheet-muted: #aaa0b2;
-  --sheet-accent: #9c7854;
-  --sheet-accent-strong: #e2c193;
-  --sheet-line: #3a303c;
-  --sheet-danger: #e88289;
+  --sheet-bg: var(--theme-sheet-bg, #0c0a10);
+  --sheet-surface: var(--theme-sheet-surface, #17141d);
+  --sheet-elevated: var(--theme-sheet-elevated, #211b29);
+  --sheet-text: var(--theme-sheet-text, #f1eaf2);
+  --sheet-muted: var(--theme-sheet-muted, #aaa0b2);
+  --sheet-accent: var(--theme-sheet-accent, #9c7854);
+  --sheet-accent-strong: var(--theme-sheet-accent-strong, #e2c193);
+  --sheet-line: var(--theme-sheet-line, #3a303c);
+  --sheet-danger: var(--theme-sheet-danger, #e88289);
   --short-blood: #e57373;
   --short-ember: #d9a35b;
   --short-moss: #4caf78;

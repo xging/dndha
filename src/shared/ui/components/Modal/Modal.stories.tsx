@@ -23,7 +23,10 @@ const meta = {
     children: <Button variant="danger">Удалить</Button>,
     onOpenChange: () => undefined,
   },
-  argTypes: { open: { control: false } },
+  argTypes: {
+    open: { control: false },
+    role: { control: 'radio', options: ['dialog', 'alertdialog'], description: 'Семантика диалога; alertdialog подходит для срочного подтверждения.' },
+  },
   parameters: {
     docs: { description: { component: 'Модальное окно на нативном dialog с поддержкой Escape и фокусировки браузера.' } },
   },

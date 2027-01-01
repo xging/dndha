@@ -1,0 +1,28 @@
+.ds-rpg-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--rpg-text);
+  background-color: var(--rpg-page);
+  font-family: var(--rpg-font-body);
+}
+
+.ds-rpg-page::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background-image: var(--theme-background-shade, none), var(--theme-background-mobile, none);
+  background-position: center top;
+  background-size: auto, max(100%, 70.4vh) auto;
+  background-repeat: no-repeat;
+  content: '';
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .ds-rpg-page::before {
+    background-image: var(--theme-background-shade, none), var(--theme-background-desktop, none);
+    background-size: auto, max(100%, 222.23vh) auto;
+  }
+}

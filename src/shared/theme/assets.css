@@ -1,0 +1,28 @@
+:root {
+  --theme-background-mobile: url("../ui/assets/rpg/mobile-background.webp");
+  --theme-background-desktop: url("../ui/assets/rpg/desktop-background.webp");
+  --theme-header: url("../ui/assets/rpg/header.webp");
+  --theme-crest: url("../ui/assets/rpg/crest.webp");
+  --theme-divider: url("../ui/assets/rpg/divider.webp");
+  --theme-portrait: url("../ui/assets/rpg/portrait-placeholder.webp");
+  --theme-portrait-scale: 1.3;
+  --theme-portrait-position: center 18%;
+  --theme-default-background-shade: linear-gradient(rgb(8 5 13 / 20%), rgb(8 5 13 / 20%));
+  --theme-default-header-shade: linear-gradient(to bottom, transparent 60%, rgb(16 12 21 / 75%));
+  --theme-default-header-surface: rgb(16 12 21 / 75%);
+  --theme-background-shade: var(--theme-default-background-shade);
+  --theme-header-shade: var(--theme-default-header-shade);
+  --theme-header-surface: var(--theme-default-header-surface);
+}
+
+.theme-root[data-classic-scope='true'] {
+  --theme-background-shade: var(--theme-default-background-shade);
+  --theme-header-shade: var(--theme-default-header-shade);
+  --theme-header-surface: var(--theme-default-header-surface);
+}
+
+.theme-root[data-decorations='none'] {
+  --theme-background-shade: linear-gradient(transparent, transparent);
+  --theme-header-shade: linear-gradient(transparent, transparent);
+  --theme-header-surface: var(--theme-surface);
+}

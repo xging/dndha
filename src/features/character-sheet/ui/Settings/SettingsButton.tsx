@@ -1,16 +1,8 @@
 import { useState } from 'react'
+import { Icon } from '@/design-system'
 import { useI18n } from '../../i18n/useI18n'
 import type { Locale } from '../../i18n/messages'
 import './SettingsButton.css'
-
-const GearIcon = () => {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" />
-    </svg>
-  )
-}
 
 export const SettingsButton = ({ className = 'app-settings-btn' }: { className?: string }) => {
   const { m } = useI18n()
@@ -18,7 +10,7 @@ export const SettingsButton = ({ className = 'app-settings-btn' }: { className?:
   return (
     <>
       <button type="button" className={className} aria-label={m.settings} onClick={() => setOpen(true)}>
-        <GearIcon />
+        <Icon name="settings" />
       </button>
       {open && <SettingsDialog onClose={() => setOpen(false)} />}
     </>

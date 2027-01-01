@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { IconButton } from '../index'
+import { expect, userEvent, within } from 'storybook/test'
+import { Icon, IconButton } from '../index'
 
 const meta = {
   title: 'Buttons/Icon Button',
@@ -22,3 +23,20 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const CustomSize: Story = { args: { width: 30, height: 30 } }
 export const Disabled: Story = { args: { disabled: true } }
+export const Edit: Story = { args: { icon: <Icon name="edit" />, variant: 'secondary', 'aria-label': 'Редактировать' } }
+export const Delete: Story = { args: { icon: <Icon name="delete" />, variant: 'danger', 'aria-label': 'Delete' } }
+export const Danger: Story = Delete
+export const Hover: Story = {
+  play: async ({ canvasElement }) => { await userEvent.hover(within(canvasElement).getByRole('button')) },
+}
+export const FocusVisible: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.tab()
+    await expect(within(canvasElement).getByRole('button')).toHaveFocus()
+  },
+}
+export const Pressed: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.pointer({ target: within(canvasElement).getByRole('button'), keys: '[MouseLeft>]' })
+  },
+}

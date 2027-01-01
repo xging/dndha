@@ -15,6 +15,7 @@ import {
   type ProfileCatalogField,
 } from '../../domain/characterProfile'
 import { CreatorField } from './CreatorField'
+import { CharacterTheme } from '../CharacterTheme'
 import './CharacterCreator.css'
 
 export type CharacterCreatorProps = {
@@ -175,6 +176,7 @@ export const CharacterProfileForm = ({ existing, campaignRules, onSave, onCancel
 
 export const CharacterCreator = (props: CharacterCreatorProps) => {
   return (
+    <CharacterTheme>
     <main className="creator-shell">
       <div className="creator-inner">
         <header className="creator-header">
@@ -183,5 +185,6 @@ export const CharacterCreator = (props: CharacterCreatorProps) => {
         <CharacterProfileForm {...props} />
       </div>
     </main>
+    </CharacterTheme>
   )
 }

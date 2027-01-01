@@ -1,0 +1,70 @@
+.ds-rpg-health {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.ds-rpg-health__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: #f4c3b9;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-rpg-health__heart {
+  color: var(--rpg-health, #e85a67);
+  fill: currentColor;
+}
+
+.ds-rpg-health--compact .ds-rpg-health__label {
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 3px;
+}
+
+.ds-rpg-health--compact {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.1;
+}
+
+.ds-rpg-health--compact .ds-rpg-health__track {
+  flex: 1 0 16px;
+  height: 5px;
+}
+
+.ds-rpg-health--compact .ds-rpg-health__value,
+.ds-rpg-health--compact .ds-rpg-health__temporary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-rpg-health__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ds-rpg-health__track {
+  display: block;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #39252e;
+}
+
+.ds-rpg-health__fill {
+  display: block;
+  width: var(--rpg-health-progress);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rpg-health-gradient, linear-gradient(#ff9395, #c74859));
+}

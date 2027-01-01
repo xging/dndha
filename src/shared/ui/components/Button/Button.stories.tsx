@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn, userEvent, within } from 'storybook/test'
 import { Button } from '../index'
 
 const meta = {
@@ -35,9 +36,25 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+export const Primary: Story = {}
+export const Secondary: Story = { args: { variant: 'secondary' } }
+export const Danger: Story = { args: { variant: 'danger', children: 'Удалить' } }
+export const English: Story = { args: { children: 'New Character', decorator: '+' } }
 export const AnimatedPrimary: Story = {
   args: { variant: 'primary', children: 'Новый персонаж', decorator: '+', isAnimated: true },
 }
+export const Pulse: Story = { args: { children: 'New Character', decorator: '+', isAnimated: true } }
 export const CustomSize: Story = { args: { width: 180, height: 56 } }
 export const Loading: Story = { args: { loading: true } }
 export const Disabled: Story = { args: { disabled: true } }
+export const InteractionStates: Story = {
+  args: { onClick: fn() },
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole('button')
+    await userEvent.hover(button)
+    await userEvent.tab()
+    await expect(button).toHaveFocus()
+    await userEvent.click(button)
+    await expect(args.onClick).toHaveBeenCalled()
+  },
+}
